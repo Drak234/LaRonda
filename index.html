@@ -2427,6 +2427,7 @@ function liveMsg(coll, pid, it){
   const p = person(pid); if (!p) return null;
   const who = `${emoTxt(p)} ${p.name}`;
   if (coll === 'nights') return DMAP[it.t] ? `${who} se ha pedido ${DMAP[it.t].art}` : null;
+  if (coll === 'fichajes' && it.manual && it.t === 'resto') return it.con === me ? `${who} también estuvo contigo en ${it.place}` : `${who} ha apuntado ${it.place}. ¿Estuviste? Míralo en Comilonas`;
   if (coll === 'fichajes') return PLACES[it.t] && !it.out ? `${who} ha fichado ${PLACES[it.t].en}${it.place ? ' (' + it.place + ')' : ''}` : null;
   if (it.t === 'lio') return `${who} se ha liado con alguien. +20 en El Burdel`;
   if (it.t === 'koito') return `${who} ha practicado el koito. +10 en El Burdel`;
@@ -3588,21 +3589,29 @@ function openRestoFoto(id){
 }
 
 // apuntar un restaurante sin haber fichado: crea la visita en ese día y pide la nota en el mismo paso
-function addRestoManual(){
+const mealOf = ts => { const h = new Date(ts).getHours(); return h >= 6 && h < 18 ? 'comida' : 'cena'; };
+// visitas de otros a ese restaurante a las que me puedo sumar (si no tengo ya una ese día)
+const crJoinable = p => { const seen = new Set(); return p.visits.filter(v => v.pid !== me && person(v.pid))
+  .filter(v => !itemsOf('fichajes', `${me}__${v.night}`).some(it => it.t === 'resto' && placeKey(it.place) === p.key))
+  .sort((a, b) => b.ts - a.ts).filter(v => { const k = v.night + mealOf(v.ts); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 4); };
+function addRestoManual(pre = {}){
   if (!canWrite()) return;
+  const fixed = typeof pre.name === 'string' ? pre.name : '', joins = pre.joins || []; let join = joins.length ? 0 : -1;
   const box = $('#rateModal'); box.hidden = false;
   const sugg = knownPlaces('resto').slice(0, 8);
   const dayStr = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const today = new Date(), yest = new Date(Date.now() - 86400e3);
   let day = 'hoy', meal = new Date().getHours() < 18 ? 'comida' : 'cena', nota = 0, precio = 0, repe = null, file = null;
   box.innerHTML = `<form class="tcard rate-card" id="crAddF" autocomplete="off">
-    <div class="ttop"><span class="tstep">Añadir restaurante</span><button class="tskip" type="button" data-x>Cancelar</button></div>
+    <div class="ttop"><span class="tstep">${fixed ? 'Yo también estuve' : 'Añadir restaurante'}</span><button class="tskip" type="button" data-x>Cancelar</button></div>
     <div class="tbody">
       <div class="rate-ico" style="--fc:${PLACES.resto.hi}">${svgI('resto')}</div>
-      <h2>¿Dónde comisteis?</h2>
-      <input class="txt" id="caName" maxlength="40" placeholder="Nombre del restaurante" aria-label="Nombre del restaurante">
-      ${sugg.length ? `<div class="rate-sugg">${sugg.map(n => `<button type="button" class="seg" data-name="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
-      <div class="cr-when"><div class="cr-q">¿Cuándo?</div>
+      <h2>${fixed ? `¿Estuviste en ${esc(fixed)}?` : '¿Dónde comisteis?'}</h2>
+      <input class="txt" id="caName" maxlength="40" placeholder="Nombre del restaurante" aria-label="Nombre del restaurante" value="${esc(fixed)}" ${fixed ? 'hidden' : ''}>
+      ${!fixed && sugg.length ? `<div class="rate-sugg">${sugg.map(n => `<button type="button" class="seg" data-name="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
+      ${joins.length ? `<div class="cr-q">¿Con quién fuiste?</div>
+        <div class="cr-chips">${joins.map((v, i) => `<button type="button" class="seg" data-join="${i}" aria-pressed="${i === join}">Con ${esc(person(v.pid)?.name || '¿?')} · ${fmtNight(nightKey(v.ts))} · ${mealOf(v.ts)}</button>`).join('')}<button type="button" class="seg" data-join="-1" aria-pressed="false">Otro día</button></div>` : ''}
+      <div class="cr-when" id="caWhen" ${join >= 0 ? 'hidden' : ''}><div class="cr-q">¿Cuándo?</div>
         <div class="cr-chips">${[['hoy','Hoy'],['ayer','Ayer'],['otro','Otro día']].map(([k, l]) => `<button type="button" class="seg" data-day="${k}" aria-pressed="${day === k}">${l}</button>`).join('')}</div>
         <input type="date" id="caDate" value="${dayStr(yest)}" max="${dayStr(today)}" hidden aria-label="Día">
         <div class="cr-chips">${[['comida','Comida'],['cena','Cena']].map(([k, l]) => `<button type="button" class="seg" data-meal="${k}" aria-pressed="${meal === k}">${l}</button>`).join('')}</div></div>
@@ -3624,6 +3633,7 @@ function addRestoManual(){
   box.querySelector('[data-x]').onclick = close;
   box.onclick = e => { if (e.target === box) close(); };
   box.querySelectorAll('[data-name]').forEach(b => b.onclick = () => { $('#caName').value = b.dataset.name; $('#caErr').textContent = ''; });
+  box.querySelectorAll('[data-join]').forEach(b => b.onclick = () => { join = Number(b.dataset.join); press('[data-join]', join, 'join'); $('#caWhen').hidden = join >= 0; });
   box.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { day = b.dataset.day; press('[data-day]', day, 'day'); $('#caDate').hidden = day !== 'otro'; });
   box.querySelectorAll('[data-meal]').forEach(b => b.onclick = () => { meal = b.dataset.meal; press('[data-meal]', meal, 'meal'); });
   box.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { nota = Number(b.dataset.n); press('[data-n]', nota, 'n'); $('#caErr').textContent = ''; });
@@ -3635,19 +3645,20 @@ function addRestoManual(){
     const name = $('#caName').value.trim().replace(/\s+/g, ' ').slice(0, 40);
     if (!name){ $('#caErr').textContent = 'Dinos cómo se llama el restaurante.'; $('#caName').focus(); return; }
     if (!nota){ $('#caErr').textContent = 'Falta la nota: toca un número del 1 al 10.'; return; }
-    const base = day === 'hoy' ? new Date() : day === 'ayer' ? new Date(Date.now() - 86400e3) : new Date(($('#caDate').value || dayStr(yest)) + 'T12:00:00');
+    const jv = join >= 0 ? joins[join] : null;
+    const base = jv ? new Date(jv.ts) : day === 'hoy' ? new Date() : day === 'ayer' ? new Date(Date.now() - 86400e3) : new Date(($('#caDate').value || dayStr(yest)) + 'T12:00:00');
     if (isNaN(base)){ $('#caErr').textContent = 'Elige un día válido.'; return; }
-    base.setHours(meal === 'comida' ? 14 : 21, 30, 0, 0);
-    let ts = base.getTime(), out = ts + 2 * 3600e3;
+    if (!jv) base.setHours(meal === 'comida' ? 14 : 21, 30, 0, 0);
+    let ts = base.getTime(), out = jv ? (jv.out ? sessEnd(jv) : ts + 2 * 3600e3) : ts + 2 * 3600e3;
     if (out > Date.now()){ out = Date.now(); ts = Math.min(ts, out - 3600e3); }
     if (Date.now() - ts > 400 * 86400e3){ $('#caErr').textContent = 'Eso fue hace demasiado. Elige una fecha de este año.'; return; }
     const nk = nightKey(ts), id = `${me}__${nk}`;
     if (itemsOf('fichajes', id).some(it => it.t === 'resto' && placeKey(it.place) === placeKey(name))){ $('#caErr').textContent = 'Ya tienes ese restaurante apuntado ese día.'; return; }
     if (!canWrite()) return;
     const plato = $('#caPlato').value.trim().replace(/\s+/g, ' ').slice(0, 40);
-    writeArr('fichajes', id, [...itemsOf('fichajes', id), {t:'resto', ts, out, place:name, nota, precio: precio || null, plato, repe, edited:true, manual:true}]);
+    writeArr('fichajes', id, [...itemsOf('fichajes', id), {t:'resto', ts, out, place:name, nota, precio: precio || null, plato, repe, edited:true, manual:true, ...(jv ? {con:jv.pid} : {})}]);
     close(); render();
-    toast(`${name} apuntado con un ${nota}. ${C_QUIPS(nota)}`);
+    toast(jv ? `Apuntado: estuviste en ${name} con ${person(jv.pid)?.name || 'la cuadrilla'}. ${C_QUIPS(nota)}` : `${name} apuntado con un ${nota}. ${C_QUIPS(nota)}`);
     if (file) setTimeout(() => restoUpload(file, name), 350);
   };
   setTimeout(() => $('#caName')?.focus({preventScroll:true}), 60);
@@ -3716,13 +3727,14 @@ function crCard(p, i){
         <span class="meta">${plural(p.notas.length, 'nota', 'notas')} · ${plural(p.visits.length, 'visita', 'visitas')} · última: ${fmtNight(nightKey(p.last))}</span>
         ${p.dishes.length ? `<span class="cr-dishes">${p.dishes.slice(0, 4).map(d => `<span>${esc(d.n)}${d.c > 1 ? ` <b>×${d.c}</b>` : ''}</span>`).join('')}</span>` : ''}
         <span class="cr-who">${p.who.slice(0, 8).map(pid => av(person(pid))).join('')}</span>
+        ${!p.who.includes(me) ? `<span style="display:block;margin-top:10px"><button type="button" class="cr-btn sm" data-crjoin="${esc(p.key)}" style="--bgc:#B9E8C2">Yo también estuve</button></span>` : ''}
         ${ph.length ? `<span class="cr-strip">${ph.slice(0, 3).map((f, j) => crImg(f, 'ph').replace('<img ', `<img style="--r:${[-4, 3, -2][j]}deg" `)).join('')}${ph.length > 3 ? `<span class="more">+${ph.length - 3}</span>` : ''}</span>` : ''}</span>
       <span class="cr-chev" aria-hidden="true"></span>
     </summary>
     <div class="cr-votes">${p.notas.length ? p.notas.map(s => `<div class="cr-vote">${av(person(s.pid))}<span>${esc(person(s.pid)?.name || '¿?')} <small>· ${fmtNight(s.night)}${s.precio ? ' · ' + '€'.repeat(s.precio) : ''}${s.repe === true ? ' · volvería' : s.repe === false ? ' · no vuelve' : ''}</small>${s.plato ? `<br><small>Pidió: ${esc(s.plato)}</small>` : ''}</span><span class="n" style="--vc:${cRank(s.nota)[2]}">${s.nota}</span></div>`).join('')
       : '<div class="cr-vote"><span></span><span><small>Nadie le ha puesto nota todavía.</small></span><span></span></div>'}</div>
     ${ph.length ? `<div class="cr-gal">${ph.map((f, j) => `<button type="button" data-cfoto="${esc(f.id)}" style="--r:${[-2, 1.5, -1, 2][j % 4]}deg">${crImg(f)}<small>${esc(f.caption || person(f.pid)?.name || '')}</small></button>`).join('')}</div>` : ''}
-    <div class="cr-acts"><label class="cr-btn sm" style="--bgc:var(--cr-yel)">${CAM_I} Añadir foto<input type="file" accept="image/*" hidden data-cup="${esc(p.key)}"></label>
+    <div class="cr-acts"><button type="button" class="cr-btn sm" data-crjoin="${esc(p.key)}" style="--bgc:#B9E8C2">Yo también estuve</button><label class="cr-btn sm" style="--bgc:var(--cr-yel)">${CAM_I} Añadir foto<input type="file" accept="image/*" hidden data-cup="${esc(p.key)}"></label>
       <button type="button" class="cr-btn sm" style="--bgc:#FFFDF7" data-cren="${esc(p.key)}">${PEN_I} Cambiar nombre</button></div>
   </details>`;
 }
@@ -3810,7 +3822,8 @@ function renderComer(){
   keep.open.forEach(k => { const d = el.querySelector(`.cr-card[data-k="${CSS.escape(k)}"]`); if (d) d.open = true; });
   const g = $('#crGo'); if (g) g.onclick = () => setView('mine');
   el.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => { crSort = b.dataset.sort; renderComer(); });
-  el.querySelectorAll('[data-cradd]').forEach(b => b.onclick = addRestoManual);
+  el.querySelectorAll('[data-cradd]').forEach(b => b.onclick = () => addRestoManual());
+  el.querySelectorAll('[data-crjoin]').forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); const p = list.find(x => x.key === b.dataset.crjoin); if (p) addRestoManual({name:p.name, joins:crJoinable(p)}); });
   el.querySelectorAll('[data-cup]').forEach(inp => inp.onchange = () => { const f = inp.files && inp.files[0]; inp.value = ''; const p = list.find(x => x.key === inp.dataset.cup); if (f && p) restoUpload(f, p.name); });
   el.querySelectorAll('[data-cren]').forEach(b => b.onclick = () => { const p = list.find(x => x.key === b.dataset.cren); if (p) renameResto(p); });
   el.querySelectorAll('[data-cfoto]').forEach(b => b.onclick = () => openRestoFoto(b.dataset.cfoto));
@@ -5908,7 +5921,7 @@ const TUTO = [
   {ill:'podium',  tab:'group', t:'El grupo y El top', p:'En El grupo, las gráficas, quién está fichado ahora y quién hizo qué. En El top, el podio de barriles de la taberna.', joke:'Spoiler: el problema del grupo eres tú.'},
   {ill:'fotos',   tab:'fotos', t:'Pruebas del Delito', p:'Sube las fotos de la noche con un marco de broma y dales pulgar arriba. Las más votadas van al podio.', joke:'Lo que se sube, no se olvida.'},
   {ill:'casino',  tab:'casino', t:'Gran Casino Resaca', p:'Póker y ajedrez con la cuadrilla, tragaperras pirata, ruleta, blackjack, más o menos, dados y La Verdad con 500 preguntas picantes.', joke:'La banca siempre gana. Tú, a veces bebes.'},
-  {ill:'tabernia', tab:'tabernia', t:'Tabernia y Comilonas', p:'Bares y discotecas en Tabernia; restaurantes en Comilonas (también a mano), con fotos, plato y precio. Todo con la nota media de la cuadrilla.', joke:'Que los dioses del vermut nos protejan.'},
+  {ill:'tabernia', tab:'tabernia', t:'Tabernia y Comilonas', p:'Bares y discotecas en Tabernia; restaurantes en Comilonas (a mano o con «Yo también estuve»), con fotos, plato y precio. Todo con la nota media de la cuadrilla.', joke:'Que los dioses del vermut nos protejan.'},
   {ill:'neon',    tab:'burdel', t:'El Burdel', p:'Solteros: +20 por lío y +10 si hay koito. En pareja: +25 por ayudar a otro. ¿Dudas? El botón ? de arriba.', joke:'Lo que pasa en el burdel, se queda en el burdel.'}
 ];
 const PK_TUTO = [
