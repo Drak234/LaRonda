@@ -22,7 +22,7 @@
 <title>La Ronda</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bagel+Fat+One&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Caveat+Brush&family=JetBrains+Mono:wght@500;700&family=Monoton&family=Limelight&family=Rye&family=Cormorant+Garamond:wght@600;700&family=Cinzel+Decorative:wght@700&family=IM+Fell+English:ital@0;1&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Bagel+Fat+One&family=Cabin+Sketch:wght@700&family=Gochi+Hand&family=Patrick+Hand&family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Caveat+Brush&family=JetBrains+Mono:wght@500;700&family=Monoton&family=Limelight&family=Rye&family=Cormorant+Garamond:wght@600;700&family=Cinzel+Decorative:wght@700&family=IM+Fell+English:ital@0;1&display=swap">
 <style>
 /* Layout: app de bar de barrio de noche — azulejo de fondo, posavasos, caña que se llena; El Burdel cambia a sala de neones. Columna única de 760px con barra de pestañas abajo */
 :root{
@@ -224,6 +224,7 @@ h1,h2,h3{text-wrap:balance;margin:0}
 .tab[data-v="banco"][aria-selected="true"] svg{filter:none}
 @media (max-width:640px){.tab{padding:10px 8px;font-size:13px}.tab span{display:none}.tab[aria-selected="true"] span{display:inline}}
 @media (max-width:470px){.tab{padding:10px 9px}.tab[aria-selected="true"] span{display:none}}
+@media (max-width:470px){.tabs-in{width:100%}.tab{flex:1 1 0;min-width:0;justify-content:center;padding:10px 0}}
 .view{animation:viewIn .35s ease both}
 @keyframes viewIn{from{opacity:0;transform:translateY(10px)}}
 .sec{margin-top:30px;display:grid;gap:14px}
@@ -1564,6 +1565,139 @@ body.gta #stamp div:not(.neonst){font-family:var(--font-gta);font-weight:400;tex
   text-shadow:3px 3px 0 #000;animation:vcpass 1.9s ease forwards}
 body.gta #stamp div:not(.neonst) small{color:#fff;letter-spacing:.32em;margin-bottom:8px}
 @keyframes vcpass{0%{opacity:0;transform:scaleY(.15)}12%{opacity:1;transform:none}82%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+
+/* ===== Fichaje: restaurante ===== */
+.fbtn[data-in="resto"]{grid-column:1/-1}
+@media (min-width:640px){.fich-btns{grid-template-columns:repeat(3,1fr)}.fbtn[data-in="resto"]{grid-column:auto}}
+.fich.on.resto::before{background:conic-gradient(from var(--ang,0deg),#FF8A66,#FFC83A,#E53D2E,#FF77A8,#FF8A66)}
+.rate-grid button[aria-pressed="true"]{outline:3px solid var(--ink);outline-offset:2px;transform:translateY(-2px)}
+.cr-q{font-weight:800;font-size:14px;margin-top:6px;justify-self:center}
+.cr-q small{font-weight:500;color:var(--muted)}
+.cr-chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.cr-chips .seg small{font-weight:500;opacity:.8;margin-left:3px}
+
+/* ===== Comilonas · estética de dibujo con ceras ===== */
+body.crayon{--bg:#FFF6E2; --surface:#FFFDF7; --surface-2:#FFF0CC; --line:rgba(47,33,23,.22); --ink:#2F2117; --ink-2:#4D3B2D; --muted:#7D6A57; --tile:transparent;
+  --foam:#2F2117; --on-accent:#FFF6E2;
+  --cr-red:#E53D2E; --cr-yel:#FFC83A; --cr-blue:#2E6BE6; --cr-green:#2E9E48; --cr-pink:#FF77A8; --cr-org:#FF8A2B; --cr-ink:#2F2117;
+  --wob:255px 18px 225px 18px/18px 225px 18px 255px; --wob2:18px 225px 18px 255px/255px 18px 225px 18px;
+  --font-cr:'Gochi Hand','Comic Sans MS',cursive; --font-crb:'Patrick Hand','Comic Sans MS',cursive; --font-crn:'Cabin Sketch','Gochi Hand',cursive;
+  color-scheme:light;
+  background-color:var(--bg);
+  background-image:radial-gradient(rgba(47,33,23,.07) 1px,transparent 1.3px),radial-gradient(rgba(229,61,46,.05) 1px,transparent 1.4px);
+  background-size:22px 22px,37px 37px;background-position:0 0,11px 17px}
+body.crayon .top{background:linear-gradient(var(--bg) 70%,transparent)}
+body.crayon .mini-logo{white-space:nowrap;font-family:var(--font-cr);color:var(--cr-red);text-shadow:2px 2px 0 var(--cr-yel);font-size:30px}
+body.crayon .tabs-in{background:#FFFDF7;border:2.5px solid var(--cr-ink);border-radius:var(--wob);box-shadow:4px 5px 0 rgba(47,33,23,.85)}
+body.crayon .tab{color:var(--ink-2)}
+body.crayon .tab[aria-selected="true"]{background:var(--cr-yel);color:var(--cr-ink);box-shadow:inset 0 0 0 2px var(--cr-ink);border-radius:var(--wob2)}
+body.crayon .tab[data-v="burdel"]{color:#C2185B}
+body.crayon .tab[data-v="banco"]{color:#8A6A10}
+body.crayon .tab[data-v="banco"] svg{filter:none}
+body.crayon .me-chip,body.crayon .icon-btn,body.crayon .grp-pill{background:#FFFDF7;border:2px solid var(--cr-ink)}
+body.crayon .tcard{background:#FFFDF7;border:2.5px solid var(--cr-ink);border-radius:28px;box-shadow:6px 7px 0 rgba(47,33,23,.9)}
+body.crayon .tcard h2{font-family:var(--font-cr);font-weight:400;font-size:30px}
+body.crayon .txt{background:#fff;border-color:var(--cr-ink)}
+.tab[data-v="comer"]{color:#FF8A66}
+.tab[data-v="comer"][aria-selected="true"]{background:#FF8A66;color:#2A0E06}
+
+.cr{font-family:var(--font-crb);font-size:17px;line-height:1.35;color:var(--cr-ink)}
+.cr h2,.cr h3{font-family:var(--font-cr);font-weight:400;letter-spacing:.01em}
+.cr .sec-h h2{font-size:34px;line-height:1;transform:rotate(-1.5deg);transform-origin:left}
+.cr .sec-h h2 u{text-decoration:none;background:linear-gradient(transparent 62%,color-mix(in srgb,var(--hl,#FFC83A) 75%,transparent) 62%,color-mix(in srgb,var(--hl,#FFC83A) 75%,transparent) 88%,transparent 88%);padding:0 4px}
+.cr .eyebrow{font-family:var(--font-cr);font-size:16px;letter-spacing:0;text-transform:none;color:var(--muted)}
+.cr-defs{position:absolute;width:0;height:0;overflow:hidden}
+.cr-box{background:#FFFDF7;border:2.5px solid var(--cr-ink);border-radius:var(--wob);box-shadow:4px 5px 0 rgba(47,33,23,.85)}
+.cr-hero{position:relative;margin-top:12px;padding:22px 18px 18px;overflow:hidden;min-height:240px;
+  background:linear-gradient(transparent 30px,rgba(46,107,230,.08) 30px,rgba(46,107,230,.08) 31.5px,transparent 31.5px) 0 0/100% 32px,#FFFDF7}
+.cr-hero::before{content:"";position:absolute;left:34px;top:0;bottom:0;width:2px;background:rgba(229,61,46,.35)}
+.cr-hero .sun{position:absolute;right:-6px;top:-8px;width:110px;animation:crSpin 18s linear infinite}
+@keyframes crSpin{to{transform:rotate(360deg)}}
+.cr-hero .bowl{position:absolute;right:8px;bottom:6px;width:142px}
+.cr-hero h2{position:relative;font-size:clamp(56px,16vw,84px);line-height:.9;color:var(--cr-red);transform:rotate(-4deg);transform-origin:left;margin:8px 0 6px 18px;
+  text-shadow:3px 3px 0 var(--cr-yel);filter:url(#crx)}
+.cr-hero p{position:relative;margin:10px 150px 14px 22px;font-size:17.5px;max-width:30ch}
+.cr-tally{position:relative;display:flex;flex-wrap:wrap;gap:10px;margin-left:18px;max-width:calc(100% - 140px)}
+.cr-tally span{display:grid;justify-items:center;min-width:76px;padding:6px 10px 4px;border:2px solid var(--cr-ink);border-radius:var(--wob2);background:var(--bgc);transform:rotate(var(--rot));font-size:14px;line-height:1.1}
+.cr-tally b{font-family:var(--font-crn);font-size:28px;line-height:1}
+@media (max-width:420px){.cr-hero p{margin-right:12px}.cr-hero .bowl{width:104px;opacity:.95}.cr-tally{max-width:calc(100% - 96px)}}
+.cr-now{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;margin-top:16px;padding:12px 16px;background:#FFF3A8;transform:rotate(-.8deg);border-radius:4px 4px 18px 4px;
+  box-shadow:3px 4px 0 rgba(47,33,23,.25);border:0}
+.cr-now .pin{width:16px;height:16px;border-radius:50%;background:var(--cr-red);box-shadow:inset -3px -3px 0 rgba(0,0,0,.25)}
+.cr-now b{font-family:var(--font-cr);font-weight:400;font-size:21px}
+.cr-empty{display:grid;justify-items:center;text-align:center;gap:10px;padding:26px 18px;margin-top:22px}
+.cr-empty svg{width:150px}
+.cr-empty b{font-family:var(--font-cr);font-weight:400;font-size:26px}
+.cr-btn{font-family:var(--font-cr);font-size:20px;padding:8px 18px 6px;border:2.5px solid var(--cr-ink);border-radius:var(--wob2);background:var(--bgc,var(--cr-yel));color:var(--cr-ink);box-shadow:3px 4px 0 var(--cr-ink);transition:transform .12s,box-shadow .12s}
+.cr-btn:active{transform:translate(3px,4px);box-shadow:0 0 0 var(--cr-ink)}
+.cr-btn.sm{font-size:16px;padding:4px 12px 3px;box-shadow:2px 3px 0 var(--cr-ink)}
+/* podio */
+.cr-podium{display:grid;grid-template-columns:1fr 1.1fr 1fr;align-items:end;gap:8px;margin-top:6px;padding:18px 10px 0}
+.cr-pod{display:grid;justify-items:center;text-align:center;gap:6px;min-width:0}
+.cr-pod .nm{font-family:var(--font-cr);font-size:19px;line-height:1.05;overflow-wrap:anywhere}
+.cr-pod .blk{width:100%;display:grid;place-items:start center;padding-top:6px;border:2.5px solid var(--cr-ink);border-bottom:0;border-radius:14px 22px 0 0/22px 14px 0 0;background:var(--bgc);
+  font-family:var(--font-crn);font-size:38px;color:var(--cr-ink);background-image:repeating-linear-gradient(-35deg,rgba(255,255,255,.28) 0 6px,transparent 6px 13px)}
+.cr-pod.p1 .blk{height:116px}.cr-pod.p2 .blk{height:84px}.cr-pod.p3 .blk{height:62px}
+.cr-podbase{height:10px;border:2.5px solid var(--cr-ink);border-radius:4px;background:var(--cr-ink);margin:0 2px}
+.cr-stk{width:58px;height:58px;display:grid;place-items:center;border-radius:50%;background:var(--sc);border:2.5px solid var(--cr-ink);transform:rotate(var(--rot,-6deg));
+  font-family:var(--font-crn);font-size:24px;color:var(--cr-ink);box-shadow:2px 3px 0 var(--cr-ink);flex:none}
+.cr-stk.none{background:#EFE6D2;color:var(--muted)}
+.cr-stk.lg{width:66px;height:66px;font-size:28px}
+/* filtros */
+.cr-sort{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+.cr-sort button{font-family:var(--font-cr);font-size:17px;padding:4px 14px 2px;border:2px solid var(--cr-ink);border-radius:var(--wob2);background:#FFFDF7}
+.cr-sort button[aria-pressed="true"]{background:var(--cr-blue);color:#fff;box-shadow:2px 3px 0 var(--cr-ink)}
+/* tarjetas */
+.cr-list{display:grid;gap:16px}
+@media (min-width:700px){.cr-list{grid-template-columns:1fr 1fr;align-items:start}}
+.cr-card{transform:rotate(var(--rot));animation:crIn .45s cubic-bezier(.2,1.3,.4,1) both;animation-delay:var(--d)}
+@keyframes crIn{from{opacity:0;transform:translateY(14px) rotate(var(--rot))}}
+.cr-card>summary{list-style:none;display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:start;padding:14px 14px 12px;cursor:pointer}
+.cr-card>summary::-webkit-details-marker{display:none}
+.cr-card .nm{font-family:var(--font-cr);font-size:24px;line-height:1.05;display:block;overflow-wrap:anywhere}
+.cr-card .rk{display:inline-block;margin-top:3px;font-size:15px;padding:0 8px;border-radius:99px;background:color-mix(in srgb,var(--rc) 18%,transparent);color:color-mix(in srgb,var(--rc) 80%,#000)}
+.cr-card .meta{display:block;font-size:15px;color:var(--muted);margin-top:4px}
+.cr-card .facts{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:6px;font-size:15.5px;align-items:center}
+.cr-eur{font-family:var(--font-crn);font-size:19px;letter-spacing:1px}
+.cr-eur i{font-style:normal;color:rgba(47,33,23,.22)}
+.cr-eur i.on{color:var(--cr-green)}
+.cr-dishes{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cr-dishes span{font-size:15px;padding:1px 10px;border:1.8px dashed var(--cr-ink);border-radius:var(--wob2);background:#FFF8D6}
+.cr-dishes span b{font-family:var(--font-crn);font-weight:700;margin-left:2px}
+.cr-who{display:flex;gap:3px;margin-top:8px;font-size:21px;line-height:1}
+.cr-who .avx,.cr-vote .avx,.cr-vote>img{width:26px;height:26px;font-size:22px}
+.cr-vote{font-size:15.5px}
+.cr-vote>:first-child{font-size:22px}
+.cr-chev{width:28px;height:28px;display:grid;place-items:center;border:2px solid var(--cr-ink);border-radius:50%;transition:transform .25s}
+.cr-chev::after{content:"";width:7px;height:7px;border-right:2.5px solid var(--cr-ink);border-bottom:2.5px solid var(--cr-ink);transform:translateY(-2px) rotate(45deg)}
+.cr-card[open] .cr-chev{transform:rotate(180deg)}
+.cr-votes{border-top:2px dashed rgba(47,33,23,.35);margin:0 14px;padding:8px 0 12px;display:grid;gap:8px}
+.cr-vote{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:15.5px}
+.cr-vote small{color:var(--muted)}
+.cr-vote .n{font-family:var(--font-crn);font-size:24px;color:var(--vc)}
+/* mis notas */
+.cr-mine{display:grid;gap:0;padding:4px 14px}
+.cr-mine>div{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 0;border-bottom:2px dashed rgba(47,33,23,.18)}
+.cr-mine>div:last-child{border-bottom:0}
+.cr-mine b{font-family:var(--font-cr);font-weight:400;font-size:20px;display:block;line-height:1.1}
+.cr-mine small{color:var(--muted);font-size:14.5px}
+.cr-mine .cr-stk{width:46px;height:46px;font-size:20px}
+/* pendientes */
+.cr-pend{padding:14px;background:linear-gradient(transparent 31px,rgba(46,107,230,.12) 31px,rgba(46,107,230,.12) 32.5px,transparent 32.5px) 0 6px/100% 33px,#FFFDF7}
+.cr-add{display:flex;gap:8px;margin-bottom:10px}
+.cr-add input{flex:1;min-width:0;font-family:var(--font-crb);font-size:18px;padding:8px 12px;border:2.5px solid var(--cr-ink);border-radius:var(--wob2);background:#fff;color:var(--cr-ink)}
+.cr-item{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:7px 0;min-height:33px}
+.cr-item .box{width:26px;height:26px;border:2.5px solid var(--cr-ink);border-radius:6px 9px 7px 10px;display:grid;place-items:center;transform:rotate(-4deg)}
+.cr-item.done .box{background:var(--cr-green)}
+.cr-item.done .box::after{content:"";width:12px;height:7px;border-left:3px solid #fff;border-bottom:3px solid #fff;transform:translateY(-2px) rotate(-45deg)}
+.cr-item .t b{font-family:var(--font-cr);font-weight:400;font-size:21px;line-height:1.1}
+.cr-item.done .t b{text-decoration:line-through;text-decoration-color:var(--cr-red);text-decoration-thickness:3px}
+.cr-item .t small{display:block;font-size:14px;color:var(--muted)}
+.cr-item .acts{display:flex;gap:6px;align-items:center}
+.cr-x{width:30px;height:30px;border-radius:50%;border:2px solid var(--cr-ink);font-size:18px;line-height:1;display:grid;place-items:center;background:#fff}
+.cr-scale{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.cr-scale span{display:inline-flex;align-items:center;gap:6px;font-size:15px}
+.cr-scale i{width:16px;height:16px;border-radius:50%;background:var(--rc);border:2px solid var(--cr-ink)}
 </style>
 
 <!-- ============ GATE ============ -->
@@ -1662,6 +1796,9 @@ body.gta #stamp div:not(.neonst) small{color:#fff;letter-spacing:.32em;margin-bo
     <button class="tab" role="tab" data-v="tabernia" aria-label="Tabernia" title="Tabernia" aria-selected="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V9l2-1V4h2v2h2V4h4v2h2V4h2v4l2 1v12z"/><path d="M10 21v-4a2 2 0 0 1 4 0v4"/></svg>
       <span>Tabernia</span></button>
+    <button class="tab" role="tab" data-v="comer" aria-label="Comilonas" title="Comilonas" aria-selected="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v5a2.5 2.5 0 0 0 5 0V3M7.5 3v18"/><path d="M18 21V3c-2.4 1.3-3.8 3.9-3.8 7v4.2H18"/></svg>
+      <span>Comilonas</span></button>
     <button class="tab" role="tab" data-v="burdel" aria-label="El Burdel" title="El Burdel" aria-selected="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-10A4 4 0 0 1 12 7.6 4 4 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg>
       <span>El Burdel</span></button>
@@ -1707,6 +1844,7 @@ const ICONS = {
   cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   bar:'<path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8h14v-8"/><path d="M10 20v-5h4v5"/>',
   disco:'<path d="M12 2v4"/><circle cx="12" cy="13" r="7"/><path d="M5 13h14M6.5 9.5h11M6.5 16.5h11M12 6c-2.4 2-3.4 4.4-3.4 7s1 5 3.4 7M12 6c2.4 2 3.4 4.4 3.4 7s-1 5-3.4 7"/>',
+  resto:'<path d="M5 3v5a2.5 2.5 0 0 0 5 0V3M7.5 3v18"/><path d="M18 21V3c-2.4 1.3-3.8 3.9-3.8 7v4.2H18"/>',
   login:'<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5M15 12H3"/>',
   logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/>'
 };
@@ -1732,8 +1870,12 @@ const BURDEL = {
   asist: {k:'asist', n:'He asistido', one:'asistencia', pts:25, nc:'#2DE2E6', sub:'Has hecho de celestino. Solo en pareja.'}
 };
 const PLACES = {
-  bar:   {k:'bar',   n:'Bar',       en:'en un bar',          de:'del bar',          c:'#BE8418', hi:'#F2B33D'},
-  disco: {k:'disco', n:'Discoteca', en:'en la discoteca',    de:'de la discoteca',  c:'#9B72EA', hi:'#C4A8FF'}
+  bar:   {k:'bar',   n:'Bar',         en:'en un bar',         de:'del bar',          c:'#BE8418', hi:'#F2B33D',
+    f:'Fichar en bar', sub:'Arranca el reloj de barra', ask:'¿En qué bar estás?', ph:'Por ejemplo: La Bodeguita', err:'Dinos en qué bar estás.', st:'Dentro', still:'en el bar', mv:'un bar', kick:'Ahora mismo en', rate:'Taberna'},
+  disco: {k:'disco', n:'Discoteca',   en:'en la discoteca',   de:'de la discoteca',  c:'#9B72EA', hi:'#C4A8FF',
+    f:'Fichar en discoteca', sub:'Arranca el reloj de pista', ask:'¿En qué discoteca estás?', ph:'Por ejemplo: Kapital', err:'Dinos en qué discoteca estás.', st:'A la pista', still:'en la discoteca', mv:'la disco', kick:'Ahora en la pista de', rate:'Mazmorra'},
+  resto: {k:'resto', n:'Restaurante', en:'en un restaurante', de:'del restaurante',  c:'#D2482F', hi:'#FF8A66',
+    f:'Fichar en restaurante', sub:'Comida o cena, y también se bebe', ask:'¿En qué restaurante estás?', ph:'Por ejemplo: Casa Lucio', err:'Dinos en qué restaurante estás.', st:'A la mesa', still:'en el restaurante', mv:'un restaurante', kick:'Ahora comiendo en', rate:'Comilona'}
 };
 const MAX_OPEN = 12 * 3600e3;   // un fichaje abierto deja de contar a las 12 h
 const B_LEVELS = [[0,'Monje de clausura'],[20,'Seductor de barrio'],[45,'Peligro público'],[80,'Casanova'],[140,'Leyenda del burdel']];
@@ -2151,6 +2293,7 @@ function show(id){
   document.body.classList.toggle('tavern', id === 'app' && view === 'top');
   document.body.classList.toggle('bank', id === 'app' && view === 'banco');
   document.body.classList.toggle('gta', id === 'app' && view === 'mine');
+  document.body.classList.toggle('crayon', id === 'app' && view === 'comer');
   casinoForce = true;
   window.scrollTo(0,0);
 }
@@ -2376,15 +2519,15 @@ function askPlace(t, join){
   const P = PLACES[t]; const box = $('#rateModal'); box.hidden = false;
   const sugg = knownPlaces(t).slice(0, 8);
   box.innerHTML = `<form class="tcard rate-card" id="placeForm" autocomplete="off">
-    <div class="ttop"><span class="tstep">Fichar ${t === 'disco' ? 'en discoteca' : 'en bar'}</span><button class="tskip" type="button" data-x>Cancelar</button></div>
+    <div class="ttop"><span class="tstep">${P.f}</span><button class="tskip" type="button" data-x>Cancelar</button></div>
     <div class="tbody">
       <div class="rate-ico" style="--fc:${P.hi}">${svgI(t)}</div>
-      <h2>${t === 'disco' ? '¿En qué discoteca estás?' : '¿En qué bar estás?'}</h2>
-      <input class="txt" id="placeIn" maxlength="40" placeholder="${t === 'disco' ? 'Por ejemplo: Kapital' : 'Por ejemplo: La Bodeguita'}" aria-label="Nombre del sitio" enterkeyhint="done">
+      <h2>${P.ask}</h2>
+      <input class="txt" id="placeIn" maxlength="40" placeholder="${P.ph}" aria-label="Nombre del sitio" enterkeyhint="done">
       ${sugg.length ? `<div class="rate-sugg">${sugg.map(n => `<button type="button" class="seg" data-name="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
       <div class="err" id="placeErr" role="alert"></div>
       <button class="btn" type="submit">${svgI(t)} Fichar aquí</button>
-      <div class="hint">Así sabemos dónde estáis y Tabernia lleva la cuenta.</div>
+      <div class="hint">Así sabemos dónde estáis y ${t === 'resto' ? 'Comilonas' : 'Tabernia'} lleva la cuenta.</div>
     </div></form>`;
   const close = () => { box.hidden = true; box.innerHTML = ''; };
   box.querySelector('[data-x]').onclick = close;
@@ -2393,7 +2536,7 @@ function askPlace(t, join){
   $('#placeForm').onsubmit = e => {
     e.preventDefault();
     const name = $('#placeIn').value.trim().replace(/\s+/g, ' ').slice(0, 40);
-    if (!name){ $('#placeErr').textContent = t === 'disco' ? 'Dinos en qué discoteca estás.' : 'Dinos en qué bar estás.'; $('#placeIn').focus(); return; }
+    if (!name){ $('#placeErr').textContent = P.err; $('#placeIn').focus(); return; }
     close(); checkIn(t, join, name);
   };
   setTimeout(() => $('#placeIn')?.focus({preventScroll:true}), 60);
@@ -2408,7 +2551,7 @@ function checkIn(t, join, placeName){
   if (open) setTimeout(() => maybeRate({...open, out:outAt}), 1700);
   try { navigator.vibrate && navigator.vibrate([40,60,40]); } catch(e){}
   render();
-  stamp(t === 'disco' ? 'A la pista' : 'Dentro', join ? `Con ${person(join.pid)?.name || 'la cuadrilla'}` : open ? `Sales ${PLACES[open.t].de} y fichas` : 'Fichado', t === 'disco');
+  stamp(PLACES[t].st, join ? `Con ${person(join.pid)?.name || 'la cuadrilla'}` : open ? `Sales ${PLACES[open.t].de} y fichas` : 'Fichado', t === 'disco');
 }
 // amigos fichados ahora mismo en otro sitio distinto al mío
 function friendsInside(){
@@ -2488,6 +2631,7 @@ function setView(v){
   document.body.classList.toggle('tavern', v === 'top');
   document.body.classList.toggle('bank', v === 'banco');
   document.body.classList.toggle('gta', v === 'mine');
+  document.body.classList.toggle('crayon', v === 'comer');
   casinoForce = true;
   const el = $('#view'); el.classList.remove('view'); void el.offsetWidth; el.classList.add('view');
   render(); window.scrollTo({top:0});
@@ -2501,7 +2645,7 @@ function render(){
   $('#dbBanner').innerHTML = dbBannerHtml();
   const keep = {}; ['placeName','outTime'].forEach(id => { const e = document.getElementById(id); if (e && e.value) keep[id] = e.value; });
   const focused = document.activeElement && document.activeElement.id;
-  ({mine:renderMine, stats:renderStats, group:renderGroup, top:renderTop, fotos:renderFotos, banco:renderBank, casino:() => renderCasino(casinoForce), tabernia:renderTabernia, burdel:renderBurdel})[view]();
+  ({mine:renderMine, stats:renderStats, group:renderGroup, top:renderTop, fotos:renderFotos, banco:renderBank, casino:() => renderCasino(casinoForce), tabernia:renderTabernia, comer:renderComer, burdel:renderBurdel})[view]();
   casinoForce = false;
   Object.entries(keep).forEach(([id, v]) => { const e = document.getElementById(id); if (e) e.value = v; });
   if (focused && (focused === 'placeName' || focused === 'outTime')) document.getElementById(focused)?.focus({preventScroll:true});
@@ -2581,7 +2725,7 @@ const VC_WANTED = [0,1,1,2,3,4,5,5]; // estrellas de búsqueda por nivel de pedo
 function vcHero(pts, lv){
   const s = openSession(me), n = VC_WANTED[lv] ?? 5;
   const title = s ? (s.place || PLACES[s.t]?.n || 'De fiesta') : 'La Ronda';
-  const kicker = s ? (s.t === 'disco' ? 'Ahora en la pista de' : 'Ahora mismo en') : 'Bienvenido a';
+  const kicker = s ? (PLACES[s.t]?.kick || 'Ahora mismo en') : 'Bienvenido a';
   const day = new Date().toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long'});
   return `<div class="vc-hero">${VC_SCENE}
     <div class="vc-hud"><div class="vc-stars${lv >= LEVELS.length - 1 ? ' max' : ''}" role="img" aria-label="Nivel de búsqueda: ${n} de 5 estrellas">${Array.from({length:5}, (_, i) => `<span class="${i < n ? 'on' : 'off'}">${VC_STAR}</span>`).join('')}</div>
@@ -2658,10 +2802,10 @@ function fichHtml(key){
   const s = openSession(me);
   const mineF = allFich().filter(x => x.pid === me && x.night === key);
   const done = mineF.filter(x => x.out).reverse();
-  const tot = {bar:0, disco:0}; mineF.forEach(x => tot[x.t] += sessDur(x));
+  const tot = {bar:0, disco:0, resto:0}; mineF.forEach(x => tot[x.t] += sessDur(x));
   let body;
   if (s){
-    const P = PLACES[s.t]; const other = s.t === 'bar' ? 'disco' : 'bar';
+    const P = PLACES[s.t]; const others = Object.keys(PLACES).filter(k => k !== s.t);
     body = `<div class="fich on ${s.t}" style="--fc:${P.hi}">
       <div class="live"><span class="pulse-dot"></span><b>Fichado ${P.en}${s.place ? ' · ' + esc(s.place) : ''}</b></div>
       <div class="timer" data-since="${s.ts}" aria-label="Tiempo dentro">${clock(Date.now() - s.ts)}</div>
@@ -2669,20 +2813,20 @@ function fichHtml(key){
       ${Date.now() - sessBase(s) > 8*3600e3 ? `<div class="warn">Llevas más de 8 horas fichado. Si se te olvidó desfichar, hazlo ya: a las 12 horas la app te desficha sola y te cuenta 5 horas.</div>` : ''}
       <div class="fich-row">
         <button class="btn sm out" id="fOut">${svgI('logout')} Desfichar</button>
-        <button class="btn sm ghost" data-in="${other}">${svgI(other)} Me muevo a ${other === 'bar' ? 'un bar' : 'la disco'}</button>
+        ${others.map(o => `<button class="btn sm ghost" data-in="${o}">${svgI(o)} Me muevo a ${PLACES[o].mv}</button>`).join('')}
       </div>
       ${withHtml()}
     </div>`;
   } else {
     const w = withHtml();
     body = `<div class="fich">${w}${w ? '<span class="lbl">O ficha tú en otro sitio</span>' : ''}
-      <div class="fich-btns">${Object.values(PLACES).map(P => `<button class="fbtn" data-in="${P.k}" style="--fc:${P.hi}"><span class="fi">${svgI(P.k)}</span><span><b>Fichar ${P.k === 'bar' ? 'en bar' : 'en discoteca'}</b><span>${P.k === 'bar' ? 'Arranca el reloj de barra' : 'Arranca el reloj de pista'}</span></span></button>`).join('')}</div>
+      <div class="fich-btns">${Object.values(PLACES).map(P => `<button class="fbtn" data-in="${P.k}" style="--fc:${P.hi}"><span class="fi">${svgI(P.k)}</span><span><b>${P.f}</b><span>${P.sub}</span></span></button>`).join('')}</div>
     </div>`;
   }
   const list = done.length ? `<div class="card" style="padding:2px 16px">${done.map(x => `<div class="sess"><span class="dot" style="background:${PLACES[x.t].hi}">${svgI(x.t)}</span>
     <div><div style="font-weight:600">${PLACES[x.t].n}${x.place ? ' · ' + esc(x.place) : ''}</div><div class="when">${fmtTime(x.ts)} → ${fmtTime(x.out)}</div></div>
     <span class="d">${shortDur(sessDur(x))}</span>${(nn => nn ? `<button class="nota-chip" style="--nc:${notaColor(nn)}" data-rate="${x.ts}" aria-label="Nota ${nn}, cambiar">${nn}</button>` : `<button class="seg" data-rate="${x.ts}">Puntuar</button>`)(x.nota || myNota(x.t, x.place)?.nota)}<button class="del" data-fn="${x.doc}" data-fts="${x.ts}">Quitar</button></div>`).join('')}</div>` : '';
-  const totTxt = [tot.bar && `bar ${shortDur(tot.bar)}`, tot.disco && `disco ${shortDur(tot.disco)}`].filter(Boolean).join(' · ');
+  const totTxt = [tot.bar && `bar ${shortDur(tot.bar)}`, tot.disco && `disco ${shortDur(tot.disco)}`, tot.resto && `restaurante ${shortDur(tot.resto)}`].filter(Boolean).join(' · ');
   const last = lastSession();
   const edit = last ? `<button class="edit-fich" id="fEdit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span><b>Quiero modificar mi último fichaje</b><small>${PLACES[last.t].n}${last.place ? ' · ' + esc(last.place) : ''} · ${fmtNight(last.night)} · ${last.out ? shortDur(sessDur(last)) : 'sigues dentro'}</small></span></button>` : '';
   return `<div class="sec" style="margin-top:8px">${nightChip(key)}<div class="sec-h"><div><div class="eyebrow">Fichaje</div><h2>¿Dónde estás?</h2></div>${totTxt ? `<span class="eyebrow">Esta noche: ${totTxt}</span>` : ''}</div>${body}${edit}${list}</div>`;
@@ -2789,7 +2933,8 @@ function renderStats(){
   const bc = k => bur.filter(d => d.t === k).length;
   const fich = allFich().filter(s => s.pid === pid);
   const fstat = t => { const l = fich.filter(s => s.t === t); const tot = l.reduce((a,s) => a + sessDur(s), 0); return {n:l.length, tot, avg:l.length ? tot / l.length : 0}; };
-  const fb = fstat('bar'), fd = fstat('disco');
+  const fb = fstat('bar'), fd = fstat('disco'), fr = fstat('resto');
+  const favResto = (() => { const m = {}; fich.filter(s => s.t === 'resto' && s.nota && s.place).forEach(s => { const k = placeKey(s.place); if (!m[k] || m[k].ts < s.ts) m[k] = s; }); return Object.values(m).sort((a,b) => b.nota - a.nota || b.ts - a.ts)[0]; })();
   const longestS = [...fich].sort((a,b) => sessDur(b) - sessDur(a))[0];
   const placeTime = {}; fich.filter(s => s.place).forEach(s => { const k = s.place.trim(); placeTime[k] = (placeTime[k]||0) + sessDur(s); });
   const favPlace = Object.entries(placeTime).sort((a,b) => b[1]-a[1])[0];
@@ -2802,12 +2947,15 @@ function renderStats(){
       <div class="kpis">
         <div class="kpi" style="border-color:${PLACES.bar.c}"><span>Horas en bares</span><b>${fmtH(fb.tot)}</b><em>${plural(fb.n,'visita','visitas')}</em></div>
         <div class="kpi" style="border-color:${PLACES.disco.c}"><span>Horas en discotecas</span><b>${fmtH(fd.tot)}</b><em>${plural(fd.n,'visita','visitas')}</em></div>
+        ${fr.n ? `<div class="kpi" style="border-color:${PLACES.resto.c}"><span>Horas en restaurantes</span><b>${fmtH(fr.tot)}</b><em>${plural(fr.n,'visita','visitas')}</em></div>` : ''}
         <div class="kpi"><span>Media por bar</span><b>${fb.n ? shortDur(fb.avg) : '–'}</b></div>
         <div class="kpi"><span>Media por discoteca</span><b>${fd.n ? shortDur(fd.avg) : '–'}</b></div>
+        ${fr.n ? `<div class="kpi"><span>Media por restaurante</span><b>${shortDur(fr.avg)}</b></div>` : ''}
         <div class="kpi"><span>Entrada media a la disco</span><b>${discoInAvg || '–'}</b></div>
         <div class="kpi"><span>Sitio favorito</span><b style="font-family:var(--font-body);font-weight:800">${favPlace ? esc(favPlace[0]) : '–'}</b>${favPlace ? `<em>${fmtH(favPlace[1])} dentro</em>` : '<em>pon el nombre al fichar</em>'}</div>
+        ${fr.n ? `<div class="kpi"><span>Restaurante favorito</span><b style="font-family:var(--font-body);font-weight:800">${favResto ? esc(favResto.place) : '–'}</b><em>${favResto ? `le ${isMe ? 'diste' : 'dio'} un ${favResto.nota}` : 'ponles nota al salir'}</em></div>` : ''}
       </div>
-    </div>` : `<div class="sec card"><p class="empty" style="padding:4px 0">${isMe ? 'Ficha al entrar en un bar o una discoteca y aquí verás cuánto tiempo pasas en cada sitio.' : 'Todavía no ha fichado en ningún sitio.'}</p></div>`;
+    </div>` : `<div class="sec card"><p class="empty" style="padding:4px 0">${isMe ? 'Ficha al entrar en un bar, una discoteca o un restaurante y aquí verás cuánto tiempo pasas en cada sitio.' : 'Todavía no ha fichado en ningún sitio.'}</p></div>`;
   const sortedPeople = [...people].sort((a,b) => (a.id === me ? -1 : b.id === me ? 1 : a.name.localeCompare(b.name,'es')));
   const nameShort = isMe ? 'Tú' : (p?.name || '');
 
@@ -2839,7 +2987,7 @@ function renderStats(){
       <div style="display:grid;gap:10px">
         ${best.map((n,i) => { const [pos, of] = placeOn(n.k); const bn = bur.filter(d => d.night === n.k);
           const fn = fich.filter(s => s.night === n.k); const ft = t => fn.filter(s => s.t === t).reduce((a,s) => a + sessDur(s), 0);
-          const ftxt = [ft('bar') && `bar ${shortDur(ft('bar'))}`, ft('disco') && `disco ${shortDur(ft('disco'))}`].filter(Boolean).join(' · ');
+          const ftxt = [ft('bar') && `bar ${shortDur(ft('bar'))}`, ft('disco') && `disco ${shortDur(ft('disco'))}`, ft('resto') && `restaurante ${shortDur(ft('resto'))}`].filter(Boolean).join(' · ');
           const places = [...new Set(fn.map(s => s.place).filter(Boolean))].join(', ');
           return `<div class="party ${i===0?'first':''}" style="animation-delay:${i*70}ms">
             <span class="medal">${i+1}</span>
@@ -3195,7 +3343,7 @@ function askStill(s){
     <div class="ttop"><span class="tstep">Fichaje cerrado solo</span></div>
     <div class="tbody">
       <div class="rate-ico" style="--fc:${P.hi}">${svgI(s.t)}</div>
-      <h2>¿Sigues ${s.t === 'disco' ? 'en la discoteca' : 'en el bar'}${s.place ? ' (' + esc(s.place) + ')' : ''}?</h2>
+      <h2>¿Sigues ${P.still}${s.place ? ' (' + esc(s.place) + ')' : ''}?</h2>
       <div class="hint">Llevabas 12 horas fichado sin desfichar, así que la app te desfichó y te contó 5 horas.</div>
       <div class="row" style="justify-content:center;gap:10px;margin-top:6px"><button class="btn" data-yes>Sí, sigo aquí</button><button class="btn ghost" data-no>No, ya me fui</button></div>
     </div></div>`;
@@ -3225,10 +3373,11 @@ const myNota = (t, place, pid = me) => place ? allFich().filter(x => x.pid === p
 function maybeRate(s){ if (s && s.place && myNota(s.t, s.place)) return; askRating(s); }
 function askRating(s){
   if (!s || !PLACES[s.t]) return;
+  if (s.t === 'resto') return askRestoRating(s);
   const P = PLACES[s.t]; const box = $('#rateModal'); box.hidden = false;
   const sugg = knownPlaces(s.t).slice(0, 8);
   box.innerHTML = `<div class="tcard rate-card">
-    <div class="ttop"><span class="tstep">${s.t === 'disco' ? 'Mazmorra' : 'Taberna'} visitada</span><button class="tskip" data-x>Ahora no</button></div>
+    <div class="ttop"><span class="tstep">${P.rate} visitada</span><button class="tskip" data-x>Ahora no</button></div>
     <div class="tbody">
       <div class="rate-ico" style="--fc:${P.hi}">${svgI(s.t)}</div>
       <h2>¿Qué nota le das ${s.place ? 'a ' + esc(s.place) : 'al sitio'}?</h2>
@@ -3303,6 +3452,190 @@ function renderTabernia(){
     <div class="sec card"><div class="sec-h"><h3 style="font-family:'Cinzel Decorative',Georgia,serif;font-size:16px">Escala de los sabios</h3></div>
       <div class="ranks">${RANKS.map(r => `<span style="--rk:${r[2]}"><i></i>${r[1]} · ${r[0] ? fmtPts(r[0]) + '+' : 'menos de 4,5'}</span>`).join('')}</div>
       <div class="hint" style="margin-top:8px">La nota de cada sitio es la media de la cuadrilla: cada uno lo puntúa una vez (si lo cambias, vale la última). Toca un sitio para ver quién le puso qué.</div></div>`;
+}
+
+/* ================= COMILONAS (restaurantes) ================= */
+const PRECIOS = [[1,'menos de 15 €'],[2,'15 a 25 €'],[3,'25 a 40 €'],[4,'más de 40 €']];
+const C_RANKS = [[9,'Para chuparse los dedos','#E53D2E'],[7.5,'Muy rico','#FF8A2B'],[6,'Se deja comer','#2E9E48'],[4.5,'Comestible','#2E6BE6'],[0,'Ni el perro se lo come','#8A7560']];
+const cRank = avg => C_RANKS.find(r => avg >= r[0]) || C_RANKS[C_RANKS.length - 1];
+const C_QUIPS = n => n >= 9 ? 'Para chuparse los dedos.' : n >= 7 ? 'Se repite fijo.' : n >= 5 ? 'Ni fu ni fa.' : n >= 3 ? 'Mejor en casa.' : 'Que le den la estrella Michelin al revés.';
+const eurHtml = v => `<span class="cr-eur" aria-label="${PRECIOS[Math.round(v) - 1]?.[1] || ''} por cabeza">${[1,2,3,4].map(i => `<i class="${i <= Math.round(v) ? 'on' : ''}">€</i>`).join('')}</span>`;
+let restoList = null, crSort = 'nota';
+function askRestoRating(s){
+  if (!canWrite()) return;
+  const box = $('#rateModal'); box.hidden = false;
+  const prev = (s.nota ? s : (s.place ? myNota('resto', s.place) : null)) || {};
+  const sugg = knownPlaces('resto').slice(0, 8);
+  let nota = prev.nota || 0, precio = prev.precio || 0, repe = prev.repe ?? null;
+  box.innerHTML = `<form class="tcard rate-card" id="crRateF" autocomplete="off">
+    <div class="ttop"><span class="tstep">Comilona ${s.out ? 'terminada' : 'en marcha'}</span><button class="tskip" type="button" data-x>Ahora no</button></div>
+    <div class="tbody">
+      <div class="rate-ico" style="--fc:${PLACES.resto.hi}">${svgI('resto')}</div>
+      <h2>¿Qué tal ${s.place ? esc(s.place) : 'el restaurante'}?</h2>
+      ${s.place ? '' : `<input class="txt" id="rateName" maxlength="40" placeholder="¿Cómo se llama el restaurante?" aria-label="Nombre del restaurante">
+        ${sugg.length ? `<div class="rate-sugg">${sugg.map(n => `<button type="button" class="seg" data-name="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}`}
+      <div class="cr-q">Nota</div>
+      <div class="rate-grid">${Array.from({length:10}, (_, i) => `<button type="button" data-n="${i+1}" aria-pressed="${nota === i+1}" style="--nc:${notaColor(i+1)}" aria-label="Nota ${i+1}">${i+1}</button>`).join('')}</div>
+      <div class="cr-q">¿Cuánto por cabeza? <small>(opcional)</small></div>
+      <div class="cr-chips">${PRECIOS.map(([v, l]) => `<button type="button" class="seg" data-p="${v}" aria-pressed="${precio === v}">${'€'.repeat(v)}<small>${l}</small></button>`).join('')}</div>
+      <div class="cr-q">El plato que hay que pedir <small>(opcional)</small></div>
+      <input class="txt" id="rPlato" maxlength="40" placeholder="Por ejemplo: las croquetas" value="${esc(prev.plato || '')}" aria-label="Plato recomendado">
+      <div class="cr-q">¿Repetirías?</div>
+      <div class="cr-chips"><button type="button" class="seg" data-r="1" aria-pressed="${repe === true}">Sí, volvería</button><button type="button" class="seg" data-r="0" aria-pressed="${repe === false}">Una y no más</button></div>
+      <div class="err" id="rateErr" role="alert"></div>
+      <button class="btn" type="submit">Guardar nota</button>
+    </div></form>`;
+  const close = () => { box.hidden = true; box.innerHTML = ''; };
+  const press = (sel, val, attr) => box.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', String(b.dataset[attr] === String(val))));
+  box.querySelector('[data-x]').onclick = close;
+  box.onclick = e => { if (e.target === box) close(); };
+  box.querySelectorAll('[data-name]').forEach(b => b.onclick = () => { $('#rateName').value = b.dataset.name; });
+  box.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { nota = Number(b.dataset.n); press('[data-n]', nota, 'n'); $('#rateErr').textContent = ''; });
+  box.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const v = Number(b.dataset.p); precio = precio === v ? 0 : v; press('[data-p]', precio, 'p'); });
+  box.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { const v = b.dataset.r === '1'; repe = repe === v ? null : v; press('[data-r]', repe == null ? 'x' : repe ? 1 : 0, 'r'); });
+  $('#crRateF').onsubmit = e => {
+    e.preventDefault();
+    const name = (s.place || ($('#rateName')?.value || '')).trim().replace(/\s+/g, ' ').slice(0, 40);
+    if (!name){ $('#rateErr').textContent = 'Dinos cómo se llama, que si no no cuenta.'; $('#rateName').focus(); return; }
+    if (!nota){ $('#rateErr').textContent = 'Falta la nota: toca un número del 1 al 10.'; return; }
+    if (!canWrite()) return;
+    const plato = $('#rPlato').value.trim().replace(/\s+/g, ' ').slice(0, 40);
+    setFields(s, {nota, place:name, precio: precio || null, plato, repe});
+    close(); render();
+    toast(`${nota}/10 para ${name}. ${C_QUIPS(nota)}`);
+  };
+  setTimeout(() => { const i = $('#rateName'); if (i) i.focus({preventScroll:true}); }, 60);
+}
+function restos(){
+  return realm('resto').map(p => {
+    const pr = p.notas.filter(s => s.precio);
+    const dishes = {}; p.visits.filter(s => s.plato).forEach(s => { const k = placeKey(s.plato); const d = dishes[k] = dishes[k] || {n:s.plato, c:0}; d.c++; });
+    const rp = p.notas.filter(s => s.repe === true || s.repe === false);
+    return {...p, key:placeKey(p.name), precio: pr.length ? pr.reduce((a, s) => a + s.precio, 0) / pr.length : null,
+      dishes: Object.values(dishes).sort((a, b) => b.c - a.c), repeYes: rp.filter(s => s.repe).length, repeN: rp.length};
+  });
+}
+const CR_SUN = `<svg class="sun" viewBox="0 0 120 120" aria-hidden="true"><g filter="url(#crx)"><g stroke="#FF8A2B" stroke-width="6" stroke-linecap="round">${Array.from({length:12}, (_, i) => { const a = i * Math.PI / 6, r1 = 41, r2 = i % 2 ? 50 : 56; return `<path d="M${(60 + Math.cos(a)*r1).toFixed(1)} ${(60 + Math.sin(a)*r1).toFixed(1)}L${(60 + Math.cos(a)*r2).toFixed(1)} ${(60 + Math.sin(a)*r2).toFixed(1)}"/>`; }).join('')}</g>
+  <circle cx="60" cy="60" r="32" fill="#FFC83A" stroke="#FF8A2B" stroke-width="5"/><circle cx="49" cy="55" r="3.6" fill="#2F2117"/><circle cx="71" cy="55" r="3.6" fill="#2F2117"/>
+  <path d="M46 66 Q60 80 74 66" stroke="#2F2117" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="41" cy="66" r="5" fill="#FF77A8" opacity=".75"/><circle cx="79" cy="66" r="5" fill="#FF77A8" opacity=".75"/></g></svg>`;
+const CR_BOWL = `<svg class="bowl" viewBox="0 0 160 136" aria-hidden="true"><g filter="url(#crx)" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M58 40c-6-8 6-12 0-21M80 36c-6-8 6-12 0-21M102 40c-6-8 6-12 0-21" stroke="#8FB2EE" stroke-width="4" fill="none"/>
+  <path d="M120 10L62 80M134 16L74 84" stroke="#B5651D" stroke-width="6"/>
+  <path d="M30 70c10-8 20 8 30 0s20 8 30 0 20 8 30 0 14 6 20 2" stroke="#FFC83A" stroke-width="6" fill="none"/>
+  <circle cx="58" cy="64" r="11" fill="#fff" stroke="#2F2117" stroke-width="3"/><circle cx="58" cy="64" r="5" fill="#FF8A2B"/>
+  <path d="M16 74H144Q140 124 80 126Q20 124 16 74Z" fill="#E53D2E" stroke="#2F2117" stroke-width="4.5"/>
+  <path d="M30 92l8 7 8-7 8 7 8-7 8 7 8-7 8 7 8-7 8 7 8-7 8 7 6-5" stroke="#FFF6E2" stroke-width="3.5" fill="none"/>
+  <path d="M60 126h40l-4 8H64z" fill="#E53D2E" stroke="#2F2117" stroke-width="4"/></g></svg>`;
+const CR_DEFS = `<svg class="cr-defs" aria-hidden="true" focusable="false"><filter id="crx" x="-5%" y="-5%" width="110%" height="110%">
+  <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3" result="w"/>
+  <feDisplacementMap in="SourceGraphic" in2="w" scale="3" xChannelSelector="R" yChannelSelector="G" result="d"/>
+  <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="8" result="g"/>
+  <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.4 1.95" result="gm"/>
+  <feComposite in="d" in2="gm" operator="in"/></filter></svg>`;
+const crRot = i => [-1.2, .9, -.6, 1.3, -1, .5][i % 6];
+function crCard(p, i){
+  const r = p.avg != null ? cRank(p.avg) : null;
+  return `<details class="cr-card cr-box" data-k="${esc(p.key)}" style="--rot:${crRot(i)}deg;--d:${Math.min(i, 8) * 60}ms;--rc:${r ? r[2] : '#8A7560'}">
+    <summary>
+      <span class="cr-stk lg ${r ? '' : 'none'}" style="--sc:${r ? `color-mix(in srgb,${r[2]} 55%,#FFF6E2)` : ''};--rot:${crRot(i + 2) * 5}deg">${p.avg != null ? fmtPts(p.avg) : '?'}</span>
+      <span><span class="nm">${esc(p.name)}</span>
+        <span class="rk">${r ? esc(r[1]) : 'Sin nota todavía'}</span>
+        <span class="facts">${p.precio ? eurHtml(p.precio) : ''}${p.repeN ? `<span>Repetirían ${p.repeYes} de ${p.repeN}</span>` : ''}</span>
+        <span class="meta">${plural(p.notas.length, 'nota', 'notas')} · ${plural(p.visits.length, 'visita', 'visitas')} · última: ${fmtNight(nightKey(p.last))}</span>
+        ${p.dishes.length ? `<span class="cr-dishes">${p.dishes.slice(0, 4).map(d => `<span>${esc(d.n)}${d.c > 1 ? ` <b>×${d.c}</b>` : ''}</span>`).join('')}</span>` : ''}
+        <span class="cr-who">${p.who.slice(0, 8).map(pid => av(person(pid))).join('')}</span></span>
+      <span class="cr-chev" aria-hidden="true"></span>
+    </summary>
+    <div class="cr-votes">${p.notas.length ? p.notas.map(s => `<div class="cr-vote">${av(person(s.pid))}<span>${esc(person(s.pid)?.name || '¿?')} <small>· ${fmtNight(s.night)}${s.precio ? ' · ' + '€'.repeat(s.precio) : ''}${s.repe === true ? ' · volvería' : s.repe === false ? ' · no vuelve' : ''}</small>${s.plato ? `<br><small>Pidió: ${esc(s.plato)}</small>` : ''}</span><span class="n" style="--vc:${cRank(s.nota)[2]}">${s.nota}</span></div>`).join('')
+      : '<div class="cr-vote"><span></span><span><small>Nadie le ha puesto nota todavía.</small></span><span></span></div>'}</div>
+  </details>`;
+}
+function crPendHtml(list){
+  const done = new Set(list.map(p => p.key));
+  const items = (restoList?.items || []).map(it => ({...it, done: done.has(placeKey(it.name))})).sort((a, b) => a.done - b.done || (b.votes || []).length - (a.votes || []).length || b.ts - a.ts);
+  return `<form class="cr-add" id="crAdd" autocomplete="off"><input id="crNew" maxlength="40" placeholder="¿Dónde queréis ir a comer?" aria-label="Restaurante pendiente" enterkeyhint="done"><button class="cr-btn sm" type="submit" style="--bgc:var(--cr-yel)">Apuntar</button></form>
+    ${items.length ? items.map(it => { const v = it.votes || [], mineV = v.includes(me);
+      return `<div class="cr-item ${it.done ? 'done' : ''}"><span class="box" aria-label="${it.done ? 'Ya habéis ido' : 'Pendiente'}"></span>
+        <span class="t"><b>${esc(it.name)}</b><small>${it.done ? '¡Conquistado!' : `Lo apuntó ${esc(person(it.by)?.name || 'alguien')}`}${v.length ? ` · ${plural(v.length, 'se apunta', 'se apuntan')}` : ''}</small></span>
+        <span class="acts">${it.done ? '' : `<button class="cr-btn sm" data-vote="${esc(it.id)}" style="--bgc:${mineV ? 'var(--cr-green)' : '#FFFDF7'}" aria-pressed="${mineV}">${mineV ? 'Me apunto ✓' : 'Me apunto'}</button>`}
+          ${it.by === me || it.done ? `<button class="cr-x" data-del="${esc(it.id)}" aria-label="Quitar ${esc(it.name)}">×</button>` : ''}</span></div>`; }).join('')
+      : '<p style="margin:4px 0 6px;color:var(--muted)">La lista está vacía. Apunta ese sitio del que todo el mundo habla.</p>'}`;
+}
+function crBindPend(){
+  const f = $('#crAdd'); if (!f) return;
+  f.onsubmit = e => { e.preventDefault();
+    const name = $('#crNew').value.trim().replace(/\s+/g, ' ').slice(0, 40); if (!name || !canWrite()) return;
+    const items = [...(restoList?.items || [])];
+    if (items.some(it => placeKey(it.name) === placeKey(name))){ toast('Ese ya está en la lista.'); return; }
+    items.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, by: me, ts: Date.now(), votes: [me]});
+    crSavePend(items); $('#crNew').value = ''; toast(`${name} apuntado. A ver quién se apunta.`); };
+  document.querySelectorAll('[data-vote]').forEach(b => b.onclick = () => { if (!canWrite()) return;
+    crSavePend((restoList?.items || []).map(it => it.id !== b.dataset.vote ? it : {...it, votes: (it.votes || []).includes(me) ? it.votes.filter(x => x !== me) : [...(it.votes || []), me]})); });
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { if (!canWrite()) return; crSavePend((restoList?.items || []).filter(it => it.id !== b.dataset.del)); });
+}
+function crSavePend(items){
+  restoList = {items, ts: Date.now()}; crPaintPend();
+  db.collection('poker').doc(gk('restos')).set(JSON.parse(JSON.stringify(restoList))).catch(() => toast('No se ha podido guardar la lista. Prueba otra vez.'));
+}
+function crPaintPend(){
+  const box = document.getElementById('crPend'); if (!box) return;
+  const val = $('#crNew')?.value || '', foc = document.activeElement?.id === 'crNew';
+  box.innerHTML = crPendHtml(restos()); crBindPend();
+  const i = $('#crNew'); if (i){ i.value = val; if (foc) i.focus({preventScroll:true}); }
+}
+function renderComer(){
+  const el = $('#view');
+  const keep = {val: $('#crNew')?.value || '', foc: document.activeElement?.id === 'crNew', open: [...document.querySelectorAll('.cr-card[open]')].map(d => d.dataset.k)};
+  const list = restos();
+  const rated = list.filter(p => p.avg != null);
+  const nNotas = list.reduce((a, p) => a + p.notas.length, 0);
+  const pr = list.filter(p => p.precio);
+  const prAvg = pr.length ? pr.reduce((a, p) => a + p.precio, 0) / pr.length : null;
+  const now = openSession(me), eating = now && now.t === 'resto' ? now : null;
+  const sorted = [...list].sort({
+    nota: () => 0,
+    visitas: (a, b) => b.visits.length - a.visits.length || (b.avg ?? -1) - (a.avg ?? -1),
+    precio: (a, b) => (a.precio ?? 9) - (b.precio ?? 9) || (b.avg ?? -1) - (a.avg ?? -1),
+    ultimo: (a, b) => b.last - a.last
+  }[crSort]);
+  const mine = list.map(p => ({p, s: myNota('resto', p.name)})).filter(x => x.s).sort((a, b) => b.s.nota - a.s.nota || b.s.ts - a.s.ts);
+  const top3 = rated.slice(0, 3);
+  const podCol = [['p2', top3[1], 2, '#BFD3F5'], ['p1', top3[0], 1, '#FFC83A'], ['p3', top3[2], 3, '#FFB38A']];
+  el.innerHTML = `<div class="cr" id="crRoot">${CR_DEFS}
+    <div class="sec" style="margin-top:0"><div class="cr-hero cr-box">${CR_SUN}${CR_BOWL}
+      <h2>¡A comer!</h2>
+      <p>Los restaurantes de la cuadrilla: la nota de cada uno, lo que hay que pedir y lo que cuesta.</p>
+      <div class="cr-tally">
+        <span style="--bgc:#FFE27A;--rot:-3deg"><b>${list.length}</b>${list.length === 1 ? 'sitio' : 'sitios'}</span>
+        <span style="--bgc:#CFE0FF;--rot:2deg"><b>${nNotas}</b>${nNotas === 1 ? 'nota' : 'notas'}</span>
+        <span style="--bgc:#FFD0E1;--rot:-1deg"><b>${prAvg ? '€'.repeat(Math.round(prAvg)) : '¿€?'}</b>por cabeza</span>
+      </div>
+    </div></div>
+    ${eating ? `<div class="cr-now"><span class="pin"></span><span><b>Estás comiendo en ${esc(eating.place || 'un restaurante')}</b><br>Desde las ${fmtTime(eating.ts)}. Las copas que apuntes cuentan igual. Al salir, desficha y ponle nota.</span></div>` : ''}
+    ${!list.length ? `<div class="cr-empty cr-box">${CR_BOWL}<b>Todavía no habéis ido a ningún restaurante</b><span>Ficha en uno desde Mi barra, di cuál es y ponle nota al salir. Aquí aparecerá con su plato estrella y lo que cuesta.</span><button class="cr-btn" id="crGo">Ir a fichar</button></div>` : ''}
+    ${top3.length ? `<div class="sec"><div class="sec-h"><h2><u style="--hl:#FFC83A">El podio</u></h2><span class="eyebrow">la media de la cuadrilla</span></div>
+      <div class="cr-podium">${podCol.map(([c, p, n, bg]) => `<div class="cr-pod ${c}">${p ? `<span class="cr-stk" style="--sc:color-mix(in srgb,${cRank(p.avg)[2]} 55%,#FFF6E2);--rot:${n === 1 ? -8 : 6}deg">${fmtPts(p.avg)}</span><span class="nm">${esc(p.name)}</span>` : '<span class="nm" style="color:var(--muted)">¿?</span>'}<div class="blk" style="--bgc:${bg}">${n}</div></div>`).join('')}</div>
+      <div class="cr-podbase"></div></div>` : ''}
+    ${list.length ? `<div class="sec"><div class="sec-h"><h2><u style="--hl:#BFD3F5">Todos los sitios</u></h2><span class="eyebrow">${plural(list.length, 'restaurante', 'restaurantes')}</span></div>
+      <div class="cr-sort" role="group" aria-label="Ordenar">${[['nota','Mejor nota'],['visitas','Más visitados'],['precio','Más baratos'],['ultimo','Lo último']].map(([k, l]) => `<button data-sort="${k}" aria-pressed="${crSort === k}">${l}</button>`).join('')}</div>
+      <div class="cr-list">${sorted.map(crCard).join('')}</div>
+      <p style="color:var(--muted);margin:12px 4px 0;font-size:15.5px">Toca un sitio para ver qué nota le puso cada uno y qué pidió.</p></div>` : ''}
+    ${mine.length ? `<div class="sec"><div class="sec-h"><h2><u style="--hl:#FFD0E1">Tus notas</u></h2><span class="eyebrow">${plural(mine.length, 'sitio', 'sitios')}</span></div>
+      <div class="cr-mine cr-box">${mine.map(({p, s}) => `<div><span class="cr-stk" style="--sc:color-mix(in srgb,${cRank(s.nota)[2]} 55%,#FFF6E2);--rot:-5deg">${s.nota}</span>
+        <span><b>${esc(p.name)}</b><small>${fmtNight(s.night)}${s.precio ? ' · ' + '€'.repeat(s.precio) : ''}${s.plato ? ' · ' + esc(s.plato) : ''}</small></span>
+        <button class="cr-btn sm" data-myrate="${s.ts}" style="--bgc:#FFFDF7">Cambiar</button></div>`).join('')}</div></div>` : ''}
+    <div class="sec"><div class="sec-h"><h2><u style="--hl:#B9E8C2">Pendientes</u></h2><span class="eyebrow">la lista de la cuadrilla</span></div>
+      <div class="cr-pend cr-box" id="crPend">${crPendHtml(list)}</div></div>
+    <div class="sec cr-box" style="padding:14px 16px"><h3 style="font-size:22px">Cómo va la nota</h3>
+      <div class="cr-scale">${C_RANKS.map(r => `<span style="--rc:${r[2]}"><i></i>${r[1]} · ${r[0] ? fmtPts(r[0]) + '+' : 'menos de 4,5'}</span>`).join('')}</div>
+      <p style="color:var(--muted);margin:8px 0 0;font-size:15.5px">Cada uno puntúa un sitio una vez (si lo cambias, vale la última). La nota es la media de la cuadrilla y el precio, lo que dijo cada uno.</p></div>
+  </div>`;
+  keep.open.forEach(k => { const d = el.querySelector(`.cr-card[data-k="${CSS.escape(k)}"]`); if (d) d.open = true; });
+  const g = $('#crGo'); if (g) g.onclick = () => setView('mine');
+  el.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => { crSort = b.dataset.sort; renderComer(); });
+  el.querySelectorAll('[data-myrate]').forEach(b => b.onclick = () => { const s = allFich().find(x => x.pid === me && String(x.ts) === b.dataset.myrate); if (s) askRestoRating(s); });
+  crBindPend();
+  const i = $('#crNew'); if (i){ i.value = keep.val; if (keep.foc) i.focus({preventScroll:true}); }
 }
 
 let casinoForce = true;
@@ -3746,7 +4079,7 @@ function pkSubscribe(){
 }
 // reparte los docs del casino: grupos (globales), monederos de la tragaperras (globales) y mesas del grupo actual
 function pkIngest(){
-    const seats = {}, slots = {}, chGames = [], grs = {}; let st = null, chs = null;
+    const seats = {}, slots = {}, chGames = [], grs = {}; let st = null, chs = null, restoListIn = null;
     (pk.raw || []).forEach(({id, v}) => { if (!v) return;
       if (id.startsWith('grp_')){ grs[id.slice(4)] = {id:id.slice(4), ...v}; return; }
       if (id.startsWith('slot_')){ if (v.who) slots[v.who] = v; return; }
@@ -3754,12 +4087,14 @@ function pkIngest(){
       if (g !== curG) return;
       if (k === 'mesa') st = v;
       else if (k === 'chess') chs = v;
+      else if (k === 'restos') restoListIn = v;
       else if (k.startsWith('chessg_')) chGames.push(v);
       else if (k.startsWith('s_') && v.pid) seats[v.pid] = v; });
     const firstGroups = !groupsLoaded; groups = grs; groupsLoaded = true;
     if (firstGroups || !$('#groups').hidden) checkPlace();
     applyGroup();
     ch.st = chs; ch.games = chGames;
+    restoList = restoListIn; crPaintPend();
     if (document.getElementById('chRoot')) chPaint();
     pk.slots = slots;
     if (document.getElementById('slRoot') && !sl.spinning) slPaintSide();
@@ -3776,7 +4111,7 @@ function pkIngest(){
 function pkReset(){
   clearTimeout(pk.timer);
   Object.assign(pk, {st:null, seats:{}, eng:null, mySeat:null, lastTurn:null});
-  ch.st = null; ch.games = []; ch.sel = null; ch.promo = null; ch.seenLast = null;
+  restoList = null; ch.st = null; ch.games = []; ch.sel = null; ch.promo = null; ch.seenLast = null;
   if (pk.raw) pkIngest();
 }
 // contadores de jugada y de recompra: nunca por debajo de lo que el croupier ya ha visto
@@ -4952,17 +5287,20 @@ function renderGroup(){
   const nowHtml = `<div class="sec"><div class="sec-h"><h2>Ahora mismo</h2><span class="eyebrow">Quién está fichado</span></div>
     ${inside.length ? `<div class="inside">${inside.map(([o,s]) => `<div class="in-chip" style="--fc:${PLACES[s.t].hi}"><span class="pulse-dot"></span>${av(o)} ${esc(o.name)} · ${s.place ? esc(s.place) : PLACES[s.t].n.toLowerCase()} <em data-since-short="${s.ts}">${shortDur(Date.now() - s.ts)}</em></div>`).join('')}</div>`
       : `<p class="hint">Nadie está fichado ahora mismo. O están en casa, o se les ha olvidado fichar.</p>`}</div>`;
+  const hasR = fcnt('resto') > 0;
   const timeHtml = fichR.length ? `
     <div class="sec">
       <div class="sec-h"><h2>Tiempo de fiesta</h2><span class="eyebrow">${rangeLbl[groupRange]}</span></div>
-      <div class="kpis k4">
+      <div class="kpis ${hasR ? '' : 'k4'}">
         <div class="kpi" style="border-color:${PLACES.bar.c}"><span>Horas en bares</span><b>${fmtH(fsum('bar'))}</b><em>${plural(fcnt('bar'),'visita','visitas')}</em></div>
         <div class="kpi" style="border-color:${PLACES.disco.c}"><span>Horas en discotecas</span><b>${fmtH(fsum('disco'))}</b><em>${plural(fcnt('disco'),'visita','visitas')}</em></div>
+        ${hasR ? `<div class="kpi" style="border-color:${PLACES.resto.c}"><span>Horas en restaurantes</span><b>${fmtH(fsum('resto'))}</b><em>${plural(fcnt('resto'),'visita','visitas')}</em></div>` : ''}
         <div class="kpi"><span>Media por bar</span><b>${fcnt('bar') ? shortDur(fsum('bar') / fcnt('bar')) : '–'}</b></div>
         <div class="kpi"><span>Media por discoteca</span><b>${fcnt('disco') ? shortDur(fsum('disco') / fcnt('disco')) : '–'}</b></div>
+        ${hasR ? `<div class="kpi"><span>Media por restaurante</span><b>${shortDur(fsum('resto') / fcnt('resto'))}</b></div>` : ''}
       </div>
-      <div class="card chart-card"><h3>Horas por persona</h3><p>Tiempo fichado en bares y en discotecas.</p>
-        <div class="legend"><span><i style="background:${PLACES.bar.c}"></i>Bar</span><span><i style="background:${PLACES.disco.c}"></i>Discoteca</span></div>
+      <div class="card chart-card"><h3>Horas por persona</h3><p>Tiempo fichado en bares, discotecas${hasR ? ' y restaurantes' : ''}.</p>
+        <div class="legend"><span><i style="background:${PLACES.bar.c}"></i>Bar</span><span><i style="background:${PLACES.disco.c}"></i>Discoteca</span>${hasR ? `<span><i style="background:${PLACES.resto.c}"></i>Restaurante</span>` : ''}</div>
         <div class="chart-box" style="height:${Math.max(140, fPids.length*44 + 50)}px"><canvas id="cTime"></canvas></div></div>
     </div>` : '';
   const evs = chronEvents(groupRange);
@@ -5021,7 +5359,7 @@ function renderGroup(){
   if (!window.Chart) return;
   const T = chartTheme();
   if (fichR.length) charts.push(new Chart($('#cTime'), {type:'bar',
-    data:{labels:fPids.map(pid => `${emoTxt(person(pid))} ${person(pid).name}`), datasets:['bar','disco'].map(t => ({label:PLACES[t].n, backgroundColor:PLACES[t].c, borderColor:T.surf, borderWidth:{right:2}, borderRadius:4, borderSkipped:'left',
+    data:{labels:fPids.map(pid => `${emoTxt(person(pid))} ${person(pid).name}`), datasets:['bar','disco','resto'].filter(t => t !== 'resto' || fichR.some(s => s.t === 'resto')).map(t => ({label:PLACES[t].n, backgroundColor:PLACES[t].c, borderColor:T.surf, borderWidth:{right:2}, borderRadius:4, borderSkipped:'left',
       data:fPids.map(pid => Math.round(fByPid(pid, t) / 360000) / 10)}))},
     options:{indexAxis:'y', maintainAspectRatio:false, interaction:{mode:'index', intersect:false}, plugins:{legend:{display:false}, tooltip:{...T.tip, filter:i => i.raw > 0,
       callbacks:{label:c => ` ${c.dataset.label}: ${fmtPts(c.raw)} h`, footer:items => 'Total: ' + fmtPts(items.reduce((s,i) => s + i.raw, 0)) + ' h'}}},
@@ -5079,7 +5417,7 @@ function renderTop(){
   leader('otros','Explorador','# bebidas raras. Valiente.');
   leader('agua','Aquaman','# vasos de agua. El único con cabeza.');
   const fT = allFich().filter(periodFilter(topRange));
-  [['bar','Okupa del bar','dentro de bares. Ya le cobran alquiler.'],['disco','Rey de la pista','en discotecas. No sale ni con agua caliente.']].forEach(([t, title, why]) => {
+  [['bar','Okupa del bar','dentro de bares. Ya le cobran alquiler.'],['disco','Rey de la pista','en discotecas. No sale ni con agua caliente.'],['resto','Sibarita oficial','en restaurantes. Siempre pide postre.']].forEach(([t, title, why]) => {
     const c = pids.map(pid => [pid, fT.filter(s => s.pid === pid && s.t === t).reduce((a,s) => a + sessDur(s), 0)]).sort((a,b) => b[1]-a[1])[0];
     if (c && c[1] > 0) awards.push({title, who:person(c[0]), why:`${shortDur(c[1])} ${why}`, k:t});
   });
@@ -5380,14 +5718,14 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#avMod
 
 /* ================= TUTORIAL ================= */
 const TUTO = [
-  {ill:'glass',   t:'Bienvenido a La Ronda', p:'La app para contar lo que bebe tu cuadrilla. Como Strava, pero con resaca. Arriba ves tu grupo: tócalo para cambiar de grupo o crear otro. Abajo, las pestañas.', joke:'Son 9 pantallas. Menos que una ronda.'},
+  {ill:'glass',   t:'Bienvenido a La Ronda', p:'La app para contar lo que bebe tu cuadrilla. Como Strava, pero con resaca. Arriba ves tu grupo: tócalo para cambiar de grupo o crear otro. Abajo, las pestañas.', joke:'Son 10 pantallas. Menos que una ronda.'},
   {ill:'stepper', tab:'mine', t:'Apunta lo que bebes', p:'Le das al + cuando pides y al − si te has colado. Cuanto más fuerte, más puntos. La noche va de 17:00 a 17:00.', joke:'De "Sobrio como un juez" a 5 estrellas de búsqueda. Tú verás.'},
-  {ill:'fichar',  tab:'mine', t:'Ficha al entrar', p:'Fichas al entrar en un bar o en la disco y dices cuál, o tocas "Estoy con…" para unirte a un amigo. Al salir, desfichas y le pones nota (solo la primera vez). ¿Se te olvidó? A las 12 h te desficha la app.', joke:'Como en el curro, pero aquí vas con ganas.'},
+  {ill:'fichar',  tab:'mine', t:'Ficha al entrar', p:'Fichas al entrar en un bar, la disco o un restaurante y dices cuál, o tocas "Estoy con…" para unirte a un amigo. Al salir, desfichas y le pones nota (solo la primera vez). ¿Se te olvidó? A las 12 h te desficha la app.', joke:'Como en el curro, pero aquí vas con ganas.'},
   {ill:'perfil',  tab:'stats', t:'Tus stats y El Banco', p:'Tus mejores fiestas y récords, y en El Banco (la última pestaña) lo que llevas fundido en euros. Toca tu nombre arriba para cambiar foto, nombre o estado.', joke:'Si te pusiste un nombre absurdo, aún estás a tiempo.'},
   {ill:'podium',  tab:'group', t:'El grupo y El top', p:'En El grupo, las gráficas, quién está fichado ahora y quién hizo qué. En El top, el podio de barriles de la taberna.', joke:'Spoiler: el problema del grupo eres tú.'},
   {ill:'fotos',   tab:'fotos', t:'Pruebas del Delito', p:'Sube las fotos de la noche con un marco de broma y dales pulgar arriba. Las más votadas van al podio.', joke:'Lo que se sube, no se olvida.'},
   {ill:'casino',  tab:'casino', t:'Gran Casino Resaca', p:'Póker y ajedrez con la cuadrilla, tragaperras pirata, ruleta, blackjack, más o menos, dados y La Verdad con 500 preguntas picantes.', joke:'La banca siempre gana. Tú, a veces bebes.'},
-  {ill:'tabernia', tab:'tabernia', t:'Las Crónicas de Tabernia', p:'Todos los bares y discotecas donde habéis estado, con la nota media de la cuadrilla.', joke:'Que los dioses del vermut nos protejan.'},
+  {ill:'tabernia', tab:'tabernia', t:'Tabernia y Comilonas', p:'Bares y discotecas en Tabernia; restaurantes en Comilonas, con plato estrella y precio. Todo con la nota media de la cuadrilla.', joke:'Que los dioses del vermut nos protejan.'},
   {ill:'neon',    tab:'burdel', t:'El Burdel', p:'Solteros: +20 por lío y +10 si hay koito. En pareja: +25 por ayudar a otro. ¿Dudas? El botón ? de arriba.', joke:'Lo que pasa en el burdel, se queda en el burdel.'}
 ];
 const PK_TUTO = [
