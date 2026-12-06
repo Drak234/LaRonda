@@ -3569,7 +3569,9 @@ const TMAP = Object.fromEntries(TIPOS.map(t => [t[0], t]));
 const tipoChip = k => TMAP[k] ? `<span class="cr-tipo" style="--tc:${TMAP[k][2]}">${TMAP[k][1]}</span>` : '';
 const tipoChips = sel => `<div class="cr-q">¿Qué tipo de cocina?</div><div class="cr-chips cr-tipos">${TIPOS.map(([k, l]) => `<button type="button" class="seg" data-tipo="${k}" aria-pressed="${sel === k}">${l}</button>`).join('')}</div>`;
 // el tipo de un restaurante es el que más ha puesto la cuadrilla (a igualdad, el más reciente)
-const restoTipo = name => { const k = placeKey(name), c = {}; allFich().filter(x => x.t === 'resto' && x.tipo && TMAP[x.tipo] && placeKey(x.place) === k).forEach(x => { c[x.tipo] = (c[x.tipo] || 0) + 1 + x.ts / 1e16; }); return Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0] || null; };
+// tipos que David dijo a mano para los restaurantes de antes de las etiquetas (si alguien elige otro, manda el suyo)
+const TIPO_SEED = {'florentine':'italiano', 'florentine madrid':'italiano', 'sushi mochi':'japones'};
+const restoTipo = name => { const k = placeKey(name), c = {}; allFich().filter(x => x.t === 'resto' && x.tipo && TMAP[x.tipo] && placeKey(x.place) === k).forEach(x => { c[x.tipo] = (c[x.tipo] || 0) + 1 + x.ts / 1e16; }); return Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0] || TIPO_SEED[k] || null; };
 const starsHtml = avg => `<span class="gd-stars" role="img" aria-label="${fmtPts(Math.round(avg) / 2)} de 5 estrellas"><span class="bg" aria-hidden="true">★★★★★</span><span class="fg" aria-hidden="true" style="width:${Math.max(0, Math.min(100, avg * 10)).toFixed(1)}%">★★★★★</span></span>`;
 const comentIn = (id, v) => `<div class="cr-q">Un comentario para la guía <small>(opcional)</small></div><input class="txt" id="${id}" maxlength="120" placeholder="Por ejemplo: la mejor carbonara de Madrid" value="${esc(v || '')}" aria-label="Comentario para la guía">`;
 function askRestoRating(s){
