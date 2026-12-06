@@ -1698,6 +1698,24 @@ body.crayon .txt{background:#fff;border-color:var(--cr-ink)}
 .cr-scale{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .cr-scale span{display:inline-flex;align-items:center;gap:6px;font-size:15px}
 .cr-scale i{width:16px;height:16px;border-radius:50%;background:var(--rc);border:2px solid var(--cr-ink)}
+
+.ef-name{width:100%}
+.ef-name .txt{text-align:center}
+/* Comilonas: fotos y cambiar nombre */
+.cr-strip{display:flex;gap:8px;margin-top:10px;overflow:hidden}
+.cr-strip .ph{width:64px;height:64px;flex:none;object-fit:cover;border:3px solid #fff;box-shadow:1px 2px 0 rgba(47,33,23,.6),0 0 0 1.5px var(--cr-ink);border-radius:3px;background:#EFE6D2;transform:rotate(var(--r))}
+.cr-strip .more{width:64px;height:64px;flex:none;display:grid;place-items:center;font-family:var(--font-crn);font-size:20px;border:2px dashed var(--cr-ink);border-radius:8px;transform:rotate(3deg)}
+.cr-gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin:0 14px;padding:12px 0 4px}
+.cr-gal button{padding:6px 6px 4px;background:#fff;border:1.5px solid var(--cr-ink);box-shadow:2px 3px 0 rgba(47,33,23,.7);transform:rotate(var(--r));display:grid;gap:3px;text-align:left}
+.cr-gal img{width:100%;aspect-ratio:1;object-fit:cover;background:#EFE6D2;display:block}
+.cr-gal small{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr-acts{display:flex;flex-wrap:wrap;gap:8px;margin:0 14px;padding:10px 0 14px}
+.cr-acts label{cursor:pointer}
+.cr-btn svg{width:17px;height:17px;vertical-align:-3px;margin-right:2px;flex:none}
+.ef-name input{font-family:var(--font-body);font-size:17px;font-weight:700}
+.cr-up{display:grid;gap:12px}
+.cr-up img{width:100%;max-height:52vh;object-fit:contain;background:#EFE6D2;border:3px solid #fff;box-shadow:0 0 0 1.5px var(--cr-ink),3px 4px 0 rgba(47,33,23,.6);border-radius:4px}
+.cr-lb img{width:100%;max-height:64vh;object-fit:contain;display:block;background:#111;border-radius:12px}
 </style>
 
 <!-- ============ GATE ============ -->
@@ -2842,6 +2860,7 @@ function openEditFich(){
     <div class="tbody">
       <div class="rate-ico" style="--fc:${P.hi}">${svgI(s.t)}</div>
       <h2>${esc(s.place || P.n)}</h2>
+      <label class="ef-f ef-name"><span>Nombre del sitio</span><input class="txt" id="efName" maxlength="40" value="${esc(s.place || '')}" placeholder="¿Cómo se llama?"></label>
       <div class="hint">${s.out ? 'Ajusta las horas a lo que estuviste de verdad.' : 'Sigues fichado. Pon a qué hora saliste y queda desfichado.'}</div>
       <div class="ef-grid">
         <label class="ef-f"><span>Entré a las</span><input type="time" id="efIn" value="${hm(s.ts)}"></label>
@@ -2877,7 +2896,8 @@ function openEditFich(){
     if (r[1] - r[0] < 60000){ $('#efErr').textContent = 'Tienes que haber estado al menos un minuto.'; return; }
     if (r[1] - r[0] > 20 * 3600e3){ $('#efErr').textContent = 'Más de 20 horas seguidas no cuela. Revisa las horas.'; return; }
     if (!canWrite()) return;
-    setFields(s, {ts:r[0], out:r[1], edited:true}); close(); render();
+    const nm = $('#efName').value.trim().replace(/\s+/g, ' ').slice(0, 40);
+    setFields(s, {ts:r[0], out:r[1], edited:true, ...(nm ? {place:nm} : {})}); close(); render();
     toast(`Fichaje corregido: ${fmtDur(r[1] - r[0])} ${P.en}`);
   };
   const op = $('#efOpen'); if (op) op.onclick = () => { if (!canWrite()) return; setOut(s, null); close(); render(); toast('Vale, sigues dentro. El reloj vuelve a correr.'); };
@@ -3095,12 +3115,12 @@ let fotos = {}, likes = {}, fotosFirst = true, fotoSort = 'new';
 const imgCache = {}; let imgQueue = [], imgActive = 0;
 const likeCount = id => Object.values(likes).filter(l => l.photo === id).length;
 const iLiked = id => !!likes[`${id}__${me}`];
-function fotoList(){ return Object.values(fotos).filter(f => person(f.pid) && (f.g || MIB) === curG).sort((a,b) => a.ts - b.ts).map((f, i) => ({...f, n:i+1})); }
+function fotoList(){ return Object.values(fotos).filter(f => person(f.pid) && !f.k && (f.g || MIB) === curG).sort((a,b) => a.ts - b.ts).map((f, i) => ({...f, n:i+1})); }
 function subscribeFotos(){
   db.collection('fotos').onSnapshot(snap => {
     const next = {}; snap.docs.forEach(d => { const v = d.data(); if (v && v.pid) next[d.id] = {id:d.id, ...v}; });
-    if (!fotosFirst) snap.docChanges().forEach(ch => { if (ch.type !== 'added') return; const v = ch.doc.data(); if (!v || v.pid === me || (v.g || MIB) !== curG || Date.now() - v.ts > 180000) return; const p = person(v.pid); if (p) toast(`📸 ${emoTxt(p)} ${p.name} ha aportado una prueba`); });
-    fotosFirst = false; fotos = next; if (view === 'fotos') render();
+    if (!fotosFirst) snap.docChanges().forEach(ch => { if (ch.type !== 'added') return; const v = ch.doc.data(); if (!v || v.pid === me || (v.g || MIB) !== curG || Date.now() - v.ts > 180000) return; const p = person(v.pid); if (p) toast(v.k === 'resto' ? `📸 ${emoTxt(p)} ${p.name} ha subido una foto de ${v.place || 'un restaurante'}` : `📸 ${emoTxt(p)} ${p.name} ha aportado una prueba`); });
+    fotosFirst = false; fotos = next; if (view === 'fotos' || view === 'comer') render();
   }, () => {});
   db.collection('likes').onSnapshot(snap => {
     const next = {}; snap.docs.forEach(d => { const v = d.data(); if (v && v.photo) next[d.id] = v; });
@@ -3506,6 +3526,85 @@ function askRestoRating(s){
   };
   setTimeout(() => { const i = $('#rateName'); if (i) i.focus({preventScroll:true}); }, 60);
 }
+
+const CAM_I = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>';
+const PEN_I = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+const restoFotos = k => Object.values(fotos).filter(f => f.k === 'resto' && f.pk === k && (f.g || MIB) === curG && person(f.pid)).sort((a, b) => b.ts - a.ts);
+const crImg = (f, cls = '') => `<img class="${cls} loading" data-foto="${esc(f.id)}" ${isImg(imgCache[f.id]) ? `src="${imgCache[f.id]}"` : ''} alt="${esc(f.caption || 'Foto del restaurante')}" loading="lazy">`;
+function crLoadImgs(){ document.querySelectorAll('#crRoot img[data-foto]').forEach(i => { const id = i.dataset.foto; if (isImg(imgCache[id])) i.classList.remove('loading'); else needImg(id); }); }
+async function restoUpload(file, name){
+  if (!canWrite() || !file) return;
+  let img; try { img = await loadImage(file); } catch(e){ toast(e.message); return; }
+  let url; try { url = compressPhoto(img); } catch(e){ toast('No se ha podido preparar esta foto. Prueba con otra.'); return; }
+  const box = $('#fotoModal'); box.hidden = false;
+  box.innerHTML = `<div class="tcard rate-card"><div class="ttop"><button class="tskip" data-x>← Volver</button><span class="tstep">Foto del restaurante</span><span></span></div>
+    <div class="tbody cr-up"><h2>${esc(name)}</h2><img src="${url}" alt="Vista previa">
+      <input class="txt" id="cuCap" maxlength="50" placeholder="¿Qué se ve? Por ejemplo: la terraza" aria-label="Pie de foto">
+      <div class="err" id="cuErr" role="alert"></div>
+      <button class="btn" data-ok>${CAM_I} Subir foto</button>
+      <div class="hint">La verá toda la cuadrilla en la ficha del restaurante.</div></div></div>`;
+  const close = () => { box.hidden = true; box.innerHTML = ''; };
+  box.querySelector('[data-x]').onclick = close;
+  box.onclick = e => { if (e.target === box) close(); };
+  box.querySelector('[data-ok]').onclick = async () => {
+    const btn = box.querySelector('[data-ok]'); btn.disabled = true; btn.textContent = 'Subiendo…';
+    try {
+      const ref = db.collection('fotos').doc(); const id = ref.id;
+      await db.collection('fotoimg').doc(id).set({img:url});
+      const meta = {pid:me, g:curG || MIB, ts:Date.now(), night:tonightKey(), k:'resto', place:name, pk:placeKey(name), frame:'polaroid', caption:$('#cuCap').value.trim().slice(0, 50)};
+      imgCache[id] = url; fotos[id] = {id, ...meta};
+      await ref.set(meta);
+      close(); render(); toast(`Foto subida a ${name}. ¡Qué buena pinta!`);
+    } catch(e){ btn.disabled = false; btn.textContent = 'Subir foto'; $('#cuErr').textContent = writeErrMsg(e); }
+  };
+}
+function openRestoFoto(id){
+  const f = fotos[id]; if (!f) return; const p = person(f.pid);
+  const box = $('#fotoModal'); box.hidden = false; let armed = false;
+  const close = () => { box.hidden = true; box.innerHTML = ''; };
+  const draw = () => {
+    box.innerHTML = `<div class="tcard cr-lb"><div class="ttop"><span class="tstep">${esc(f.place || 'Restaurante')}</span><button class="tskip" data-x>Cerrar</button></div>
+      <img data-foto="${esc(f.id)}" class="loading" ${isImg(imgCache[f.id]) ? `src="${imgCache[f.id]}"` : ''} alt="${esc(f.caption || 'Foto del restaurante')}">
+      <div class="tbody">${f.caption ? `<b>${esc(f.caption)}</b>` : ''}<span class="hint">${av(p)} ${esc(p?.name || '¿?')} · ${fmtNightLong(f.night)}</span></div>
+      ${f.pid === me ? `<div class="tfoot"><span class="hint">La subiste tú.</span><button class="del ${armed ? 'arm' : ''}" data-del>${armed ? '¿Seguro? Toca otra vez' : 'Quitar foto'}</button></div>` : ''}</div>`;
+    box.querySelector('[data-x]').onclick = close;
+    const d = box.querySelector('[data-del]'); if (d) d.onclick = async () => {
+      if (!armed){ armed = true; draw(); return; }
+      if (!canWrite()) return;
+      try { await db.collection('fotos').doc(f.id).delete(); db.collection('fotoimg').doc(f.id).delete().catch(() => {}); delete fotos[f.id]; close(); render(); toast('Foto quitada.'); }
+      catch(e){ toast(writeErrMsg(e)); }
+    };
+    paintImg(f.id); needImg(f.id);
+  };
+  box.onclick = e => { if (e.target === box) close(); };
+  draw();
+}
+// cambia el nombre de un restaurante para toda la cuadrilla: fichajes y fotos
+function renameResto(p){
+  if (!canWrite()) return;
+  const box = $('#rateModal'); box.hidden = false;
+  box.innerHTML = `<form class="tcard rate-card" id="crRenF" autocomplete="off"><div class="ttop"><span class="tstep">Cambiar nombre</span><button class="tskip" type="button" data-x>Cancelar</button></div>
+    <div class="tbody"><div class="rate-ico" style="--fc:${PLACES.resto.hi}">${PEN_I}</div><h2>¿Cómo se llama de verdad?</h2>
+      <input class="txt" id="crRen" maxlength="40" value="${esc(p.name)}" aria-label="Nombre del restaurante">
+      <div class="err" id="crRenErr" role="alert"></div>
+      <button class="btn" type="submit">Guardar nombre</button>
+      <div class="hint">Se cambia para toda la cuadrilla: visitas, notas y fotos. Si pones el nombre de otro restaurante que ya está en la lista, se juntan en uno.</div></div></form>`;
+  const close = () => { box.hidden = true; box.innerHTML = ''; };
+  box.querySelector('[data-x]').onclick = close;
+  box.onclick = e => { if (e.target === box) close(); };
+  $('#crRenF').onsubmit = e => {
+    e.preventDefault();
+    const name = $('#crRen').value.trim().replace(/\s+/g, ' ').slice(0, 40);
+    if (!name){ $('#crRenErr').textContent = 'Escribe el nombre.'; return; }
+    if (name === p.name){ close(); return; }
+    if (!canWrite()) return;
+    const old = p.key, docs = new Set(p.visits.map(v => `${v.pid}__${v.doc || v.night}`));
+    docs.forEach(id => writeArr('fichajes', id, itemsOf('fichajes', id).map(it => it.t === 'resto' && placeKey(it.place) === old ? {...it, place:name} : it)));
+    restoFotos(old).forEach(f => { const up = {place:name, pk:placeKey(name)}; fotos[f.id] = {...f, ...up}; db.collection('fotos').doc(f.id).update(up).catch(() => {}); });
+    close(); render(); toast(`Ahora se llama ${name}. Cambiado para toda la cuadrilla.`);
+  };
+  setTimeout(() => { const i = $('#crRen'); if (i){ i.focus({preventScroll:true}); i.select(); } }, 60);
+}
 function restos(){
   return realm('resto').map(p => {
     const pr = p.notas.filter(s => s.precio);
@@ -3534,7 +3633,7 @@ const CR_DEFS = `<svg class="cr-defs" aria-hidden="true" focusable="false"><filt
   <feComposite in="d" in2="gm" operator="in"/></filter></svg>`;
 const crRot = i => [-1.2, .9, -.6, 1.3, -1, .5][i % 6];
 function crCard(p, i){
-  const r = p.avg != null ? cRank(p.avg) : null;
+  const r = p.avg != null ? cRank(p.avg) : null; const ph = restoFotos(p.key);
   return `<details class="cr-card cr-box" data-k="${esc(p.key)}" style="--rot:${crRot(i)}deg;--d:${Math.min(i, 8) * 60}ms;--rc:${r ? r[2] : '#8A7560'}">
     <summary>
       <span class="cr-stk lg ${r ? '' : 'none'}" style="--sc:${r ? `color-mix(in srgb,${r[2]} 55%,#FFF6E2)` : ''};--rot:${crRot(i + 2) * 5}deg">${p.avg != null ? fmtPts(p.avg) : '?'}</span>
@@ -3543,11 +3642,15 @@ function crCard(p, i){
         <span class="facts">${p.precio ? eurHtml(p.precio) : ''}${p.repeN ? `<span>Repetirían ${p.repeYes} de ${p.repeN}</span>` : ''}</span>
         <span class="meta">${plural(p.notas.length, 'nota', 'notas')} · ${plural(p.visits.length, 'visita', 'visitas')} · última: ${fmtNight(nightKey(p.last))}</span>
         ${p.dishes.length ? `<span class="cr-dishes">${p.dishes.slice(0, 4).map(d => `<span>${esc(d.n)}${d.c > 1 ? ` <b>×${d.c}</b>` : ''}</span>`).join('')}</span>` : ''}
-        <span class="cr-who">${p.who.slice(0, 8).map(pid => av(person(pid))).join('')}</span></span>
+        <span class="cr-who">${p.who.slice(0, 8).map(pid => av(person(pid))).join('')}</span>
+        ${ph.length ? `<span class="cr-strip">${ph.slice(0, 3).map((f, j) => crImg(f, 'ph').replace('<img ', `<img style="--r:${[-4, 3, -2][j]}deg" `)).join('')}${ph.length > 3 ? `<span class="more">+${ph.length - 3}</span>` : ''}</span>` : ''}</span>
       <span class="cr-chev" aria-hidden="true"></span>
     </summary>
     <div class="cr-votes">${p.notas.length ? p.notas.map(s => `<div class="cr-vote">${av(person(s.pid))}<span>${esc(person(s.pid)?.name || '¿?')} <small>· ${fmtNight(s.night)}${s.precio ? ' · ' + '€'.repeat(s.precio) : ''}${s.repe === true ? ' · volvería' : s.repe === false ? ' · no vuelve' : ''}</small>${s.plato ? `<br><small>Pidió: ${esc(s.plato)}</small>` : ''}</span><span class="n" style="--vc:${cRank(s.nota)[2]}">${s.nota}</span></div>`).join('')
       : '<div class="cr-vote"><span></span><span><small>Nadie le ha puesto nota todavía.</small></span><span></span></div>'}</div>
+    ${ph.length ? `<div class="cr-gal">${ph.map((f, j) => `<button type="button" data-cfoto="${esc(f.id)}" style="--r:${[-2, 1.5, -1, 2][j % 4]}deg">${crImg(f)}<small>${esc(f.caption || person(f.pid)?.name || '')}</small></button>`).join('')}</div>` : ''}
+    <div class="cr-acts"><label class="cr-btn sm" style="--bgc:var(--cr-yel)">${CAM_I} Añadir foto<input type="file" accept="image/*" hidden data-cup="${esc(p.key)}"></label>
+      <button type="button" class="cr-btn sm" style="--bgc:#FFFDF7" data-cren="${esc(p.key)}">${PEN_I} Cambiar nombre</button></div>
   </details>`;
 }
 function crPendHtml(list){
@@ -3611,7 +3714,7 @@ function renderComer(){
         <span style="--bgc:#FFD0E1;--rot:-1deg"><b>${prAvg ? '€'.repeat(Math.round(prAvg)) : '¿€?'}</b>por cabeza</span>
       </div>
     </div></div>
-    ${eating ? `<div class="cr-now"><span class="pin"></span><span><b>Estás comiendo en ${esc(eating.place || 'un restaurante')}</b><br>Desde las ${fmtTime(eating.ts)}. Las copas que apuntes cuentan igual. Al salir, desficha y ponle nota.</span></div>` : ''}
+    ${eating ? `<div class="cr-now"><span class="pin"></span><span><b>Estás comiendo en ${esc(eating.place || 'un restaurante')}</b><br>Desde las ${fmtTime(eating.ts)}. Las copas que apuntes cuentan igual. Al salir, desficha y ponle nota.</span>${eating.place ? `<label class="cr-btn sm" style="--bgc:#FFFDF7;grid-column:1/-1;justify-self:start">${CAM_I} Subir una foto de aquí<input type="file" accept="image/*" hidden id="crNowUp"></label>` : ''}</div>` : ''}
     ${!list.length ? `<div class="cr-empty cr-box">${CR_BOWL}<b>Todavía no habéis ido a ningún restaurante</b><span>Ficha en uno desde Mi barra, di cuál es y ponle nota al salir. Aquí aparecerá con su plato estrella y lo que cuesta.</span><button class="cr-btn" id="crGo">Ir a fichar</button></div>` : ''}
     ${top3.length ? `<div class="sec"><div class="sec-h"><h2><u style="--hl:#FFC83A">El podio</u></h2><span class="eyebrow">la media de la cuadrilla</span></div>
       <div class="cr-podium">${podCol.map(([c, p, n, bg]) => `<div class="cr-pod ${c}">${p ? `<span class="cr-stk" style="--sc:color-mix(in srgb,${cRank(p.avg)[2]} 55%,#FFF6E2);--rot:${n === 1 ? -8 : 6}deg">${fmtPts(p.avg)}</span><span class="nm">${esc(p.name)}</span>` : '<span class="nm" style="color:var(--muted)">¿?</span>'}<div class="blk" style="--bgc:${bg}">${n}</div></div>`).join('')}</div>
@@ -3633,6 +3736,11 @@ function renderComer(){
   keep.open.forEach(k => { const d = el.querySelector(`.cr-card[data-k="${CSS.escape(k)}"]`); if (d) d.open = true; });
   const g = $('#crGo'); if (g) g.onclick = () => setView('mine');
   el.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => { crSort = b.dataset.sort; renderComer(); });
+  el.querySelectorAll('[data-cup]').forEach(inp => inp.onchange = () => { const f = inp.files && inp.files[0]; inp.value = ''; const p = list.find(x => x.key === inp.dataset.cup); if (f && p) restoUpload(f, p.name); });
+  el.querySelectorAll('[data-cren]').forEach(b => b.onclick = () => { const p = list.find(x => x.key === b.dataset.cren); if (p) renameResto(p); });
+  el.querySelectorAll('[data-cfoto]').forEach(b => b.onclick = () => openRestoFoto(b.dataset.cfoto));
+  const nu = $('#crNowUp'); if (nu) nu.onchange = () => { const f = nu.files && nu.files[0]; nu.value = ''; if (f && eating) restoUpload(f, eating.place || 'Restaurante'); };
+  crLoadImgs();
   el.querySelectorAll('[data-myrate]').forEach(b => b.onclick = () => { const s = allFich().find(x => x.pid === me && String(x.ts) === b.dataset.myrate); if (s) askRestoRating(s); });
   crBindPend();
   const i = $('#crNew'); if (i){ i.value = keep.val; if (keep.foc) i.focus({preventScroll:true}); }
@@ -5725,7 +5833,7 @@ const TUTO = [
   {ill:'podium',  tab:'group', t:'El grupo y El top', p:'En El grupo, las gráficas, quién está fichado ahora y quién hizo qué. En El top, el podio de barriles de la taberna.', joke:'Spoiler: el problema del grupo eres tú.'},
   {ill:'fotos',   tab:'fotos', t:'Pruebas del Delito', p:'Sube las fotos de la noche con un marco de broma y dales pulgar arriba. Las más votadas van al podio.', joke:'Lo que se sube, no se olvida.'},
   {ill:'casino',  tab:'casino', t:'Gran Casino Resaca', p:'Póker y ajedrez con la cuadrilla, tragaperras pirata, ruleta, blackjack, más o menos, dados y La Verdad con 500 preguntas picantes.', joke:'La banca siempre gana. Tú, a veces bebes.'},
-  {ill:'tabernia', tab:'tabernia', t:'Tabernia y Comilonas', p:'Bares y discotecas en Tabernia; restaurantes en Comilonas, con plato estrella y precio. Todo con la nota media de la cuadrilla.', joke:'Que los dioses del vermut nos protejan.'},
+  {ill:'tabernia', tab:'tabernia', t:'Tabernia y Comilonas', p:'Bares y discotecas en Tabernia; restaurantes en Comilonas, con fotos, plato estrella y precio. Todo con la nota media de la cuadrilla.', joke:'Que los dioses del vermut nos protejan.'},
   {ill:'neon',    tab:'burdel', t:'El Burdel', p:'Solteros: +20 por lío y +10 si hay koito. En pareja: +25 por ayudar a otro. ¿Dudas? El botón ? de arriba.', joke:'Lo que pasa en el burdel, se queda en el burdel.'}
 ];
 const PK_TUTO = [
