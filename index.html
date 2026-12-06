@@ -1723,6 +1723,78 @@ body.crayon .txt{background:#fff;border-color:var(--cr-ink)}
 .cr-when input[type=date]{justify-self:center;font:inherit;font-size:16px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink)}
 .cr-file{justify-self:center;cursor:pointer}
 .cr-file small{margin-left:4px;opacity:.8}
+
+/* tipo de cocina */
+.cr-tipo{display:inline-block;font-size:14.5px;line-height:1.3;padding:1px 10px;border-radius:99px;border:1.8px solid var(--cr-ink);background:color-mix(in srgb,var(--tc) 32%,#fff);color:var(--cr-ink);white-space:nowrap}
+.cr-tipos .seg{padding:6px 11px;font-size:13px}
+.cr-card .cr-tipo{margin:3px 0 0 4px;font-size:13.5px}
+/* Lista o Guía */
+.cr-mode{display:flex;margin-top:12px;border-bottom:2.5px solid var(--cr-ink);padding-left:6px}
+.cr-mode button{font-family:var(--font-cr);font-size:21px;padding:7px 18px 3px;border:2.5px solid var(--cr-ink);border-bottom:0;border-radius:14px 18px 0 0;background:#F1E2C0;margin-right:-2px;color:var(--ink-2)}
+.cr-mode button[aria-selected="true"]{background:#FFFDF7;color:var(--cr-ink);position:relative;z-index:1;margin-bottom:-2.5px;padding-bottom:5.5px}
+/* La Guía: páginas de librito */
+.gd{display:grid;gap:22px;margin-top:18px}
+.gd-page{position:relative;background:#fff;border:1px solid rgba(47,33,23,.18);border-radius:4px;padding:20px 20px 14px;box-shadow:0 2px 0 rgba(47,33,23,.06),0 18px 30px -18px rgba(47,33,23,.5);scroll-margin-top:84px}
+.gd-page::after{content:"";position:absolute;top:-1px;right:-1px;width:26px;height:26px;background:linear-gradient(225deg,var(--bg) 50%,#EFE3C6 50%);box-shadow:-2px 2px 3px rgba(47,33,23,.12)}
+.gd-head{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--muted);border-bottom:1.5px dashed rgba(47,33,23,.3);padding:0 24px 6px 0;margin-bottom:14px}
+.gd-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start}
+.gd-top h3{font-size:clamp(30px,8vw,40px);line-height:1;overflow-wrap:anywhere}
+.gd-tags{display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.gd-score{display:grid;justify-items:end;text-align:right;gap:2px}
+.gd-score b{font-family:var(--font-crn);font-size:40px;line-height:1}
+.gd-score small{font-size:14px;color:var(--muted);max-width:13ch;line-height:1.15}
+.gd-stars{position:relative;display:inline-block;font-size:22px;line-height:1;letter-spacing:1px;white-space:nowrap;font-family:Arial,sans-serif}
+.gd-stars .bg{color:#EADFC6}
+.gd-stars .fg{position:absolute;left:0;top:0;overflow:hidden;color:#FFC21A;text-shadow:0 0 0 #C98A00;-webkit-text-stroke:.8px #B87A00}
+.gd-photo{margin:16px 0 0;display:grid;gap:6px}
+.gd-photo button{padding:8px 8px 10px;background:#fff;border:1px solid rgba(47,33,23,.2);box-shadow:2px 3px 0 rgba(47,33,23,.22);transform:rotate(-.8deg)}
+.gd-photo img,.gd-thumbs img{width:100%;object-fit:cover;display:block;background:#EFE6D2}
+.gd-photo img{aspect-ratio:4/3}
+.gd-photo figcaption{font-family:var(--font-cr);font-size:18px;text-align:center;color:var(--ink-2)}
+.gd-thumbs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.gd-thumbs button{padding:3px;background:#fff;border:1px solid rgba(47,33,23,.2)}
+.gd-thumbs img{aspect-ratio:1}
+.gd-nophoto{margin-top:14px;display:grid;justify-items:center;gap:8px;padding:14px;border:2px dashed rgba(47,33,23,.28);border-radius:10px;text-align:center;color:var(--muted)}
+.gd-nophoto>svg{width:100px;position:static}
+.gd-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px;margin-top:16px}
+.gd-cols h4{font-family:var(--font-cr);font-weight:400;font-size:22px;margin:0 0 6px;display:inline-block;background:linear-gradient(transparent 60%,#FFE27A 60%);padding:0 3px}
+.gd-dish{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+.gd-dish li::before{content:"✓ ";color:var(--cr-green);font-weight:700}
+.gd-dish small,.gd blockquote cite{color:var(--muted);font-size:14px}
+.gd blockquote{margin:0 0 10px;font-size:17px;line-height:1.3}
+.gd blockquote cite{display:block;font-style:normal;margin-top:2px}
+.gd-muted{color:var(--muted);margin:0}
+.gd-votes{margin:0}
+.gd-votes b{font-family:var(--font-crn)}
+.gd-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;padding-top:8px;border-top:1.5px dashed rgba(47,33,23,.3);font-size:14.5px;color:var(--muted)}
+.gd-who{font-size:20px;display:flex;gap:2px}
+.gd-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.gd-acts:empty{display:none}
+.gd-pn{text-align:center;font-size:14px;color:var(--muted);margin-top:10px}
+.gd-cover{background:var(--cr-red);color:#FFF6E2;border:0;min-height:400px;overflow:hidden;padding:26px 22px}
+.gd-cover::after{background:linear-gradient(225deg,var(--bg) 50%,#B92A1E 50%)}
+.gd-cover .sun{position:absolute;right:-8px;top:-8px;width:118px;animation:crSpin 18s linear infinite}
+.gd-cover .bowl{position:absolute;right:12px;bottom:12px;width:150px}
+.gd-cover small{font-size:15px;letter-spacing:.04em;opacity:.92}
+.gd-cover h2{font-size:clamp(54px,15vw,84px);line-height:.92;margin:16px 0 12px;color:#FFF6E2;text-shadow:3px 3px 0 #8E1C12;transform:rotate(-3deg);transform-origin:left;filter:url(#crx)}
+.gd-cover p{max-width:23ch;font-size:18px;margin:0 0 16px}
+.gd-cv-n{display:inline-block;background:#FFF6E2;color:var(--cr-ink);padding:4px 12px;border-radius:var(--wob2);transform:rotate(-2deg);font-size:16px}
+.gd-cv-n b{font-family:var(--font-crn);font-size:20px}
+@media (max-width:420px){.gd-cover .bowl{width:112px}.gd-cover p{max-width:20ch}}
+.gd-filt{display:flex;flex-wrap:wrap;gap:8px}
+.gd-filt button{font-family:var(--font-cr);font-size:17px;padding:3px 12px 1px;border:2px solid var(--cr-ink);border-radius:var(--wob2);background:#FFFDF7}
+.gd-filt button b{font-family:var(--font-crn);margin-left:3px}
+.gd-filt button[aria-pressed="true"]{background:var(--cr-ink);color:#FFF6E2}
+.gd-index ol{list-style:none;margin:0;padding:0;display:grid}
+.gd-index button{width:100%;display:flex;align-items:center;gap:8px;padding:8px 2px;text-align:left;font-size:17px;min-height:44px}
+.gd-index .n{font-family:var(--font-crn);width:26px;flex:none}
+.gd-index .nm{font-family:var(--font-cr);font-size:20px;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gd-index .dots{flex:1 1 16px;border-bottom:2px dotted rgba(47,33,23,.35);transform:translateY(-4px);min-width:10px}
+.gd-index .gd-stars{font-size:14px;flex:none}
+.gd-index b{font-family:var(--font-crn);font-size:18px;flex:none}
+.gd-index small{color:var(--muted);flex:none}
+.gd-index .pg{font-size:13px;color:var(--muted);width:44px;text-align:right;flex:none}
+@media (max-width:420px){.gd-index .gd-stars{display:none}}
 </style>
 
 <!-- ============ GATE ============ -->
@@ -3488,13 +3560,24 @@ const C_RANKS = [[9,'Para chuparse los dedos','#E53D2E'],[7.5,'Muy rico','#FF8A2
 const cRank = avg => C_RANKS.find(r => avg >= r[0]) || C_RANKS[C_RANKS.length - 1];
 const C_QUIPS = n => n >= 9 ? 'Para chuparse los dedos.' : n >= 7 ? 'Se repite fijo.' : n >= 5 ? 'Ni fu ni fa.' : n >= 3 ? 'Mejor en casa.' : 'Que le den la estrella Michelin al revés.';
 const eurHtml = v => `<span class="cr-eur" aria-label="${PRECIOS[Math.round(v) - 1]?.[1] || ''} por cabeza">${[1,2,3,4].map(i => `<i class="${i <= Math.round(v) ? 'on' : ''}">€</i>`).join('')}</span>`;
-let restoList = null, crSort = 'nota';
+let restoList = null, crSort = 'nota', crTipo = 'all';
+let crMode = (() => { try { return localStorage.getItem('ronda_crmode') || 'lista'; } catch(e){ return 'lista'; } })();
+const TIPOS = [['italiano','Italiano','#3BAA5C'],['japones','Japonés','#F06292'],['chino','Chino','#E53935'],['asiatico','Asiático','#FB8C00'],['mexicano','Mexicano','#7CB342'],
+  ['espanol','Español','#FFC83A'],['tapas','Tapas','#FFB74D'],['asador','Asador','#A1887F'],['marisco','Marisco','#29B6F6'],['burger','Hamburguesas','#C68B59'],
+  ['indio','Indio','#FF7043'],['peruano','Peruano','#AB47BC'],['arabe','Árabe','#D4A15A'],['veggie','Vegetariano','#66BB6A'],['brunch','Brunch','#FFD54F'],['otro','Otro','#B0BEC5']];
+const TMAP = Object.fromEntries(TIPOS.map(t => [t[0], t]));
+const tipoChip = k => TMAP[k] ? `<span class="cr-tipo" style="--tc:${TMAP[k][2]}">${TMAP[k][1]}</span>` : '';
+const tipoChips = sel => `<div class="cr-q">¿Qué tipo de cocina?</div><div class="cr-chips cr-tipos">${TIPOS.map(([k, l]) => `<button type="button" class="seg" data-tipo="${k}" aria-pressed="${sel === k}">${l}</button>`).join('')}</div>`;
+// el tipo de un restaurante es el que más ha puesto la cuadrilla (a igualdad, el más reciente)
+const restoTipo = name => { const k = placeKey(name), c = {}; allFich().filter(x => x.t === 'resto' && x.tipo && TMAP[x.tipo] && placeKey(x.place) === k).forEach(x => { c[x.tipo] = (c[x.tipo] || 0) + 1 + x.ts / 1e16; }); return Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0] || null; };
+const starsHtml = avg => `<span class="gd-stars" role="img" aria-label="${fmtPts(Math.round(avg) / 2)} de 5 estrellas"><span class="bg" aria-hidden="true">★★★★★</span><span class="fg" aria-hidden="true" style="width:${Math.max(0, Math.min(100, avg * 10)).toFixed(1)}%">★★★★★</span></span>`;
+const comentIn = (id, v) => `<div class="cr-q">Un comentario para la guía <small>(opcional)</small></div><input class="txt" id="${id}" maxlength="120" placeholder="Por ejemplo: la mejor carbonara de Madrid" value="${esc(v || '')}" aria-label="Comentario para la guía">`;
 function askRestoRating(s){
   if (!canWrite()) return;
   const box = $('#rateModal'); box.hidden = false;
   const prev = (s.nota ? s : (s.place ? myNota('resto', s.place) : null)) || {};
   const sugg = knownPlaces('resto').slice(0, 8);
-  let nota = prev.nota || 0, precio = prev.precio || 0, repe = prev.repe ?? null;
+  let nota = prev.nota || 0, precio = prev.precio || 0, repe = prev.repe ?? null, tipo = prev.tipo || (s.place ? restoTipo(s.place) : null);
   box.innerHTML = `<form class="tcard rate-card" id="crRateF" autocomplete="off">
     <div class="ttop"><span class="tstep">Comilona ${s.out ? 'terminada' : 'en marcha'}</span><button class="tskip" type="button" data-x>Ahora no</button></div>
     <div class="tbody">
@@ -3502,12 +3585,14 @@ function askRestoRating(s){
       <h2>¿Qué tal ${s.place ? esc(s.place) : 'el restaurante'}?</h2>
       ${s.place ? '' : `<input class="txt" id="rateName" maxlength="40" placeholder="¿Cómo se llama el restaurante?" aria-label="Nombre del restaurante">
         ${sugg.length ? `<div class="rate-sugg">${sugg.map(n => `<button type="button" class="seg" data-name="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}`}
+      ${tipoChips(tipo)}
       <div class="cr-q">Nota</div>
       <div class="rate-grid">${Array.from({length:10}, (_, i) => `<button type="button" data-n="${i+1}" aria-pressed="${nota === i+1}" style="--nc:${notaColor(i+1)}" aria-label="Nota ${i+1}">${i+1}</button>`).join('')}</div>
       <div class="cr-q">¿Cuánto por cabeza? <small>(opcional)</small></div>
       <div class="cr-chips">${PRECIOS.map(([v, l]) => `<button type="button" class="seg" data-p="${v}" aria-pressed="${precio === v}">${'€'.repeat(v)}<small>${l}</small></button>`).join('')}</div>
       <div class="cr-q">El plato que hay que pedir <small>(opcional)</small></div>
       <input class="txt" id="rPlato" maxlength="40" placeholder="Por ejemplo: las croquetas" value="${esc(prev.plato || '')}" aria-label="Plato recomendado">
+      ${comentIn('rComent', prev.coment)}
       <div class="cr-q">¿Repetirías?</div>
       <div class="cr-chips"><button type="button" class="seg" data-r="1" aria-pressed="${repe === true}">Sí, volvería</button><button type="button" class="seg" data-r="0" aria-pressed="${repe === false}">Una y no más</button></div>
       <div class="err" id="rateErr" role="alert"></div>
@@ -3517,7 +3602,8 @@ function askRestoRating(s){
   const press = (sel, val, attr) => box.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', String(b.dataset[attr] === String(val))));
   box.querySelector('[data-x]').onclick = close;
   box.onclick = e => { if (e.target === box) close(); };
-  box.querySelectorAll('[data-name]').forEach(b => b.onclick = () => { $('#rateName').value = b.dataset.name; });
+  box.querySelectorAll('[data-name]').forEach(b => b.onclick = () => { $('#rateName').value = b.dataset.name; const t = restoTipo(b.dataset.name); if (t){ tipo = t; press('[data-tipo]', tipo, 'tipo'); } });
+  box.querySelectorAll('[data-tipo]').forEach(b => b.onclick = () => { tipo = b.dataset.tipo; press('[data-tipo]', tipo, 'tipo'); $('#rateErr').textContent = ''; });
   box.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { nota = Number(b.dataset.n); press('[data-n]', nota, 'n'); $('#rateErr').textContent = ''; });
   box.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const v = Number(b.dataset.p); precio = precio === v ? 0 : v; press('[data-p]', precio, 'p'); });
   box.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { const v = b.dataset.r === '1'; repe = repe === v ? null : v; press('[data-r]', repe == null ? 'x' : repe ? 1 : 0, 'r'); });
@@ -3525,10 +3611,11 @@ function askRestoRating(s){
     e.preventDefault();
     const name = (s.place || ($('#rateName')?.value || '')).trim().replace(/\s+/g, ' ').slice(0, 40);
     if (!name){ $('#rateErr').textContent = 'Dinos cómo se llama, que si no no cuenta.'; $('#rateName').focus(); return; }
+    if (!tipo){ $('#rateErr').textContent = 'Elige qué tipo de cocina es, que si no no sale en los filtros de la guía.'; return; }
     if (!nota){ $('#rateErr').textContent = 'Falta la nota: toca un número del 1 al 10.'; return; }
     if (!canWrite()) return;
-    const plato = $('#rPlato').value.trim().replace(/\s+/g, ' ').slice(0, 40);
-    setFields(s, {nota, place:name, precio: precio || null, plato, repe});
+    const plato = $('#rPlato').value.trim().replace(/\s+/g, ' ').slice(0, 40), coment = $('#rComent').value.trim().replace(/\s+/g, ' ').slice(0, 120);
+    setFields(s, {nota, place:name, precio: precio || null, plato, repe, tipo, coment});
     close(); render();
     toast(`${nota}/10 para ${name}. ${C_QUIPS(nota)}`);
   };
@@ -3601,7 +3688,7 @@ function addRestoManual(pre = {}){
   const sugg = knownPlaces('resto').slice(0, 8);
   const dayStr = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const today = new Date(), yest = new Date(Date.now() - 86400e3);
-  let day = 'hoy', meal = new Date().getHours() < 18 ? 'comida' : 'cena', nota = 0, precio = 0, repe = null, file = null;
+  let day = 'hoy', meal = new Date().getHours() < 18 ? 'comida' : 'cena', nota = 0, precio = 0, repe = null, file = null, tipo = fixed ? restoTipo(fixed) : null, tipoTouched = false;
   box.innerHTML = `<form class="tcard rate-card" id="crAddF" autocomplete="off">
     <div class="ttop"><span class="tstep">${fixed ? 'Yo también estuve' : 'Añadir restaurante'}</span><button class="tskip" type="button" data-x>Cancelar</button></div>
     <div class="tbody">
@@ -3611,6 +3698,7 @@ function addRestoManual(pre = {}){
       ${!fixed && sugg.length ? `<div class="rate-sugg">${sugg.map(n => `<button type="button" class="seg" data-name="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
       ${joins.length ? `<div class="cr-q">¿Con quién fuiste?</div>
         <div class="cr-chips">${joins.map((v, i) => `<button type="button" class="seg" data-join="${i}" aria-pressed="${i === join}">Con ${esc(person(v.pid)?.name || '¿?')} · ${fmtNight(nightKey(v.ts))} · ${mealOf(v.ts)}</button>`).join('')}<button type="button" class="seg" data-join="-1" aria-pressed="false">Otro día</button></div>` : ''}
+      ${tipoChips(tipo)}
       <div class="cr-when" id="caWhen" ${join >= 0 ? 'hidden' : ''}><div class="cr-q">¿Cuándo?</div>
         <div class="cr-chips">${[['hoy','Hoy'],['ayer','Ayer'],['otro','Otro día']].map(([k, l]) => `<button type="button" class="seg" data-day="${k}" aria-pressed="${day === k}">${l}</button>`).join('')}</div>
         <input type="date" id="caDate" value="${dayStr(yest)}" max="${dayStr(today)}" hidden aria-label="Día">
@@ -3621,6 +3709,7 @@ function addRestoManual(pre = {}){
       <div class="cr-chips">${PRECIOS.map(([v, l]) => `<button type="button" class="seg" data-p="${v}" aria-pressed="false">${'€'.repeat(v)}<small>${l}</small></button>`).join('')}</div>
       <div class="cr-q">El plato que hay que pedir <small>(opcional)</small></div>
       <input class="txt" id="caPlato" maxlength="40" placeholder="Por ejemplo: las croquetas" aria-label="Plato recomendado">
+      ${comentIn('caComent', '')}
       <div class="cr-q">¿Repetirías?</div>
       <div class="cr-chips"><button type="button" class="seg" data-r="1" aria-pressed="false">Sí, volvería</button><button type="button" class="seg" data-r="0" aria-pressed="false">Una y no más</button></div>
       <label class="seg cr-file">${CAM_I.replace('<svg ', '<svg style="width:15px;height:15px;vertical-align:-2px" ')} <span id="caFileL">Añadir una foto</span><small>(opcional)</small><input type="file" accept="image/*" hidden id="caFile"></label>
@@ -3632,7 +3721,10 @@ function addRestoManual(pre = {}){
   const press = (sel, val, attr) => box.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', String(b.dataset[attr] === String(val))));
   box.querySelector('[data-x]').onclick = close;
   box.onclick = e => { if (e.target === box) close(); };
-  box.querySelectorAll('[data-name]').forEach(b => b.onclick = () => { $('#caName').value = b.dataset.name; $('#caErr').textContent = ''; });
+  const autoTipo = () => { if (tipoTouched) return; tipo = restoTipo($('#caName').value); press('[data-tipo]', tipo || 'x', 'tipo'); };
+  box.querySelectorAll('[data-name]').forEach(b => b.onclick = () => { $('#caName').value = b.dataset.name; $('#caErr').textContent = ''; autoTipo(); });
+  $('#caName').addEventListener('input', autoTipo);
+  box.querySelectorAll('[data-tipo]').forEach(b => b.onclick = () => { tipo = b.dataset.tipo; tipoTouched = true; press('[data-tipo]', tipo, 'tipo'); $('#caErr').textContent = ''; });
   box.querySelectorAll('[data-join]').forEach(b => b.onclick = () => { join = Number(b.dataset.join); press('[data-join]', join, 'join'); $('#caWhen').hidden = join >= 0; });
   box.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { day = b.dataset.day; press('[data-day]', day, 'day'); $('#caDate').hidden = day !== 'otro'; });
   box.querySelectorAll('[data-meal]').forEach(b => b.onclick = () => { meal = b.dataset.meal; press('[data-meal]', meal, 'meal'); });
@@ -3644,6 +3736,7 @@ function addRestoManual(pre = {}){
     e.preventDefault();
     const name = $('#caName').value.trim().replace(/\s+/g, ' ').slice(0, 40);
     if (!name){ $('#caErr').textContent = 'Dinos cómo se llama el restaurante.'; $('#caName').focus(); return; }
+    if (!tipo){ $('#caErr').textContent = 'Elige qué tipo de cocina es, que si no no sale en los filtros de la guía.'; return; }
     if (!nota){ $('#caErr').textContent = 'Falta la nota: toca un número del 1 al 10.'; return; }
     const jv = join >= 0 ? joins[join] : null;
     const base = jv ? new Date(jv.ts) : day === 'hoy' ? new Date() : day === 'ayer' ? new Date(Date.now() - 86400e3) : new Date(($('#caDate').value || dayStr(yest)) + 'T12:00:00');
@@ -3655,8 +3748,8 @@ function addRestoManual(pre = {}){
     const nk = nightKey(ts), id = `${me}__${nk}`;
     if (itemsOf('fichajes', id).some(it => it.t === 'resto' && placeKey(it.place) === placeKey(name))){ $('#caErr').textContent = 'Ya tienes ese restaurante apuntado ese día.'; return; }
     if (!canWrite()) return;
-    const plato = $('#caPlato').value.trim().replace(/\s+/g, ' ').slice(0, 40);
-    writeArr('fichajes', id, [...itemsOf('fichajes', id), {t:'resto', ts, out, place:name, nota, precio: precio || null, plato, repe, edited:true, manual:true, ...(jv ? {con:jv.pid} : {})}]);
+    const plato = $('#caPlato').value.trim().replace(/\s+/g, ' ').slice(0, 40), coment = $('#caComent').value.trim().replace(/\s+/g, ' ').slice(0, 120);
+    writeArr('fichajes', id, [...itemsOf('fichajes', id), {t:'resto', ts, out, place:name, nota, precio: precio || null, plato, repe, tipo, coment, edited:true, manual:true, ...(jv ? {con:jv.pid} : {})}]);
     close(); render();
     toast(jv ? `Apuntado: estuviste en ${name} con ${person(jv.pid)?.name || 'la cuadrilla'}. ${C_QUIPS(nota)}` : `${name} apuntado con un ${nota}. ${C_QUIPS(nota)}`);
     if (file) setTimeout(() => restoUpload(file, name), 350);
@@ -3667,25 +3760,28 @@ function addRestoManual(pre = {}){
 function renameResto(p){
   if (!canWrite()) return;
   const box = $('#rateModal'); box.hidden = false;
-  box.innerHTML = `<form class="tcard rate-card" id="crRenF" autocomplete="off"><div class="ttop"><span class="tstep">Cambiar nombre</span><button class="tskip" type="button" data-x>Cancelar</button></div>
+  box.innerHTML = `<form class="tcard rate-card" id="crRenF" autocomplete="off"><div class="ttop"><span class="tstep">Nombre y tipo</span><button class="tskip" type="button" data-x>Cancelar</button></div>
     <div class="tbody"><div class="rate-ico" style="--fc:${PLACES.resto.hi}">${PEN_I}</div><h2>¿Cómo se llama de verdad?</h2>
       <input class="txt" id="crRen" maxlength="40" value="${esc(p.name)}" aria-label="Nombre del restaurante">
+      ${tipoChips(p.tipo)}
       <div class="err" id="crRenErr" role="alert"></div>
-      <button class="btn" type="submit">Guardar nombre</button>
-      <div class="hint">Se cambia para toda la cuadrilla: visitas, notas y fotos. Si pones el nombre de otro restaurante que ya está en la lista, se juntan en uno.</div></div></form>`;
+      <button class="btn" type="submit">Guardar</button>
+      <div class="hint">Se cambia para toda la cuadrilla: visitas, notas, fotos y su sitio en la guía. Si pones el nombre de otro restaurante que ya está en la lista, se juntan en uno.</div></div></form>`;
   const close = () => { box.hidden = true; box.innerHTML = ''; };
+  let tipo = p.tipo;
+  box.querySelectorAll('[data-tipo]').forEach(b => b.onclick = () => { tipo = b.dataset.tipo; box.querySelectorAll('[data-tipo]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
   box.querySelector('[data-x]').onclick = close;
   box.onclick = e => { if (e.target === box) close(); };
   $('#crRenF').onsubmit = e => {
     e.preventDefault();
     const name = $('#crRen').value.trim().replace(/\s+/g, ' ').slice(0, 40);
     if (!name){ $('#crRenErr').textContent = 'Escribe el nombre.'; return; }
-    if (name === p.name){ close(); return; }
+    if (name === p.name && tipo === p.tipo){ close(); return; }
     if (!canWrite()) return;
     const old = p.key, docs = new Set(p.visits.map(v => `${v.pid}__${v.doc || v.night}`));
-    docs.forEach(id => writeArr('fichajes', id, itemsOf('fichajes', id).map(it => it.t === 'resto' && placeKey(it.place) === old ? {...it, place:name} : it)));
+    docs.forEach(id => writeArr('fichajes', id, itemsOf('fichajes', id).map(it => it.t === 'resto' && placeKey(it.place) === old ? {...it, place:name, ...(tipo ? {tipo} : {})} : it)));
     restoFotos(old).forEach(f => { const up = {place:name, pk:placeKey(name)}; fotos[f.id] = {...f, ...up}; db.collection('fotos').doc(f.id).update(up).catch(() => {}); });
-    close(); render(); toast(`Ahora se llama ${name}. Cambiado para toda la cuadrilla.`);
+    close(); render(); toast(name !== p.name ? `Ahora se llama ${name}. Cambiado para toda la cuadrilla.` : `Guardado: ${name} es ${TMAP[tipo]?.[1].toLowerCase() || 'otro'}.`);
   };
   setTimeout(() => { const i = $('#crRen'); if (i){ i.focus({preventScroll:true}); i.select(); } }, 60);
 }
@@ -3695,7 +3791,8 @@ function restos(){
     const dishes = {}; p.visits.filter(s => s.plato).forEach(s => { const k = placeKey(s.plato); const d = dishes[k] = dishes[k] || {n:s.plato, c:0}; d.c++; });
     const rp = p.notas.filter(s => s.repe === true || s.repe === false);
     return {...p, key:placeKey(p.name), precio: pr.length ? pr.reduce((a, s) => a + s.precio, 0) / pr.length : null,
-      dishes: Object.values(dishes).sort((a, b) => b.c - a.c), repeYes: rp.filter(s => s.repe).length, repeN: rp.length};
+      dishes: Object.values(dishes).sort((a, b) => b.c - a.c), repeYes: rp.filter(s => s.repe).length, repeN: rp.length,
+      tipo: restoTipo(p.name), comments: p.notas.filter(s => s.coment)};
   });
 }
 const CR_SUN = `<svg class="sun" viewBox="0 0 120 120" aria-hidden="true"><g filter="url(#crx)"><g stroke="#FF8A2B" stroke-width="6" stroke-linecap="round">${Array.from({length:12}, (_, i) => { const a = i * Math.PI / 6, r1 = 41, r2 = i % 2 ? 50 : 56; return `<path d="M${(60 + Math.cos(a)*r1).toFixed(1)} ${(60 + Math.sin(a)*r1).toFixed(1)}L${(60 + Math.cos(a)*r2).toFixed(1)} ${(60 + Math.sin(a)*r2).toFixed(1)}"/>`; }).join('')}</g>
@@ -3722,7 +3819,7 @@ function crCard(p, i){
     <summary>
       <span class="cr-stk lg ${r ? '' : 'none'}" style="--sc:${r ? `color-mix(in srgb,${r[2]} 55%,#FFF6E2)` : ''};--rot:${crRot(i + 2) * 5}deg">${p.avg != null ? fmtPts(p.avg) : '?'}</span>
       <span><span class="nm">${esc(p.name)}</span>
-        <span class="rk">${r ? esc(r[1]) : 'Sin nota todavía'}</span>
+        <span class="rk">${r ? esc(r[1]) : 'Sin nota todavía'}</span>${tipoChip(p.tipo)}
         <span class="facts">${p.precio ? eurHtml(p.precio) : ''}${p.repeN ? `<span>Repetirían ${p.repeYes} de ${p.repeN}</span>` : ''}</span>
         <span class="meta">${plural(p.notas.length, 'nota', 'notas')} · ${plural(p.visits.length, 'visita', 'visitas')} · última: ${fmtNight(nightKey(p.last))}</span>
         ${p.dishes.length ? `<span class="cr-dishes">${p.dishes.slice(0, 4).map(d => `<span>${esc(d.n)}${d.c > 1 ? ` <b>×${d.c}</b>` : ''}</span>`).join('')}</span>` : ''}
@@ -3735,7 +3832,7 @@ function crCard(p, i){
       : '<div class="cr-vote"><span></span><span><small>Nadie le ha puesto nota todavía.</small></span><span></span></div>'}</div>
     ${ph.length ? `<div class="cr-gal">${ph.map((f, j) => `<button type="button" data-cfoto="${esc(f.id)}" style="--r:${[-2, 1.5, -1, 2][j % 4]}deg">${crImg(f)}<small>${esc(f.caption || person(f.pid)?.name || '')}</small></button>`).join('')}</div>` : ''}
     <div class="cr-acts"><button type="button" class="cr-btn sm" data-crjoin="${esc(p.key)}" style="--bgc:#B9E8C2">Yo también estuve</button><label class="cr-btn sm" style="--bgc:var(--cr-yel)">${CAM_I} Añadir foto<input type="file" accept="image/*" hidden data-cup="${esc(p.key)}"></label>
-      <button type="button" class="cr-btn sm" style="--bgc:#FFFDF7" data-cren="${esc(p.key)}">${PEN_I} Cambiar nombre</button></div>
+      <button type="button" class="cr-btn sm" style="--bgc:#FFFDF7" data-cren="${esc(p.key)}">${PEN_I} Nombre y tipo</button></div>
   </details>`;
 }
 function crPendHtml(list){
@@ -3771,6 +3868,47 @@ function crPaintPend(){
   box.innerHTML = crPendHtml(restos()); crBindPend();
   const i = $('#crNew'); if (i){ i.value = val; if (foc) i.focus({preventScroll:true}); }
 }
+
+function crSwitchHtml(){ return `<div class="cr-mode" role="tablist" aria-label="Cómo ver los restaurantes">${[['lista','Nuestra lista'],['guia','La Guía']].map(([k, l]) => `<button role="tab" data-crmode="${k}" aria-selected="${crMode === k}">${l}</button>`).join('')}</div>`; }
+function gdPage(p, i){
+  const ph = restoFotos(p.key), r = p.avg != null ? cRank(p.avg) : null;
+  return `<article class="gd-page" id="gdp-${i}">
+    <div class="gd-head"><span>Nº ${i + 1}${p.tipo ? ' · ' + TMAP[p.tipo][1] : ''}</span><span>La Guía Comilonas</span></div>
+    <div class="gd-top"><div><h3>${esc(p.name)}</h3><div class="gd-tags">${tipoChip(p.tipo)}${p.precio ? eurHtml(p.precio) : ''}</div></div>
+      <div class="gd-score">${r ? `${starsHtml(p.avg)}<b>${fmtPts(p.avg)}</b><small>${esc(r[1])}</small>` : '<small>Sin nota todavía</small>'}</div></div>
+    ${ph.length ? `<figure class="gd-photo"><button type="button" data-cfoto="${esc(ph[0].id)}" aria-label="Ver foto">${crImg(ph[0])}</button>${ph[0].caption ? `<figcaption>${esc(ph[0].caption)}</figcaption>` : ''}</figure>
+      ${ph.length > 1 ? `<div class="gd-thumbs">${ph.slice(1, 5).map(f => `<button type="button" data-cfoto="${esc(f.id)}" aria-label="Ver foto">${crImg(f)}</button>`).join('')}</div>` : ''}`
+      : `<div class="gd-nophoto">${CR_BOWL}<span>Todavía no hay fotos de este sitio.</span><label class="cr-btn sm" style="--bgc:var(--cr-yel)">${CAM_I} Subir la primera<input type="file" accept="image/*" hidden data-cup="${esc(p.key)}"></label></div>`}
+    <div class="gd-cols">
+      <section><h4>Qué pedir</h4>${p.dishes.length ? `<ul class="gd-dish">${p.dishes.slice(0, 5).map(d => `<li>${esc(d.n)}${d.c > 1 ? ` <small>(lo dicen ${d.c})</small>` : ''}</li>`).join('')}</ul>` : '<p class="gd-muted">Nadie ha dicho todavía qué pedir.</p>'}</section>
+      <section><h4>La cuadrilla dice</h4>${p.comments.length ? p.comments.slice(0, 3).map(s => `<blockquote>«${esc(s.coment)}»<cite>${esc(person(s.pid)?.name || '¿?')} · le da un ${s.nota}</cite></blockquote>`).join('')
+        : p.notas.length ? `<p class="gd-votes">${p.notas.map(s => `${esc(person(s.pid)?.name || '¿?')} <b>${s.nota}</b>`).join(' · ')}</p>` : '<p class="gd-muted">Sin opiniones todavía.</p>'}</section>
+    </div>
+    <div class="gd-foot"><span>${p.repeN ? `Repetirían ${p.repeYes} de ${p.repeN} · ` : ''}${plural(p.visits.length, 'visita', 'visitas')} · última: ${fmtNight(nightKey(p.last))}</span><span class="gd-who">${p.who.slice(0, 6).map(pid => av(person(pid))).join('')}</span></div>
+    <div class="gd-acts">${!p.who.includes(me) ? `<button type="button" class="cr-btn sm" data-crjoin="${esc(p.key)}" style="--bgc:#B9E8C2">Yo también estuve</button>` : ''}${ph.length ? `<label class="cr-btn sm" style="--bgc:var(--cr-yel)">${CAM_I} Añadir foto<input type="file" accept="image/*" hidden data-cup="${esc(p.key)}"></label>` : ''}</div>
+    <div class="gd-pn">— ${i + 1} —</div>
+  </article>`;
+}
+function crGuideHtml(list){
+  const counts = {}; list.forEach(p => { const k = p.tipo || 'none'; counts[k] = (counts[k] || 0) + 1; });
+  if (crTipo !== 'all' && !counts[crTipo]) crTipo = 'all';
+  const sel = list.filter(p => crTipo === 'all' || (p.tipo || 'none') === crTipo)
+    .sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1) || b.notas.length - a.notas.length || b.visits.length - a.visits.length);
+  const rated = list.filter(p => p.avg != null).length, g = grp(curG);
+  const tl = crTipo === 'all' ? 'Todas las cocinas' : crTipo === 'none' ? 'Sin etiqueta' : TMAP[crTipo][1];
+  return `<div class="gd">
+    <div class="gd-page gd-cover">${CR_SUN}<small>Edición ${new Date().getFullYear()}${g ? ' · ' + esc(g.name) : ''}</small>
+      <h2>La Guía<br>Comilonas</h2>
+      <p>Dónde comer según la cuadrilla: estrellas, nota, qué pedir y fotos de cada sitio.</p>
+      <span class="gd-cv-n"><b>${list.length}</b> ${list.length === 1 ? 'restaurante' : 'restaurantes'} · <b>${rated}</b> con nota</span>${CR_BOWL}</div>
+    ${list.length ? `<div class="gd-filt" role="group" aria-label="Filtrar por tipo de cocina"><button data-ctipo="all" aria-pressed="${crTipo === 'all'}">Todos<b>${list.length}</b></button>${TIPOS.filter(t => counts[t[0]]).map(([k, l]) => `<button data-ctipo="${k}" aria-pressed="${crTipo === k}">${l}<b>${counts[k]}</b></button>`).join('')}${counts.none ? `<button data-ctipo="none" aria-pressed="${crTipo === 'none'}">Sin etiqueta<b>${counts.none}</b></button>` : ''}</div>
+    <nav class="gd-page gd-index" aria-label="Índice"><div class="gd-head"><span>Índice</span><span>${tl}</span></div>
+      <ol>${sel.map((p, i) => `<li><button type="button" data-gojump="${i}"><span class="n">${i + 1}</span><span class="nm">${esc(p.name)}</span><span class="dots"></span>${p.avg != null ? `${starsHtml(p.avg)}<b>${fmtPts(p.avg)}</b>` : '<small>sin nota</small>'}<span class="pg">pág. ${i + 1}</span></button></li>`).join('')}</ol>
+      <p class="gd-muted" style="margin-top:8px;font-size:15px">Ordenado por la nota media de la cuadrilla. Las estrellas son la nota sobre 5.</p></nav>
+    ${sel.map(gdPage).join('')}`
+    : `<div class="gd-page" style="text-align:center"><p>La guía se escribe sola cuando apuntáis restaurantes. Ficha en uno o añádelo a mano.</p><button class="cr-btn" data-cradd>+ Añadir restaurante</button></div>`}
+  </div>`;
+}
 function renderComer(){
   const el = $('#view');
   const keep = {val: $('#crNew')?.value || '', foc: document.activeElement?.id === 'crNew', open: [...document.querySelectorAll('.cr-card[open]')].map(d => d.dataset.k)};
@@ -3789,7 +3927,7 @@ function renderComer(){
   const mine = list.map(p => ({p, s: myNota('resto', p.name)})).filter(x => x.s).sort((a, b) => b.s.nota - a.s.nota || b.s.ts - a.s.ts);
   const top3 = rated.slice(0, 3);
   const podCol = [['p2', top3[1], 2, '#BFD3F5'], ['p1', top3[0], 1, '#FFC83A'], ['p3', top3[2], 3, '#FFB38A']];
-  el.innerHTML = `<div class="cr" id="crRoot">${CR_DEFS}
+  el.innerHTML = `<div class="cr" id="crRoot">${CR_DEFS}${crSwitchHtml()}${crMode === 'guia' ? crGuideHtml(list) : `
     <div class="sec" style="margin-top:0"><div class="cr-hero cr-box">${CR_SUN}${CR_BOWL}
       <h2>¡A comer!</h2>
       <p>Los restaurantes de la cuadrilla: la nota de cada uno, lo que hay que pedir y lo que cuesta.</p>
@@ -3817,12 +3955,15 @@ function renderComer(){
       <div class="cr-pend cr-box" id="crPend">${crPendHtml(list)}</div></div>
     <div class="sec cr-box" style="padding:14px 16px"><h3 style="font-size:22px">Cómo va la nota</h3>
       <div class="cr-scale">${C_RANKS.map(r => `<span style="--rc:${r[2]}"><i></i>${r[1]} · ${r[0] ? fmtPts(r[0]) + '+' : 'menos de 4,5'}</span>`).join('')}</div>
-      <p style="color:var(--muted);margin:8px 0 0;font-size:15.5px">Cada uno puntúa un sitio una vez (si lo cambias, vale la última). La nota es la media de la cuadrilla y el precio, lo que dijo cada uno.</p></div>
+      <p style="color:var(--muted);margin:8px 0 0;font-size:15.5px">Cada uno puntúa un sitio una vez (si lo cambias, vale la última). La nota es la media de la cuadrilla y el precio, lo que dijo cada uno.</p></div>`}
   </div>`;
   keep.open.forEach(k => { const d = el.querySelector(`.cr-card[data-k="${CSS.escape(k)}"]`); if (d) d.open = true; });
   const g = $('#crGo'); if (g) g.onclick = () => setView('mine');
   el.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => { crSort = b.dataset.sort; renderComer(); });
   el.querySelectorAll('[data-cradd]').forEach(b => b.onclick = () => addRestoManual());
+  el.querySelectorAll('[data-crmode]').forEach(b => b.onclick = () => { crMode = b.dataset.crmode; try { localStorage.setItem('ronda_crmode', crMode); } catch(e){} renderComer(); });
+  el.querySelectorAll('[data-ctipo]').forEach(b => b.onclick = () => { crTipo = b.dataset.ctipo; renderComer(); });
+  el.querySelectorAll('[data-gojump]').forEach(b => b.onclick = () => document.getElementById('gdp-' + b.dataset.gojump)?.scrollIntoView({behavior:'smooth', block:'start'}));
   el.querySelectorAll('[data-crjoin]').forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); const p = list.find(x => x.key === b.dataset.crjoin); if (p) addRestoManual({name:p.name, joins:crJoinable(p)}); });
   el.querySelectorAll('[data-cup]').forEach(inp => inp.onchange = () => { const f = inp.files && inp.files[0]; inp.value = ''; const p = list.find(x => x.key === inp.dataset.cup); if (f && p) restoUpload(f, p.name); });
   el.querySelectorAll('[data-cren]').forEach(b => b.onclick = () => { const p = list.find(x => x.key === b.dataset.cren); if (p) renameResto(p); });
@@ -5921,7 +6062,7 @@ const TUTO = [
   {ill:'podium',  tab:'group', t:'El grupo y El top', p:'En El grupo, las gráficas, quién está fichado ahora y quién hizo qué. En El top, el podio de barriles de la taberna.', joke:'Spoiler: el problema del grupo eres tú.'},
   {ill:'fotos',   tab:'fotos', t:'Pruebas del Delito', p:'Sube las fotos de la noche con un marco de broma y dales pulgar arriba. Las más votadas van al podio.', joke:'Lo que se sube, no se olvida.'},
   {ill:'casino',  tab:'casino', t:'Gran Casino Resaca', p:'Póker y ajedrez con la cuadrilla, tragaperras pirata, ruleta, blackjack, más o menos, dados y La Verdad con 500 preguntas picantes.', joke:'La banca siempre gana. Tú, a veces bebes.'},
-  {ill:'tabernia', tab:'tabernia', t:'Tabernia y Comilonas', p:'Bares y discotecas en Tabernia; restaurantes en Comilonas (a mano o con «Yo también estuve»), con fotos, plato y precio. Todo con la nota media de la cuadrilla.', joke:'Que los dioses del vermut nos protejan.'},
+  {ill:'tabernia', tab:'tabernia', t:'Tabernia y Comilonas', p:'Bares y discotecas en Tabernia; restaurantes en Comilonas, con su guía por tipo de cocina, estrellas, fotos y qué pedir. Todo con la nota media de la cuadrilla.', joke:'Que los dioses del vermut nos protejan.'},
   {ill:'neon',    tab:'burdel', t:'El Burdel', p:'Solteros: +20 por lío y +10 si hay koito. En pareja: +25 por ayudar a otro. ¿Dudas? El botón ? de arriba.', joke:'Lo que pasa en el burdel, se queda en el burdel.'}
 ];
 const PK_TUTO = [
