@@ -1929,6 +1929,11 @@ body.album{--bg:#0D1226; --surface:#151B33; --surface-2:#1E2644; --line:rgba(255
 .cb-who{display:flex;flex-wrap:wrap;gap:1cqi;font-size:7cqi;line-height:1}
 .cb-who .avx{width:8cqi;height:8cqi;font-size:6cqi}
 .cb-f{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:2cqi;font-size:4.2cqi;font-weight:700;color:rgba(255,255,255,.75)}
+.cc-nophoto{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:2cqi;color:rgba(255,255,255,.7);font-size:4.6cqi;font-weight:700;text-align:center;
+  background:repeating-linear-gradient(45deg,rgba(255,255,255,.04) 0 2cqi,transparent 2cqi 4cqi)}
+.cc-art .cc-nophoto svg{position:static;width:14cqi;height:14cqi;inset:auto}
+.al-up{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:99px;background:#fff;color:#1B1B1F;font-weight:800;font-size:14.5px;cursor:pointer}
+.al-up svg{width:18px;height:18px}
 /* visor */
 body.al-open .tabs{visibility:hidden}
 .al-view{position:fixed;inset:0;z-index:200;display:grid;place-items:center;align-content:center;gap:14px;padding:max(56px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));overflow:hidden;background:rgba(8,6,12,.84);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
@@ -4145,9 +4150,9 @@ function renderComer(){
 
 /* ================= EL ÁLBUM (cromos de bares, discotecas y restaurantes) ================= */
 const AL = {
-  bar:   {n:'Bares',        c:'#F2B33D', c2:'#2DD4BF', bind:'#2A1A0C', empty:'Ficha en un bar nuevo y aquí irá su cromo'},
-  disco: {n:'Discotecas',   c:'#B57BFF', c2:'#FF4FA3', bind:'#1E0F33', empty:'Ficha en una disco nueva y aquí irá su cromo'},
-  resto: {n:'Restaurantes', c:'#FF5468', c2:'#FFC857', bind:'#330D13', empty:'Apunta un restaurante nuevo y aquí irá su cromo'}
+  bar:   {n:'Bares',        c:'#F2B33D', c2:'#2DD4BF', bind:'#2A1A0C', empty:'Ficha en un bar nuevo y aquí irá su carta'},
+  disco: {n:'Discotecas',   c:'#B57BFF', c2:'#FF4FA3', bind:'#1E0F33', empty:'Ficha en una disco nueva y aquí irá su carta'},
+  resto: {n:'Restaurantes', c:'#FF5468', c2:'#FFC857', bind:'#330D13', empty:'Apunta un restaurante nuevo y aquí irá su carta'}
 };
 // rareza por nota, de común a hiper rara (oro)
 const TIERS = [
@@ -4172,6 +4177,8 @@ function alCards(t){
       photo: t === 'resto' ? restoFotos(p.key || placeKey(p.name))[0] || null : null};
   });
 }
+// REGLA: los restaurantes llevan siempre foto real (la última que sube la cuadrilla en Comilonas), nunca dibujos ni imágenes generadas.
+// Bares y discotecas usan esta ilustración hasta que haya imágenes generadas.
 // ilustración del cromo cuando no hay foto: atardecer con su icono (cada sitio con su color)
 function alArt(c){
   const icon = c.t === 'bar'
@@ -4196,7 +4203,7 @@ function alFront(c){
   const mv2 = c.t === 'resto' && c.precio ? ['Precio por cabeza', '€'.repeat(Math.round(c.precio)), Math.round(c.precio)] : ['Horas dentro', fmtH(c.hours), Math.ceil(c.hours / 3 / 3600e3)];
   return `<div class="cc t-${T.k} ${T.full ? 'full' : ''}" style="--tc:${A.c}"><div class="cc-in">
     <div class="cc-top"><span class="cc-stage">${AL_ONE[c.t]}</span><b class="cc-name">${esc(c.name)}</b><span class="cc-hp ${c.avg == null ? 'none' : ''}"><small>NOTA</small>${c.avg != null ? fmtPts(c.avg) : '–'}</span><span class="cc-type">${svgI(c.t)}</span></div>
-    <div class="cc-art" style="background:${alBg(c.hue)}">${c.photo ? crImg(c.photo) : alArt(c)}<i class="cc-holo"></i></div>
+    <div class="cc-art" style="background:${c.t === 'resto' ? '#2A2A30' : alBg(c.hue)}">${c.photo ? crImg(c.photo) : c.t === 'resto' ? `<div class="cc-nophoto">${CAM_I}<span>Sin foto todavía</span></div>` : alArt(c)}<i class="cc-holo"></i></div>
     <div class="cc-strip">Nº ${nn} · ${AL_ONE[c.t]}${c.t === 'resto' && TMAP[c.tipo] ? ' ' + TMAP[c.tipo][1].toLowerCase() : ''} · última vez ${fmtNight(nightKey(c.last))}</div>
     <div class="cc-moves">
       <div class="cc-mv">${dots(Math.ceil(c.visits.length / 3))}<b>Visitas</b><em>${c.visits.length}</em></div>
@@ -4244,13 +4251,15 @@ function alOpen(cards, idx){
       <div class="al-stage"><div class="al-tilt ${pop ? 'al-pop' : ''}"><div class="al-flip" data-flip aria-label="Dar la vuelta al cromo" role="button" tabindex="0">
         <div class="al-face front">${alFront(c)}</div><div class="al-face back">${alBack(c)}</div></div></div></div>
       <div class="al-ctrl"><button data-prev aria-label="Cromo anterior" ${cur === 0 ? 'disabled' : ''}>‹</button><button class="main" data-turn>Dar la vuelta</button><button data-next aria-label="Cromo siguiente" ${cur === cards.length - 1 ? 'disabled' : ''}>›</button></div>
-      <p class="al-hint">${cur + 1} de ${cards.length} · Toca el cromo para girarlo y muévelo para ver el brillo</p>`;
+      ${c.t === 'resto' ? `<label class="al-up">${CAM_I} ${c.photo ? 'Añadir otra foto' : 'Subir la primera foto'}<input type="file" accept="image/*" hidden data-alup></label>` : ''}
+      <p class="al-hint">${cur + 1} de ${cards.length} · Toca la carta para girarla y muévela para ver el brillo</p>`;
     const stage = box.querySelector('.al-stage'), tilt = box.querySelector('.al-tilt');
     const turn = () => { flipped = !flipped; box.classList.toggle('flipped', flipped); };
     box.querySelector('[data-flip]').onclick = turn;
     box.querySelector('[data-flip]').onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); turn(); } };
     box.querySelector('[data-turn]').onclick = turn;
     box.querySelector('[data-x]').onclick = close;
+    const up = box.querySelector('[data-alup]'); if (up) up.onchange = () => { const f = up.files && up.files[0]; up.value = ''; if (f){ close(); restoUpload(f, c.name); } };
     box.querySelector('[data-prev]').onclick = () => { if (cur > 0){ cur--; draw(true); } };
     box.querySelector('[data-next]').onclick = () => { if (cur < cards.length - 1){ cur++; draw(true); } };
     stage.onpointermove = e => { const r = stage.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
