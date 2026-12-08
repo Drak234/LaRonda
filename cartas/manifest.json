@@ -1,1 +1,137 @@
-{"version":1,"packs":[]}
+{
+ "version": 1,
+ "packs": [
+  {
+   "id": "mib-2026-12-08",
+   "g": "mib",
+   "ts": 1796742507474,
+   "label": "Sobre de bienvenida",
+   "cards": [
+    {
+     "t": "bar",
+     "k": "sparrow/los cunados",
+     "name": "SPARROW/LOS CUÑADOS",
+     "img": "cartas/img/bar-sparrow-los-cunados.webp"
+    },
+    {
+     "t": "bar",
+     "k": "mitamontes",
+     "name": "Mitamontes",
+     "img": "cartas/img/bar-mitamontes.webp"
+    },
+    {
+     "t": "bar",
+     "k": "el almacen",
+     "name": "El Almacen",
+     "img": "cartas/img/bar-el-almacen.webp"
+    },
+    {
+     "t": "bar",
+     "k": "pirulo",
+     "name": "Pirulo",
+     "img": "cartas/img/bar-pirulo.webp"
+    },
+    {
+     "t": "bar",
+     "k": "la cibeles bar",
+     "name": "La Cibeles Bar",
+     "img": "cartas/img/bar-la-cibeles-bar.webp"
+    },
+    {
+     "t": "resto",
+     "k": "florentine madrid",
+     "name": "Florentine Madrid",
+     "img": null
+    },
+    {
+     "t": "resto",
+     "k": "sushi mochi",
+     "name": "Sushi Mochi",
+     "img": null
+    }
+   ]
+  },
+  {
+   "id": "losvatos-lr83-2026-12-08",
+   "g": "losvatos-lr83",
+   "ts": 1796742507474,
+   "label": "Sobre de bienvenida",
+   "cards": [
+    {
+     "t": "bar",
+     "k": "sparrow/los cunados",
+     "name": "Sparrow/Los cuñados",
+     "img": "cartas/img/bar-sparrow-los-cunados.webp"
+    },
+    {
+     "t": "bar",
+     "k": "mitamontes",
+     "name": "Mitamontes",
+     "img": "cartas/img/bar-mitamontes.webp"
+    },
+    {
+     "t": "bar",
+     "k": "el almacen",
+     "name": "El Almacen",
+     "img": "cartas/img/bar-el-almacen.webp"
+    },
+    {
+     "t": "bar",
+     "k": "la cibeles bar",
+     "name": "La Cibeles Bar",
+     "img": "cartas/img/bar-la-cibeles-bar.webp"
+    },
+    {
+     "t": "resto",
+     "k": "florentine madrid",
+     "name": "Florentine Madrid",
+     "img": null
+    },
+    {
+     "t": "resto",
+     "k": "sushi mochi",
+     "name": "Sushi Mochi",
+     "img": null
+    }
+   ]
+  },
+  {
+   "id": "chill-u1zy-2026-12-08",
+   "g": "chill-u1zy",
+   "ts": 1796742507474,
+   "label": "Sobre de bienvenida",
+   "cards": [
+    {
+     "t": "bar",
+     "k": "sparrow/los cunados",
+     "name": "Sparrow/Los cuñados",
+     "img": "cartas/img/bar-sparrow-los-cunados.webp"
+    },
+    {
+     "t": "bar",
+     "k": "el almacen",
+     "name": "El Almacen",
+     "img": "cartas/img/bar-el-almacen.webp"
+    },
+    {
+     "t": "bar",
+     "k": "la cibeles bar",
+     "name": "La Cibeles Bar",
+     "img": "cartas/img/bar-la-cibeles-bar.webp"
+    },
+    {
+     "t": "resto",
+     "k": "florentine madrid",
+     "name": "Florentine Madrid",
+     "img": null
+    },
+    {
+     "t": "resto",
+     "k": "sushi mochi",
+     "name": "Sushi Mochi",
+     "img": null
+    }
+   ]
+  }
+ ]
+}

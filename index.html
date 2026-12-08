@@ -1958,6 +1958,40 @@ body.al-open .tabs{visibility:hidden}
 .al-x{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;min-height:40px;padding:0 14px;border-radius:99px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);color:#fff;font-weight:800}
 .al-hint{font-size:12.5px;color:rgba(255,255,255,.6);text-align:center;margin:0}
 @media (prefers-reduced-motion:reduce){.al-pop{animation:none}.al-flip,.al-tilt{transition:none}}
+/* cartas bloqueadas y sobres */
+.al-pocket.locked .cc{background:linear-gradient(145deg,#2B3256,#151A33)}
+.cc-lock .cc-in{background:repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 6cqi,transparent 6cqi 12cqi),radial-gradient(circle at 50% 38%,rgba(255,224,102,.16),transparent 60%),#10142A;
+  color:rgba(255,255,255,.75);align-items:center;justify-content:center;text-align:center;gap:3cqi;padding:6cqi;box-shadow:inset 0 0 0 .6cqi rgba(255,255,255,.12)}
+.cc-lock .lk-q{font-size:30cqi;font-weight:900;line-height:1;color:rgba(255,224,102,.55);text-shadow:0 0 6cqi rgba(255,224,102,.35)}
+.cc-lock b{font-size:8.5cqi;line-height:1.1;color:#fff;overflow-wrap:anywhere}
+.cc-lock small{font-size:6.6cqi;line-height:1.25;color:rgba(255,255,255,.55)}
+.cc-lock .lk-n{font-size:6cqi;letter-spacing:.08em;color:rgba(255,255,255,.4)}
+@container (max-width:110px){.cc-lock small{display:none}}
+.sb-row{display:flex;gap:14px;overflow-x:auto;padding:6px 2px 14px;margin:0 0 6px}
+.sb-wrap{flex:none;display:flex;align-items:center;gap:14px;padding:12px 16px 12px 12px;border-radius:16px;background:linear-gradient(100deg,rgba(255,224,102,.14),rgba(255,79,163,.1));box-shadow:inset 0 0 0 1px rgba(255,224,102,.35);color:#fff;text-align:left}
+.sb-wrap b{display:block;font-size:16px}.sb-wrap small{display:block;color:rgba(255,255,255,.65);font-size:13px;margin-top:2px}
+.sb-wrap em{display:inline-block;margin-top:8px;font-style:normal;font-weight:800;font-size:13px;padding:6px 12px;border-radius:99px;background:linear-gradient(90deg,#FFE066,#FFB347);color:#1B1B1F}
+.sb{--w:62px;position:relative;width:var(--w);aspect-ratio:5/8;flex:none;border-radius:4px;overflow:hidden;
+  background:linear-gradient(115deg,#FF4FA3,#B57BFF 28%,#2DD4BF 52%,#FFE066 74%,#FF4FA3);background-size:220% 220%;animation:sbShine 4s linear infinite;
+  box-shadow:0 8px 18px -8px rgba(0,0,0,.9),inset 0 0 0 1px rgba(255,255,255,.35)}
+.sb::before,.sb::after{content:"";position:absolute;left:0;right:0;height:7%;background:repeating-linear-gradient(90deg,rgba(255,255,255,.75) 0 2px,rgba(0,0,0,.25) 2px 4px)}
+.sb::before{top:0}.sb::after{bottom:0}
+.sb i{position:absolute;left:50%;top:40%;width:62%;aspect-ratio:1;transform:translate(-50%,-50%) rotate(45deg);border-radius:14%;background:linear-gradient(135deg,#FFF3B0,#E8B931 50%,#9A6E12);box-shadow:0 0 0 calc(var(--w) * .025) #15120F,0 6px 14px rgba(0,0,0,.45)}
+.sb i::after{content:"★";position:absolute;inset:0;display:grid;place-items:center;transform:rotate(-45deg);font-size:calc(var(--w) * .3);color:#15120F}
+.sb span{position:absolute;left:0;right:0;bottom:12%;text-align:center;font:900 calc(var(--w) * .15)/1 'Archivo',sans-serif;color:#fff;text-shadow:0 1px 0 #000,0 0 6px rgba(0,0,0,.6);letter-spacing:.02em}
+@keyframes sbShine{to{background-position:220% 0}}
+.sb-view .sb{--w:min(58vw,240px);cursor:pointer;animation:sbShine 4s linear infinite,sbWiggle 2.4s ease-in-out infinite}
+@keyframes sbWiggle{0%,80%,100%{transform:rotate(0)}85%{transform:rotate(-3deg)}90%{transform:rotate(3deg)}95%{transform:rotate(-2deg)}}
+.sb-top{position:absolute;left:0;right:0;top:0;height:18%;overflow:hidden;pointer-events:none}
+.sb-view.tear .sb{animation:sbDrop .7s .35s cubic-bezier(.5,0,.75,0) forwards}
+.sb-view.tear .sb::before{animation:sbRip .45s ease-in forwards}
+@keyframes sbRip{to{transform:translate(70%,-160%) rotate(28deg);opacity:0}}
+@keyframes sbDrop{to{transform:translateY(80vh) rotate(8deg);opacity:0}}
+.sb-flash{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle,rgba(255,240,180,.85),transparent 60%);opacity:0}
+.sb-flash.on{animation:sbFlash .7s ease-out}
+@keyframes sbFlash{20%{opacity:1}}
+.sb-new{position:absolute;top:-12px;left:50%;transform:translateX(-50%);z-index:3;padding:4px 12px;border-radius:99px;background:#FFE066;color:#1B1B1F;font-weight:900;font-size:12px;letter-spacing:.06em;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.sb,.sb-view .sb{animation:none}.sb-view.tear .sb{animation:none;opacity:0}}
 </style>
 
 <!-- ============ GATE ============ -->
@@ -4169,11 +4203,35 @@ const tierOf = avg => avg == null ? TIERS[TIERS.length - 1] : TIERS.find(t => av
 const AL_ONE = {bar:'Bar', disco:'Discoteca', resto:'Restaurante'};
 let alKind = (() => { try { return localStorage.getItem('ronda_alkind') || 'bar'; } catch(e){ return 'bar'; } })();
 const hueOf = str => [...String(str)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 360, 17);
-function alCards(t){
+/* ---- Sobres semanales: cartas/manifest.json lo escribe la tarea de los domingos (17:00) ----
+   Sin sobres para el grupo, todo sale desbloqueado como antes. */
+let CARTAS = (() => { try { return JSON.parse(localStorage.getItem('ronda_cartas') || 'null'); } catch(e){ return null; } })();
+let cartasAt = 0;
+function loadCartas(){
+  if (Date.now() - cartasAt < 5 * 60e3) return; cartasAt = Date.now();
+  fetch('cartas/manifest.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : null).then(m => {
+    if (!m || !Array.isArray(m.packs)) return;
+    const changed = JSON.stringify(m) !== JSON.stringify(CARTAS);
+    CARTAS = m; try { localStorage.setItem('ronda_cartas', JSON.stringify(m)); } catch(e){}
+    if (changed && view === 'album' && !document.querySelector('.al-view')) renderAlbum();
+  }).catch(() => {});
+}
+const sbOpened = () => { try { return new Set(JSON.parse(localStorage.getItem('ronda_sobres') || '[]')); } catch(e){ return new Set(); } };
+function cartaState(){
+  const now = Date.now(), g = curG || MIB;
+  const packs = (CARTAS?.packs || []).filter(p => p.g === g && (p.ts || 0) <= now && Array.isArray(p.cards));
+  if (!packs.length) return null;
+  const op = sbOpened(), got = new Set(), sealed = new Set(), img = {};
+  packs.forEach(p => p.cards.forEach(c => { const k = `${c.t}|${c.k}`; if (c.img) img[k] = c.img; (op.has(p.id) ? got : sealed).add(k); }));
+  return {got, sealed, img, todo: packs.filter(p => !op.has(p.id))};
+}
+function alCards(t, st){
   const list = (t === 'resto' ? restos() : realm(t)).slice().sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1) || b.visits.length - a.visits.length || b.last - a.last);
   return list.map((p, i) => {
-    const tier = tierOf(p.avg), hours = p.visits.reduce((a, v) => a + sessDur(v), 0);
-    return {...p, t, tier, r: tier.k, num: i + 1, total: list.length, hours, first: Math.min(...p.visits.map(v => v.ts)), hue: hueOf(p.name),
+    const tier = tierOf(p.avg), hours = p.visits.reduce((a, v) => a + sessDur(v), 0), k = `${t}|${p.key || placeKey(p.name)}`;
+    const lock = !st || st.got.has(k) ? null : st.sealed.has(k) ? 'sealed' : 'sunday';
+    return {...p, t, tier, r: tier.k, num: i + 1, total: list.length, hours, first: Math.min(...p.visits.map(v => v.ts)), hue: hueOf(p.name), ck: k, lock,
+      img: t !== 'resto' && st ? st.img[k] || null : null,
       photo: t === 'resto' ? restoFotos(p.key || placeKey(p.name))[0] || null : null};
   });
 }
@@ -4203,7 +4261,7 @@ function alFront(c){
   const mv2 = c.t === 'resto' && c.precio ? ['Precio por cabeza', '€'.repeat(Math.round(c.precio)), Math.round(c.precio)] : ['Horas dentro', fmtH(c.hours), Math.ceil(c.hours / 3 / 3600e3)];
   return `<div class="cc t-${T.k} ${T.full ? 'full' : ''}" style="--tc:${A.c}"><div class="cc-in">
     <div class="cc-top"><span class="cc-stage">${AL_ONE[c.t]}</span><b class="cc-name">${esc(c.name)}</b><span class="cc-hp ${c.avg == null ? 'none' : ''}"><small>NOTA</small>${c.avg != null ? fmtPts(c.avg) : '–'}</span><span class="cc-type">${svgI(c.t)}</span></div>
-    <div class="cc-art" style="background:${c.t === 'resto' ? '#2A2A30' : alBg(c.hue)}">${c.photo ? crImg(c.photo) : c.t === 'resto' ? `<div class="cc-nophoto">${CAM_I}<span>Sin foto todavía</span></div>` : alArt(c)}<i class="cc-holo"></i></div>
+    <div class="cc-art" style="background:${c.t === 'resto' ? '#2A2A30' : alBg(c.hue)}">${c.photo ? crImg(c.photo) : c.t === 'resto' ? `<div class="cc-nophoto">${CAM_I}<span>Sin foto todavía</span></div>` : alArt(c) + (c.img ? `<img src="${esc(c.img)}" alt="" loading="lazy" onerror="this.remove()">` : '')}<i class="cc-holo"></i></div>
     <div class="cc-strip">Nº ${nn} · ${AL_ONE[c.t]}${c.t === 'resto' && TMAP[c.tipo] ? ' ' + TMAP[c.tipo][1].toLowerCase() : ''} · última vez ${fmtNight(nightKey(c.last))}</div>
     <div class="cc-moves">
       <div class="cc-mv">${dots(Math.ceil(c.visits.length / 3))}<b>Visitas</b><em>${c.visits.length}</em></div>
@@ -4274,26 +4332,67 @@ function alOpen(cards, idx){
   draw(true);
   setTimeout(() => box.querySelector('[data-flip]')?.focus({preventScroll:true}), 80);
 }
+const SB_I = '<i></i><span>LA RONDA</span>';
+// abrir un sobre: se rompe, y salen los cromos uno a uno, de menos a más raro (el mejor, al final)
+function sbOpen(pack){
+  document.querySelector('.al-view')?.remove();
+  const box = document.createElement('div'); box.className = 'al-view sb-view'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', pack.label || 'Sobre');
+  document.body.appendChild(box); document.body.classList.add('al-open');
+  const close = () => { box.remove(); document.body.classList.remove('al-open'); renderAlbum(); };
+  box.innerHTML = `<button class="al-x" data-x>Luego</button>
+    <p class="al-hint" style="font-size:15px;color:#fff;font-weight:800">${esc(pack.label || 'Sobre de la semana')}</p>
+    <button class="sb" data-tear aria-label="Abrir el sobre">${SB_I}</button>
+    <p class="al-hint">${plural(pack.cards.length, 'cromo', 'cromos')} dentro · Toca el sobre para abrirlo</p>`;
+  box.querySelector('[data-x]').onclick = close;
+  box.querySelector('[data-tear]').onclick = () => {
+    if (box.classList.contains('tear')) return;
+    const op = sbOpened(); op.add(pack.id); try { localStorage.setItem('ronda_sobres', JSON.stringify([...op])); } catch(e){}
+    const st = cartaState(), all = {bar: alCards('bar', st), disco: alCards('disco', st), resto: alCards('resto', st)};
+    const seq = pack.cards.map(pc => (all[pc.t] || []).find(c => c.ck === `${pc.t}|${pc.k}`)).filter(Boolean)
+      .sort((a, b) => TIERS.indexOf(b.tier) - TIERS.indexOf(a.tier) || (a.avg ?? -1) - (b.avg ?? -1));
+    box.classList.add('tear');
+    setTimeout(() => reveal(seq, 0), 1000);
+  };
+  function reveal(seq, i){
+    if (!seq.length){ close(); return; }
+    const c = seq[i], last = i === seq.length - 1, shiny = c.tier.full;
+    box.classList.remove('tear');
+    box.innerHTML = `<button class="al-x" data-x>Cerrar</button><div class="sb-flash ${shiny ? 'on' : ''}"></div>
+      <div class="al-stage" style="position:relative"><span class="sb-new">${shiny ? '¡' + c.tier.n.toUpperCase() + '!' : 'NUEVA'}</span><div class="al-tilt al-pop"><div class="al-face front">${alFront(c)}</div></div></div>
+      <div class="al-ctrl"><button class="main" data-next>${last ? 'Guardar en el álbum' : 'Siguiente'}</button></div>
+      <p class="al-hint">${i + 1} de ${seq.length}</p>`;
+    box.querySelector('[data-x]').onclick = close;
+    box.querySelector('[data-next]').onclick = () => last ? close() : reveal(seq, i + 1);
+    box.querySelector('[data-next]').focus({preventScroll:true});
+    alLoadImgs(box);
+  }
+}
 function renderAlbum(){
-  const el = $('#view');
-  const all = {bar: alCards('bar'), disco: alCards('disco'), resto: alCards('resto')};
+  loadCartas();
+  const el = $('#view'), st = cartaState();
+  const all = {bar: alCards('bar', st), disco: alCards('disco', st), resto: alCards('resto', st)};
   if (!AL[alKind]) alKind = 'bar';
   const cards = all[alKind], A = AL[alKind], per = 9, pages = Math.max(1, Math.ceil((cards.length + 1) / per));
-  const cnt = k => cards.filter(c => c.r === k).length;
+  const open = cards.filter(c => !c.lock), gotN = k => all[k].filter(c => !c.lock).length;
+  const cnt = k => open.filter(c => c.r === k).length;
+  const todo = st?.todo || [];
   el.innerHTML = `<div class="al" id="alRoot" style="--kc:${A.c}">
     <h2 class="al-t">El Álbum</h2>
-    <p class="al-sub">Cada sitio de la cuadrilla es una carta, y su rareza depende de la nota. Toca una para sacarla de la funda y darle la vuelta.</p>
-    <div class="al-kinds" role="group" aria-label="Colección">${Object.entries(AL).map(([k, a]) => `<button class="al-kind" data-alk="${k}" style="--kc:${a.c}" aria-pressed="${k === alKind}">${svgI(k)}<b>${a.n}</b><small>${plural(all[k].length, 'cromo', 'cromos')}</small></button>`).join('')}</div>
-    ${cards.length ? `<div class="al-rar">${TIERS.filter(t => cnt(t.k)).map(t => `<span><b class="cc-sym ${t.c}" style="font-size:13px">${t.sym}</b> ${t.n} · ${cnt(t.k)}</span>`).join('')}</div>` : '<div style="height:16px"></div>'}
+    <p class="al-sub">Cada sitio de la cuadrilla es una carta, y su rareza depende de la nota. Los sitios nuevos llegan en un sobre cada domingo a las 17:00.</p>
+    ${todo.length ? `<div class="sb-row">${todo.map(p => `<button class="sb-wrap" data-sobre="${esc(p.id)}"><span class="sb" aria-hidden="true">${SB_I}</span><span><b>${esc(p.label || 'Sobre de la semana')}</b><small>${plural(p.cards.length, 'cromo', 'cromos')} sin abrir</small><em>Abrir sobre</em></span></button>`).join('')}</div>` : ''}
+    <div class="al-kinds" role="group" aria-label="Colección">${Object.entries(AL).map(([k, a]) => `<button class="al-kind" data-alk="${k}" style="--kc:${a.c}" aria-pressed="${k === alKind}">${svgI(k)}<b>${a.n}</b><small>${gotN(k) === all[k].length ? plural(all[k].length, 'cromo', 'cromos') : `${gotN(k)} de ${all[k].length}`}</small></button>`).join('')}</div>
+    ${open.length ? `<div class="al-rar">${TIERS.filter(t => cnt(t.k)).map(t => `<span><b class="cc-sym ${t.c}" style="font-size:13px">${t.sym}</b> ${t.n} · ${cnt(t.k)}</span>`).join('')}</div>` : '<div style="height:16px"></div>'}
     <div class="al-binder" style="--bind:${A.bind}"><div class="al-pages" id="alPages">${Array.from({length: pages}, (_, pi) => `<section class="al-page" aria-label="Página ${pi + 1} de ${pages}"><div class="al-holes"><i></i><i></i><i></i></div>
       <div class="al-grid">${Array.from({length: per}, (_, j) => { const idx = pi * per + j, c = cards[idx];
-        return c ? `<button class="al-pocket" data-alc="${idx}" aria-label="Carta ${c.num}: ${esc(c.name)}, ${c.tier.n}${c.avg != null ? ', nota ' + fmtPts(c.avg) : ''}">${alFront(c)}</button>` : `<div class="al-pocket empty">${idx === cards.length ? A.empty : ''}</div>`; }).join('')}</div>
+        if (c && c.lock) return `<div class="al-pocket locked" aria-label="Carta ${c.num}: ${esc(c.name)}, bloqueada"><div class="cc cc-lock"><div class="cc-in"><span class="lk-n">Nº ${String(c.num).padStart(3, '0')}</span><span class="lk-q">?</span><b>${esc(c.name)}</b><small>${c.lock === 'sealed' ? 'Está en un sobre sin abrir' : 'Llega en el sobre del domingo'}</small></div></div></div>`;
+        return c ? `<button class="al-pocket" data-alc="${open.indexOf(c)}" aria-label="Carta ${c.num}: ${esc(c.name)}, ${c.tier.n}${c.avg != null ? ', nota ' + fmtPts(c.avg) : ''}">${alFront(c)}</button>` : `<div class="al-pocket empty">${idx === cards.length ? A.empty : ''}</div>`; }).join('')}</div>
       <div class="al-pn">Página ${pi + 1} de ${pages}</div></section>`).join('')}</div></div>
     ${pages > 1 ? `<div class="al-nav"><button data-alp="-1" aria-label="Página anterior">‹</button><span id="alPn">Página 1 de ${pages}</span><button data-alp="1" aria-label="Página siguiente">›</button></div>` : ''}
     <div class="al-key"><b>Rarezas según la nota de la cuadrilla</b>${TIERS.map(t => `<span><b class="cc-sym ${t.c}">${t.sym}</b> ${t.n}<em>${t.k === 'comun' ? 'menos de 5 o sin nota' : t.k === 'hiper' ? '9,5 o más · oro, arte completo' : fmtPts(t.min) + ' o más' + (t.full ? ' · arte completo' : '')}</em></span>`).join('')}</div>
   </div>`;
   el.querySelectorAll('[data-alk]').forEach(b => b.onclick = () => { alKind = b.dataset.alk; try { localStorage.setItem('ronda_alkind', alKind); } catch(e){} renderAlbum(); });
-  el.querySelectorAll('[data-alc]').forEach(b => b.onclick = () => alOpen(cards, Number(b.dataset.alc)));
+  el.querySelectorAll('[data-alc]').forEach(b => b.onclick = () => alOpen(open, Number(b.dataset.alc)));
+  el.querySelectorAll('[data-sobre]').forEach(b => b.onclick = () => { const p = todo.find(x => x.id === b.dataset.sobre); if (p) sbOpen(p); });
   const pg = $('#alPages'), pn = $('#alPn');
   const step = () => { const first = pg.querySelector('.al-page'); return first ? first.getBoundingClientRect().width + 16 : pg.clientWidth; };
   el.querySelectorAll('[data-alp]').forEach(b => b.onclick = () => pg.scrollBy({left: Number(b.dataset.alp) * step(), behavior: 'smooth'}));
@@ -6389,7 +6488,7 @@ const TUTO = [
   {ill:'podium',  tab:'group', t:'El grupo y El top', p:'En El grupo, las gráficas, quién está fichado ahora y quién hizo qué. En El top, el podio de barriles de la taberna.', joke:'Spoiler: el problema del grupo eres tú.'},
   {ill:'fotos',   tab:'fotos', t:'Pruebas del Delito', p:'Sube las fotos de la noche con un marco de broma y dales pulgar arriba. Las más votadas van al podio.', joke:'Lo que se sube, no se olvida.'},
   {ill:'casino',  tab:'casino', t:'Gran Casino Resaca', p:'Póker y ajedrez con la cuadrilla, tragaperras pirata, ruleta, blackjack, más o menos, dados y La Verdad con 500 preguntas picantes.', joke:'La banca siempre gana. Tú, a veces bebes.'},
-  {ill:'tabernia', tab:'tabernia', t:'Tabernia, Comilonas y el Álbum', p:'Bares y discotecas en Tabernia; restaurantes en Comilonas, con su guía. Y cada sitio, en cromo en el Álbum. Todo con la nota media de la cuadrilla.', joke:'Que los dioses del vermut nos protejan.'},
+  {ill:'tabernia', tab:'tabernia', t:'Tabernia, Comilonas y el Álbum', p:'Bares y discotecas en Tabernia; restaurantes en Comilonas, con su guía. Cada sitio es un cromo del Álbum: los nuevos llegan en sobre los domingos. Todo con la nota media.', joke:'Que los dioses del vermut nos protejan.'},
   {ill:'neon',    tab:'burdel', t:'El Burdel', p:'Solteros: +20 por lío y +10 si hay koito. En pareja: +25 por ayudar a otro. ¿Dudas? El botón ? de arriba.', joke:'Lo que pasa en el burdel, se queda en el burdel.'}
 ];
 const PK_TUTO = [
