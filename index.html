@@ -4216,7 +4216,7 @@ function loadCartas(){
     if (changed && view === 'album' && !document.querySelector('.al-view')) renderAlbum();
   }).catch(() => {});
 }
-const sbOpened = () => { try { return new Set(JSON.parse(localStorage.getItem('ronda_sobres') || '[]')); } catch(e){ return new Set(); } };
+const sbOpened = () => { try { return new Set(JSON.parse(localStorage.getItem('ronda_sobres_' + me) || '[]')); } catch(e){ return new Set(); } };
 function cartaState(){
   const now = Date.now(), g = curG || MIB;
   const packs = (CARTAS?.packs || []).filter(p => p.g === g && (p.ts || 0) <= now && Array.isArray(p.cards));
@@ -4346,7 +4346,7 @@ function sbOpen(pack){
   box.querySelector('[data-x]').onclick = close;
   box.querySelector('[data-tear]').onclick = () => {
     if (box.classList.contains('tear')) return;
-    const op = sbOpened(); op.add(pack.id); try { localStorage.setItem('ronda_sobres', JSON.stringify([...op])); } catch(e){}
+    const op = sbOpened(); op.add(pack.id); try { localStorage.setItem('ronda_sobres_' + me, JSON.stringify([...op])); } catch(e){}
     const st = cartaState(), all = {bar: alCards('bar', st), disco: alCards('disco', st), resto: alCards('resto', st)};
     const seq = pack.cards.map(pc => (all[pc.t] || []).find(c => c.ck === `${pc.t}|${pc.k}`)).filter(Boolean)
       .sort((a, b) => TIERS.indexOf(b.tier) - TIERS.indexOf(a.tier) || (a.avg ?? -1) - (b.avg ?? -1));
