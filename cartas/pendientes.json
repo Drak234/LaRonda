@@ -1,0 +1,410 @@
+{
+ "generated": "2026-12-08T15:00:07.939Z",
+ "groups": {
+  "mib": {
+   "name": "MIB",
+   "cards": [
+    {
+     "t": "bar",
+     "k": "sparrow/los cunados",
+     "name": "SPARROW/LOS CUÑADOS",
+     "slug": "bar-sparrow-los-cunados",
+     "tipo": null,
+     "visits": 2,
+     "img": "cartas/img/bar-sparrow-los-cunados.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "mitamontes",
+     "name": "Mitamontes",
+     "slug": "bar-mitamontes",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-mitamontes.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "el almacen",
+     "name": "El Almacen",
+     "slug": "bar-el-almacen",
+     "tipo": null,
+     "visits": 3,
+     "img": "cartas/img/bar-el-almacen.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "pirulo",
+     "name": "Pirulo",
+     "slug": "bar-pirulo",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-pirulo.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "la cibeles bar",
+     "name": "La Cibeles Bar",
+     "slug": "bar-la-cibeles-bar",
+     "tipo": null,
+     "visits": 9,
+     "img": "cartas/img/bar-la-cibeles-bar.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "la tosta",
+     "name": "La tosta",
+     "slug": "bar-la-tosta",
+     "tipo": null,
+     "visits": 8,
+     "img": "cartas/img/bar-la-tosta.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "delicias y tortazos",
+     "name": "Delicias y tortazos",
+     "slug": "bar-delicias-y-tortazos",
+     "tipo": null,
+     "visits": 9,
+     "img": "cartas/img/bar-delicias-y-tortazos.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "tap&go",
+     "name": "Tap&Go",
+     "slug": "bar-tap-go",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-tap-go.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "la santina",
+     "name": "La Santiña",
+     "slug": "bar-la-santina",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-la-santina.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "o’caldino",
+     "name": "O’caldiño",
+     "slug": "bar-o-caldino",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-o-caldino.webp",
+     "hasImg": false
+    },
+    {
+     "t": "resto",
+     "k": "florentine madrid",
+     "name": "Florentine Madrid",
+     "slug": "resto-florentine-madrid",
+     "tipo": null,
+     "visits": 2,
+     "img": null,
+     "hasImg": true
+    },
+    {
+     "t": "resto",
+     "k": "sushi mochi",
+     "name": "Sushi Mochi",
+     "slug": "resto-sushi-mochi",
+     "tipo": null,
+     "visits": 2,
+     "img": null,
+     "hasImg": true
+    },
+    {
+     "t": "bar",
+     "k": "el desvan",
+     "name": "El Desvan",
+     "slug": "bar-el-desvan",
+     "tipo": null,
+     "visits": 2,
+     "img": "cartas/img/bar-el-desvan.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "la ruta de las canas",
+     "name": "La ruta de las cañas",
+     "slug": "bar-la-ruta-de-las-canas",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-la-ruta-de-las-canas.webp",
+     "hasImg": false
+    }
+   ]
+  },
+  "losvatos-lr83": {
+   "name": "LosVatos",
+   "cards": [
+    {
+     "t": "bar",
+     "k": "sparrow/los cunados",
+     "name": "Sparrow/Los cuñados",
+     "slug": "bar-sparrow-los-cunados",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-sparrow-los-cunados.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "mitamontes",
+     "name": "Mitamontes",
+     "slug": "bar-mitamontes",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-mitamontes.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "el almacen",
+     "name": "El Almacen",
+     "slug": "bar-el-almacen",
+     "tipo": null,
+     "visits": 2,
+     "img": "cartas/img/bar-el-almacen.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "la cibeles bar",
+     "name": "La Cibeles Bar",
+     "slug": "bar-la-cibeles-bar",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-la-cibeles-bar.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "la tosta",
+     "name": "La tosta",
+     "slug": "bar-la-tosta",
+     "tipo": null,
+     "visits": 5,
+     "img": "cartas/img/bar-la-tosta.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "delicias y tortazos",
+     "name": "Delicias y tortazos",
+     "slug": "bar-delicias-y-tortazos",
+     "tipo": null,
+     "visits": 5,
+     "img": "cartas/img/bar-delicias-y-tortazos.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "tap&go",
+     "name": "Tap&Go",
+     "slug": "bar-tap-go",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-tap-go.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "la santina",
+     "name": "La Santiña",
+     "slug": "bar-la-santina",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-la-santina.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "o’caldino",
+     "name": "O’caldiño",
+     "slug": "bar-o-caldino",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-o-caldino.webp",
+     "hasImg": false
+    },
+    {
+     "t": "resto",
+     "k": "florentine madrid",
+     "name": "Florentine Madrid",
+     "slug": "resto-florentine-madrid",
+     "tipo": null,
+     "visits": 1,
+     "img": null,
+     "hasImg": true
+    },
+    {
+     "t": "resto",
+     "k": "sushi mochi",
+     "name": "Sushi Mochi",
+     "slug": "resto-sushi-mochi",
+     "tipo": null,
+     "visits": 1,
+     "img": null,
+     "hasImg": true
+    },
+    {
+     "t": "bar",
+     "k": "el desvan",
+     "name": "El Desvan",
+     "slug": "bar-el-desvan",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-el-desvan.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "la ruta de las canas",
+     "name": "La ruta de las cañas",
+     "slug": "bar-la-ruta-de-las-canas",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-la-ruta-de-las-canas.webp",
+     "hasImg": false
+    }
+   ]
+  },
+  "chill-u1zy": {
+   "name": "CHILL",
+   "cards": [
+    {
+     "t": "bar",
+     "k": "sparrow/los cunados",
+     "name": "Sparrow/Los cuñados",
+     "slug": "bar-sparrow-los-cunados",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-sparrow-los-cunados.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "el almacen",
+     "name": "El Almacen",
+     "slug": "bar-el-almacen",
+     "tipo": null,
+     "visits": 2,
+     "img": "cartas/img/bar-el-almacen.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "la cibeles bar",
+     "name": "La Cibeles Bar",
+     "slug": "bar-la-cibeles-bar",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-la-cibeles-bar.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "la tosta",
+     "name": "La tosta",
+     "slug": "bar-la-tosta",
+     "tipo": null,
+     "visits": 6,
+     "img": "cartas/img/bar-la-tosta.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "delicias y tortazos",
+     "name": "Delicias y tortazos",
+     "slug": "bar-delicias-y-tortazos",
+     "tipo": null,
+     "visits": 5,
+     "img": "cartas/img/bar-delicias-y-tortazos.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "tap&go",
+     "name": "Tap&Go",
+     "slug": "bar-tap-go",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-tap-go.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "la santina",
+     "name": "La Santiña",
+     "slug": "bar-la-santina",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-la-santina.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "o’caldino",
+     "name": "O’caldiño",
+     "slug": "bar-o-caldino",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-o-caldino.webp",
+     "hasImg": false
+    },
+    {
+     "t": "resto",
+     "k": "florentine madrid",
+     "name": "Florentine Madrid",
+     "slug": "resto-florentine-madrid",
+     "tipo": null,
+     "visits": 1,
+     "img": null,
+     "hasImg": true
+    },
+    {
+     "t": "resto",
+     "k": "sushi mochi",
+     "name": "Sushi Mochi",
+     "slug": "resto-sushi-mochi",
+     "tipo": null,
+     "visits": 1,
+     "img": null,
+     "hasImg": true
+    },
+    {
+     "t": "bar",
+     "k": "el desvan",
+     "name": "El Desvan",
+     "slug": "bar-el-desvan",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-el-desvan.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "la ruta de las canas",
+     "name": "La ruta de las cañas",
+     "slug": "bar-la-ruta-de-las-canas",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-la-ruta-de-las-canas.webp",
+     "hasImg": false
+    }
+   ]
+  }
+ }
+}
