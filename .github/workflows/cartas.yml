@@ -1,0 +1,25 @@
+name: "Cartas: sitios pendientes"
+# La lanza la tarea programada de los domingos (y se puede lanzar a mano desde la pestaña Actions).
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: cartas
+  cancel-in-progress: false
+jobs:
+  pendientes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/cartas-pendientes.mjs
+      - name: Guardar la lista
+        run: |
+          git config user.name "La Ronda (cartas)"
+          git config user.email "noreply@github.com"
+          git add cartas/pendientes.json
+          git diff --cached --quiet || git commit -m "Cartas: lista de sitios pendientes"
+          git push
