@@ -4293,7 +4293,7 @@ const tierOf = avg => avg == null ? TIERS[TIERS.length - 1] : TIERS.find(t => av
 const AL_ONE = {bar:'Bar', disco:'Discoteca', resto:'Restaurante'};
 let alKind = (() => { try { return localStorage.getItem('ronda_alkind') || 'bar'; } catch(e){ return 'bar'; } })();
 const hueOf = str => [...String(str)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 360, 17);
-/* ---- Sobres semanales: cartas/manifest.json lo escribe la tarea de los domingos (17:00) ----
+/* ---- Sobres semanales: cartas/manifest.json lo escribe la tarea de los domingos (primera hora) ----
    Sin sobres para el grupo, todo sale desbloqueado como antes. */
 let CARTAS = (() => { try { return JSON.parse(localStorage.getItem('ronda_cartas') || 'null'); } catch(e){ return null; } })();
 let cartasAt = 0;
@@ -4674,7 +4674,7 @@ function renderAlbum(){
   const todo = st?.todo || [];
   el.innerHTML = `<div class="al" id="alRoot" style="--kc:${A.c}">
     <h2 class="al-t">El Álbum</h2>
-    <p class="al-sub">Cada sitio de la cuadrilla es una carta, y su rareza depende de la nota. Los sitios nuevos llegan en un sobre cada domingo a las 17:00.</p>
+    <p class="al-sub">Cada sitio de la cuadrilla es una carta, y su rareza depende de la nota. Los sitios nuevos llegan en un sobre cada domingo a primera hora.</p>
     ${todo.length ? `<div class="sb-row">${todo.map(p => `<button class="sb-wrap" data-sobre="${esc(p.id)}"><span aria-hidden="true">${sbArt(p, true)}</span><span><b>${esc(p.label || 'Sobre de la semana')}</b><small>${plural(p.cards.length, 'cromo', 'cromos')} sin abrir</small><em>Abrir sobre</em></span></button>`).join('')}</div>` : ''}
     <div class="al-kinds" role="group" aria-label="Colección">${Object.entries(AL).map(([k, a]) => `<button class="al-kind" data-alk="${k}" style="--kc:${a.c}" aria-pressed="${k === alKind}">${svgI(k)}<b>${a.n}</b><small>${gotN(k) === all[k].length ? plural(all[k].length, 'cromo', 'cromos') : `${gotN(k)} de ${all[k].length}`}</small></button>`).join('')}</div>
     ${open.length ? `<div class="al-rar">${TIERS.filter(t => cnt(t.k)).map(t => `<span><b class="cc-sym ${t.c}" style="font-size:13px">${t.sym}</b> ${t.n} · ${cnt(t.k)}</span>`).join('')}</div>` : '<div style="height:16px"></div>'}
