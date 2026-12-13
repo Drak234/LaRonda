@@ -132,6 +132,156 @@
      "img": null
     }
    ]
+  },
+  {
+   "id": "mib-2026-12-13",
+   "g": "mib",
+   "ts": 1797140959225,
+   "label": "Sobre del 13 de diciembre",
+   "cards": [
+    {
+     "t": "bar",
+     "k": "la tosta",
+     "name": "La tosta",
+     "img": "cartas/img/bar-la-tosta.webp"
+    },
+    {
+     "t": "bar",
+     "k": "delicias y tortazos",
+     "name": "Delicias y tortazos",
+     "img": "cartas/img/bar-delicias-y-tortazos.webp"
+    },
+    {
+     "t": "bar",
+     "k": "tap&go",
+     "name": "Tap&Go",
+     "img": "cartas/img/bar-tap-go.webp"
+    },
+    {
+     "t": "bar",
+     "k": "la santina",
+     "name": "La Santiña",
+     "img": "cartas/img/bar-la-santina.webp"
+    },
+    {
+     "t": "bar",
+     "k": "o’caldino",
+     "name": "O’caldiño",
+     "img": "cartas/img/bar-o-caldino.webp"
+    },
+    {
+     "t": "bar",
+     "k": "el desvan",
+     "name": "El Desvan",
+     "img": "cartas/img/bar-el-desvan.webp"
+    },
+    {
+     "t": "bar",
+     "k": "la ruta de las canas",
+     "name": "La ruta de las cañas",
+     "img": "cartas/img/bar-la-ruta-de-las-canas.webp"
+    }
+   ]
+  },
+  {
+   "id": "losvatos-lr83-2026-12-13",
+   "g": "losvatos-lr83",
+   "ts": 1797140959225,
+   "label": "Sobre del 13 de diciembre",
+   "cards": [
+    {
+     "t": "bar",
+     "k": "la tosta",
+     "name": "La tosta",
+     "img": "cartas/img/bar-la-tosta.webp"
+    },
+    {
+     "t": "bar",
+     "k": "delicias y tortazos",
+     "name": "Delicias y tortazos",
+     "img": "cartas/img/bar-delicias-y-tortazos.webp"
+    },
+    {
+     "t": "bar",
+     "k": "tap&go",
+     "name": "Tap&Go",
+     "img": "cartas/img/bar-tap-go.webp"
+    },
+    {
+     "t": "bar",
+     "k": "la santina",
+     "name": "La Santiña",
+     "img": "cartas/img/bar-la-santina.webp"
+    },
+    {
+     "t": "bar",
+     "k": "o’caldino",
+     "name": "O’caldiño",
+     "img": "cartas/img/bar-o-caldino.webp"
+    },
+    {
+     "t": "bar",
+     "k": "el desvan",
+     "name": "El Desvan",
+     "img": "cartas/img/bar-el-desvan.webp"
+    },
+    {
+     "t": "bar",
+     "k": "la ruta de las canas",
+     "name": "La ruta de las cañas",
+     "img": "cartas/img/bar-la-ruta-de-las-canas.webp"
+    }
+   ]
+  },
+  {
+   "id": "chill-u1zy-2026-12-13",
+   "g": "chill-u1zy",
+   "ts": 1797140959225,
+   "label": "Sobre del 13 de diciembre",
+   "cards": [
+    {
+     "t": "bar",
+     "k": "la tosta",
+     "name": "La tosta",
+     "img": "cartas/img/bar-la-tosta.webp"
+    },
+    {
+     "t": "bar",
+     "k": "delicias y tortazos",
+     "name": "Delicias y tortazos",
+     "img": "cartas/img/bar-delicias-y-tortazos.webp"
+    },
+    {
+     "t": "bar",
+     "k": "tap&go",
+     "name": "Tap&Go",
+     "img": "cartas/img/bar-tap-go.webp"
+    },
+    {
+     "t": "bar",
+     "k": "la santina",
+     "name": "La Santiña",
+     "img": "cartas/img/bar-la-santina.webp"
+    },
+    {
+     "t": "bar",
+     "k": "o’caldino",
+     "name": "O’caldiño",
+     "img": "cartas/img/bar-o-caldino.webp"
+    },
+    {
+     "t": "bar",
+     "k": "el desvan",
+     "name": "El Desvan",
+     "img": "cartas/img/bar-el-desvan.webp"
+    },
+    {
+     "t": "bar",
+     "k": "la ruta de las canas",
+     "name": "La ruta de las cañas",
+     "img": "cartas/img/bar-la-ruta-de-las-canas.webp"
+    }
+   ]
   }
  ]
 }
