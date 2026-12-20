@@ -1,78 +1,38 @@
 {
- "generated": "2026-12-13T05:49:05.594Z",
+ "generated": "2026-12-20T05:49:06.959Z",
  "groups": {
   "mib": {
    "name": "MIB",
    "cards": [
     {
      "t": "bar",
-     "k": "la tosta",
-     "name": "La tosta",
-     "slug": "bar-la-tosta",
-     "tipo": null,
-     "visits": 8,
-     "img": "cartas/img/bar-la-tosta.webp",
-     "hasImg": true
-    },
-    {
-     "t": "bar",
-     "k": "delicias y tortazos",
-     "name": "Delicias y tortazos",
-     "slug": "bar-delicias-y-tortazos",
-     "tipo": null,
-     "visits": 9,
-     "img": "cartas/img/bar-delicias-y-tortazos.webp",
-     "hasImg": true
-    },
-    {
-     "t": "bar",
-     "k": "tap&go",
-     "name": "Tap&Go",
-     "slug": "bar-tap-go",
+     "k": "zarika",
+     "name": "Zarika",
+     "slug": "bar-zarika",
      "tipo": null,
      "visits": 1,
-     "img": "cartas/img/bar-tap-go.webp",
-     "hasImg": true
+     "img": "cartas/img/bar-zarika.webp",
+     "hasImg": false
     },
     {
      "t": "bar",
-     "k": "la santina",
-     "name": "La Santiña",
-     "slug": "bar-la-santina",
+     "k": "los metales",
+     "name": "Los Metales",
+     "slug": "bar-los-metales",
      "tipo": null,
      "visits": 1,
-     "img": "cartas/img/bar-la-santina.webp",
-     "hasImg": true
+     "img": "cartas/img/bar-los-metales.webp",
+     "hasImg": false
     },
     {
      "t": "bar",
-     "k": "o’caldino",
-     "name": "O’caldiño",
-     "slug": "bar-o-caldino",
+     "k": "la orotava",
+     "name": "La orotava",
+     "slug": "bar-la-orotava",
      "tipo": null,
      "visits": 1,
-     "img": "cartas/img/bar-o-caldino.webp",
-     "hasImg": true
-    },
-    {
-     "t": "bar",
-     "k": "el desvan",
-     "name": "El Desvan",
-     "slug": "bar-el-desvan",
-     "tipo": null,
-     "visits": 2,
-     "img": "cartas/img/bar-el-desvan.webp",
-     "hasImg": true
-    },
-    {
-     "t": "bar",
-     "k": "la ruta de las canas",
-     "name": "La ruta de las cañas",
-     "slug": "bar-la-ruta-de-las-canas",
-     "tipo": null,
-     "visits": 1,
-     "img": "cartas/img/bar-la-ruta-de-las-canas.webp",
-     "hasImg": true
+     "img": "cartas/img/bar-la-orotava.webp",
+     "hasImg": false
     }
    ]
   },
@@ -81,73 +41,33 @@
    "cards": [
     {
      "t": "bar",
-     "k": "la tosta",
-     "name": "La tosta",
-     "slug": "bar-la-tosta",
-     "tipo": null,
-     "visits": 5,
-     "img": "cartas/img/bar-la-tosta.webp",
-     "hasImg": true
-    },
-    {
-     "t": "bar",
-     "k": "delicias y tortazos",
-     "name": "Delicias y tortazos",
-     "slug": "bar-delicias-y-tortazos",
-     "tipo": null,
-     "visits": 5,
-     "img": "cartas/img/bar-delicias-y-tortazos.webp",
-     "hasImg": true
-    },
-    {
-     "t": "bar",
-     "k": "tap&go",
-     "name": "Tap&Go",
-     "slug": "bar-tap-go",
+     "k": "zarika",
+     "name": "Zarika",
+     "slug": "bar-zarika",
      "tipo": null,
      "visits": 1,
-     "img": "cartas/img/bar-tap-go.webp",
-     "hasImg": true
+     "img": "cartas/img/bar-zarika.webp",
+     "hasImg": false
     },
     {
      "t": "bar",
-     "k": "la santina",
-     "name": "La Santiña",
-     "slug": "bar-la-santina",
+     "k": "los metales",
+     "name": "Los Metales",
+     "slug": "bar-los-metales",
      "tipo": null,
      "visits": 1,
-     "img": "cartas/img/bar-la-santina.webp",
-     "hasImg": true
+     "img": "cartas/img/bar-los-metales.webp",
+     "hasImg": false
     },
     {
      "t": "bar",
-     "k": "o’caldino",
-     "name": "O’caldiño",
-     "slug": "bar-o-caldino",
+     "k": "la orotava",
+     "name": "La orotava",
+     "slug": "bar-la-orotava",
      "tipo": null,
      "visits": 1,
-     "img": "cartas/img/bar-o-caldino.webp",
-     "hasImg": true
-    },
-    {
-     "t": "bar",
-     "k": "el desvan",
-     "name": "El Desvan",
-     "slug": "bar-el-desvan",
-     "tipo": null,
-     "visits": 1,
-     "img": "cartas/img/bar-el-desvan.webp",
-     "hasImg": true
-    },
-    {
-     "t": "bar",
-     "k": "la ruta de las canas",
-     "name": "La ruta de las cañas",
-     "slug": "bar-la-ruta-de-las-canas",
-     "tipo": null,
-     "visits": 1,
-     "img": "cartas/img/bar-la-ruta-de-las-canas.webp",
-     "hasImg": true
+     "img": "cartas/img/bar-la-orotava.webp",
+     "hasImg": false
     }
    ]
   },
@@ -156,73 +76,33 @@
    "cards": [
     {
      "t": "bar",
-     "k": "la tosta",
-     "name": "La tosta",
-     "slug": "bar-la-tosta",
-     "tipo": null,
-     "visits": 6,
-     "img": "cartas/img/bar-la-tosta.webp",
-     "hasImg": true
-    },
-    {
-     "t": "bar",
-     "k": "delicias y tortazos",
-     "name": "Delicias y tortazos",
-     "slug": "bar-delicias-y-tortazos",
-     "tipo": null,
-     "visits": 5,
-     "img": "cartas/img/bar-delicias-y-tortazos.webp",
-     "hasImg": true
-    },
-    {
-     "t": "bar",
-     "k": "tap&go",
-     "name": "Tap&Go",
-     "slug": "bar-tap-go",
+     "k": "zarika",
+     "name": "Zarika",
+     "slug": "bar-zarika",
      "tipo": null,
      "visits": 1,
-     "img": "cartas/img/bar-tap-go.webp",
-     "hasImg": true
+     "img": "cartas/img/bar-zarika.webp",
+     "hasImg": false
     },
     {
      "t": "bar",
-     "k": "la santina",
-     "name": "La Santiña",
-     "slug": "bar-la-santina",
+     "k": "los metales",
+     "name": "Los Metales",
+     "slug": "bar-los-metales",
      "tipo": null,
      "visits": 1,
-     "img": "cartas/img/bar-la-santina.webp",
-     "hasImg": true
+     "img": "cartas/img/bar-los-metales.webp",
+     "hasImg": false
     },
     {
      "t": "bar",
-     "k": "o’caldino",
-     "name": "O’caldiño",
-     "slug": "bar-o-caldino",
+     "k": "la orotava",
+     "name": "La orotava",
+     "slug": "bar-la-orotava",
      "tipo": null,
      "visits": 1,
-     "img": "cartas/img/bar-o-caldino.webp",
-     "hasImg": true
-    },
-    {
-     "t": "bar",
-     "k": "el desvan",
-     "name": "El Desvan",
-     "slug": "bar-el-desvan",
-     "tipo": null,
-     "visits": 1,
-     "img": "cartas/img/bar-el-desvan.webp",
-     "hasImg": true
-    },
-    {
-     "t": "bar",
-     "k": "la ruta de las canas",
-     "name": "La ruta de las cañas",
-     "slug": "bar-la-ruta-de-las-canas",
-     "tipo": null,
-     "visits": 1,
-     "img": "cartas/img/bar-la-ruta-de-las-canas.webp",
-     "hasImg": true
+     "img": "cartas/img/bar-la-orotava.webp",
+     "hasImg": false
     }
    ]
   }
