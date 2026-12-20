@@ -282,6 +282,84 @@
      "img": "cartas/img/bar-la-ruta-de-las-canas.webp"
     }
    ]
+  },
+  {
+   "id": "mib-2026-12-20",
+   "g": "mib",
+   "ts": 1797745829226,
+   "label": "Sobre del 20 de diciembre",
+   "cards": [
+    {
+     "t": "bar",
+     "k": "zarika",
+     "name": "Zarika",
+     "img": "cartas/img/bar-zarika.webp"
+    },
+    {
+     "t": "bar",
+     "k": "los metales",
+     "name": "Los Metales",
+     "img": "cartas/img/bar-los-metales.webp"
+    },
+    {
+     "t": "bar",
+     "k": "la orotava",
+     "name": "La orotava",
+     "img": "cartas/img/bar-la-orotava.webp"
+    }
+   ]
+  },
+  {
+   "id": "losvatos-lr83-2026-12-20",
+   "g": "losvatos-lr83",
+   "ts": 1797745829226,
+   "label": "Sobre del 20 de diciembre",
+   "cards": [
+    {
+     "t": "bar",
+     "k": "zarika",
+     "name": "Zarika",
+     "img": "cartas/img/bar-zarika.webp"
+    },
+    {
+     "t": "bar",
+     "k": "los metales",
+     "name": "Los Metales",
+     "img": "cartas/img/bar-los-metales.webp"
+    },
+    {
+     "t": "bar",
+     "k": "la orotava",
+     "name": "La orotava",
+     "img": "cartas/img/bar-la-orotava.webp"
+    }
+   ]
+  },
+  {
+   "id": "chill-u1zy-2026-12-20",
+   "g": "chill-u1zy",
+   "ts": 1797745829226,
+   "label": "Sobre del 20 de diciembre",
+   "cards": [
+    {
+     "t": "bar",
+     "k": "zarika",
+     "name": "Zarika",
+     "img": "cartas/img/bar-zarika.webp"
+    },
+    {
+     "t": "bar",
+     "k": "los metales",
+     "name": "Los Metales",
+     "img": "cartas/img/bar-los-metales.webp"
+    },
+    {
+     "t": "bar",
+     "k": "la orotava",
+     "name": "La orotava",
+     "img": "cartas/img/bar-la-orotava.webp"
+    }
+   ]
   }
  ]
 }
