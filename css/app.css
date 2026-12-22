@@ -2434,7 +2434,7 @@ body.album #view{position:relative}
 .ab-back{justify-self:start;display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 14px 0 8px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:800;font-size:14px}
 .ab-back svg{width:18px;height:18px}
 .ab-bar,.ab-nav,.ab-key{transition:opacity .28s}.opening .ab-bar,.opening .ab-nav,.opening .ab-key{opacity:0}
-.bk{position:relative;max-width:470px;margin:0 auto;padding:7px 9px 7px 5px}
+.abk{position:relative;max-width:470px;margin:0 auto;padding:7px 9px 7px 5px}
 .bk-bd{position:absolute;inset:0;border-radius:5px 13px 13px 5px;background:radial-gradient(120% 80% at 20% 0%,rgba(255,255,255,.12),transparent 60%),var(--bind);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 24px 40px -20px #000}
 .bk-ed{position:absolute;right:3px;top:9px;bottom:9px;width:calc(min(var(--left,0),5)*1.2px + 1px);background:repeating-linear-gradient(90deg,#2B3459 0 1px,#0C1022 1px 2px);border-radius:0 3px 3px 0}
 .bk-pg{position:relative;display:grid;touch-action:pan-y;-webkit-user-select:none;user-select:none}
@@ -2472,7 +2472,7 @@ body.album #view{position:relative}
 .fs-b{opacity:1;background:linear-gradient(90deg,rgba(0,0,0,.5),rgba(255,255,255,.3) 16%,rgba(255,255,255,.07) 34%,rgba(0,0,0,.26) 60%,transparent)}
 .pg.turn .cc-holo,.pg.turn .cc-foil,.pg.under .cc-holo,.pg.under .cc-foil{mix-blend-mode:normal;background:none}
 /* tapa */
-.bk.swing{perspective:1700px;perspective-origin:50% 40%}
+.abk.swing{perspective:1700px;perspective-origin:50% 40%}
 .bk-cv{position:absolute;inset:0;z-index:12;transform-origin:0 50%;will-change:transform}
 .cv-o,.cv-i{position:absolute;inset:0}.cv-i{visibility:hidden;transform:scaleX(-1);display:grid;align-content:center;justify-items:center;gap:8px;padding:30px;text-align:center;border-radius:13px 5px 5px 13px;color:rgba(255,255,255,.75);font-size:14px;background:repeating-linear-gradient(45deg,rgba(255,255,255,.03) 0 6px,transparent 6px 12px),var(--bind)}
 .cv-i b{font:900 30px/1 'Archivo',var(--font-body);color:#fff}
@@ -2496,7 +2496,7 @@ body.al-open:has(.cx) .tabs{visibility:visible}
 .cx-x .al-up{border:0;font-family:inherit}.cx-x span .al-up{background:rgba(255,255,255,.12);color:#fff}
 .ab-nav button,.cx .al-ctrl button:not(.main){display:grid;place-items:center;padding:0}.ab-nav svg,.cx .al-ctrl svg{width:22px;height:22px}.cx .al-ctrl button:not(.main){width:46px;height:46px}
 .sb-row+.shelf{--tw:min(53vw,240px,calc((100vh - 500px)*.7))}
-.bk{max-width:max(300px,min(470px,calc((100vh - 255px)*.76)))}
+.abk{max-width:max(300px,min(470px,calc((100vh - 255px)*.76)))}
 .cx .cc-holo,.cx .cc-foil{transition:none}
 /* portada a sangre: la ilustración manda; quedan lomo, brillo y canto de las hojas */
 .tm-img{background:#160A2E}
