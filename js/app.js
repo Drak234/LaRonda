@@ -1075,7 +1075,7 @@ const grIdle = () => !$('#groups').hidden && !document.querySelector('#groups in
 let refT = 0;
 function refresh(){ if (refT) return; refT = setTimeout(() => { refT = 0; if (!$('#who').hidden) renderWho(); if (!$('#app').hidden) softRender(); if (grIdle()) renderGroups(); fichAutoCheck(); endSplash(); }, 40); }
 // repinta sin repetir las animaciones de entrada ni perder lo que tenías abierto o desplazado
-const SCROLLERS = '.who-pick,.al-pages,.sb-row,.tbl-wrap,.gd-pages,.parts';
+const SCROLLERS = '.who-pick,.sb-row,.tbl-wrap,.gd-pages,.parts';
 function softRender(){
   const left = holdUntil - performance.now();
   if (holdRender() || left > 0){ clearTimeout(softRender.t); softRender.t = setTimeout(softRender, left > 0 ? Math.min(left + 20, 1600) : 400); return; }
@@ -2719,43 +2719,6 @@ function byeView(box, sel){
   const c = box.querySelector(sel); if (c) c.animate([{transform:'none', opacity:1}, {transform:'translateY(46px) scale(.8)', opacity:0}], {duration:210, easing:'cubic-bezier(.4,0,.9,.6)', fill:'forwards', composite:'add'});
   box.animate([{opacity:1}, {opacity:0}], {duration:240, easing:'ease-in', fill:'forwards'}).onfinish = () => box.remove(); setTimeout(() => box.remove(), 500);
 }
-function alOpen(cards, idx){
-  let cur = idx, flipped = false;
-  document.querySelector('.al-view')?.remove();
-  const box = document.createElement('div'); box.className = 'al-view'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
-  document.body.appendChild(box);
-  document.body.classList.add('al-open');
-  const close = () => { document.removeEventListener('keydown', onKey); byeView(box, '.al-tilt'); };
-  const draw = (pop) => {
-    const c = cards[cur]; flipped = false; box.classList.remove('flipped');
-    box.setAttribute('aria-label', `Cromo ${c.num}: ${c.name}`);
-    box.innerHTML = `<button class="al-x" data-x>Cerrar</button>
-      <div class="al-stage"><div class="al-tilt ${pop ? 'al-pop' : ''}"><div class="al-flip" data-flip aria-label="Dar la vuelta al cromo" role="button" tabindex="0">
-        <div class="al-face front">${alFront(c)}</div><div class="al-face back">${alBack(c)}</div></div></div></div>
-      <div class="al-ctrl"><button data-prev aria-label="Cromo anterior" ${cur === 0 ? 'disabled' : ''}>‹</button><button class="main" data-turn>Dar la vuelta</button><button data-next aria-label="Cromo siguiente" ${cur === cards.length - 1 ? 'disabled' : ''}>›</button></div>
-      ${c.t === 'resto' ? `<label class="al-up">${CAM_I} ${c.photo ? 'Añadir otra foto' : 'Subir la primera foto'}<input type="file" accept="image/*" hidden data-alup></label>` : ''}
-      <p class="al-hint">${cur + 1} de ${cards.length} · Toca la carta para girarla y muévela para ver el brillo</p>`;
-    const stage = box.querySelector('.al-stage'), tilt = box.querySelector('.al-tilt');
-    const turn = () => { flipped = !flipped; box.classList.toggle('flipped', flipped); };
-    box.querySelector('[data-flip]').onclick = turn;
-    box.querySelector('[data-flip]').onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); turn(); } };
-    box.querySelector('[data-turn]').onclick = turn;
-    box.querySelector('[data-x]').onclick = close;
-    const up = box.querySelector('[data-alup]'); if (up) up.onchange = () => { const f = up.files && up.files[0]; up.value = ''; if (f){ close(); restoUpload(f, c.name); } };
-    box.querySelector('[data-prev]').onclick = () => { if (cur > 0){ cur--; draw(true); } };
-    box.querySelector('[data-next]').onclick = () => { if (cur < cards.length - 1){ cur++; draw(true); } };
-    stage.onpointermove = e => { const r = stage.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
-      tilt.style.setProperty('--ry', `${(x * 22).toFixed(1)}deg`); tilt.style.setProperty('--rx', `${(-y * 18).toFixed(1)}deg`);
-      stage.style.setProperty('--mx', `${(50 + x * 120).toFixed(0)}%`); stage.style.setProperty('--my', `${(50 + y * 120).toFixed(0)}%`); };
-    stage.onpointerleave = () => { tilt.style.setProperty('--ry', '0deg'); tilt.style.setProperty('--rx', '0deg'); };
-    alLoadImgs(box);
-  };
-  const onKey = e => { if (e.key === 'Escape') close(); else if (e.key === 'ArrowLeft' && cur > 0){ cur--; draw(true); } else if (e.key === 'ArrowRight' && cur < cards.length - 1){ cur++; draw(true); } };
-  document.addEventListener('keydown', onKey);
-  box.addEventListener('click', e => { if (e.target === box) close(); });
-  draw(true);
-  setTimeout(() => box.querySelector('[data-flip]')?.focus({preventScroll:true}), 80);
-}
 /* ---- Sobres: diseño personalizado, corte con el dedo y revelación con efectos ---- */
 const hashS = s => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 const SB_PAL = [['#FF4FA3','#7B2FF7','#1B0B3A'], ['#2DD4BF','#2563EB','#0B1A3A'], ['#FFB347','#FF4F5E','#3A0B1A'], ['#A3E635','#0EA5E9','#06283A'], ['#F472B6','#FB923C','#3B0A2A'], ['#FDE047','#EF4444','#2A0A12'], ['#67E8F9','#A855F7','#1E0B3A']];
@@ -2996,39 +2959,225 @@ function sbOpen(pack){
     sum.querySelector('[data-save]').focus({preventScroll: true});
   }
 }
+/* ================= LA ESTANTERÍA Y LOS ÁLBUMES =================
+   Tres tomos en abanico → se abre la tapa → hojas de plástico que se doblan con el dedo → el cromo sale por arriba de su funda.
+   ab.open es el álbum abierto (o null si estás en la estantería) y ab.page su hoja. */
+const ab = {open:null, page:0, pos:null, out:null, busy:false};
+const TOMO_ART = {
+  bar:SB_MUG,
+  disco:'<svg viewBox="0 0 100 104" aria-hidden="true"><path d="M50 0v18" stroke="#15120F" stroke-width="4"/><circle cx="50" cy="56" r="38" fill="#C9B8FF" stroke="#15120F" stroke-width="3.5"/><path d="M50 18a38 38 0 0 1 0 76c24-14 24-62 0-76z" fill="#9A7BFF"/><path d="M13 48h74M13 64h74M20 33h60M20 79h60M50 18v76M34 22c-10 20-10 48 0 68M66 22c10 20 10 48 0 68" fill="none" stroke="#15120F" stroke-opacity=".32" stroke-width="2"/><path d="M27 38l9-3 1 8-9 3zM60 25l8 3-2 7-8-2zM70 67l9-1-3 9-8 1zM40 82l8 1v7l-8-2z" fill="#fff" opacity=".85"/><path d="M24 48h22v5a9 9 0 0 1-9 9h-4a9 9 0 0 1-9-9zM54 48h22v5a9 9 0 0 1-9 9h-4a9 9 0 0 1-9-9z" fill="#15120F"/><path d="M46 50h8" stroke="#15120F" stroke-width="4"/><path d="M29 52l6-2M59 52l6-2" stroke="#7DF9FF" stroke-width="2.6" stroke-linecap="round"/><path d="M39 70q11 12 22 0z" fill="#7A1F2B" stroke="#15120F" stroke-width="3" stroke-linejoin="round"/><path d="M6 16l2.5-7 2.5 7 7 2.5-7 2.5-2.5 7-2.5-7-7-2.5zM88 8l2-5 2 5 5 2-5 2-2 5-2-5-5-2z" fill="#FFF3B0"/></svg>'.replace(/\.500/g, '.5'),
+  resto:'<svg viewBox="0 0 100 104" aria-hidden="true"><path d="M14 16v16a7 7 0 0 0 14 0V16M21 16v72" fill="none" stroke="#15120F" stroke-width="9" stroke-linecap="round"/><path d="M14 16v16a7 7 0 0 0 14 0V16M21 16v72" fill="none" stroke="#FFE9B8" stroke-width="3.6" stroke-linecap="round"/><path d="M82 88V14c-9 5-13 15-13 27v13h13" fill="#FFE9B8" stroke="#15120F" stroke-width="3.5" stroke-linejoin="round"/><ellipse cx="50" cy="80" rx="39" ry="12" fill="#F4EFE4" stroke="#15120F" stroke-width="3.5"/><path d="M18 76a32 34 0 0 1 64 0z" fill="#F2F5FA" stroke="#15120F" stroke-width="3.5" stroke-linejoin="round"/><path d="M27 70c2-13 9-21 18-24" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="50" cy="37" r="6" fill="#FFC857" stroke="#15120F" stroke-width="3.5"/><ellipse cx="41" cy="61" rx="3.6" ry="4.6" fill="#15120F"/><path d="M55 61q5-6 10 0" fill="none" stroke="#15120F" stroke-width="3.2" stroke-linecap="round"/><path d="M51 70c-3-4-9-3-13 1 5 3 10 3 13 0 3 3 8 3 13 0-4-4-10-5-13-1z" fill="#15120F"/></svg>'
+};
+const tomoHtml = (k, got, all, cls = '') => `<span class="tm tm-${k} ${cls}" style="--kc:${AL[k].c}"><i class="tm-sp"></i><i class="tm-fr"></i><i class="tm-c a"></i><i class="tm-c b"></i>
+  <span class="tm-k">La Ronda</span><span class="tm-art">${TOMO_ART[k]}</span><b class="tm-n" style="--f:${k === 'resto' ? 11.4 : k === 'disco' ? 13.4 : 19}">${AL[k].n}</b><span class="tm-q">${got === all ? plural(all, 'cromo', 'cromos') : `${got} de ${all} cromos`}</span><i class="tm-gl"></i></span>`;
+const alRev = c => c && !c.lock ? `<div class="cc cc-rev t-${c.tier.k}" style="--tc:${AL[c.t].c}"><div class="cc-in"><i></i><span>LA RONDA</span></div></div>` : c ? '<div class="cc cc-rev lk"><div class="cc-in"></div></div>' : '';
+const AB_PER = 9, abPages = n => Math.max(1, Math.ceil((n + 1) / AB_PER));
+// hoja de la carpeta: por delante los cromos y por detrás sus reversos (en espejo, como en una hoja de verdad)
+function abPage(cards, open, pi, pages){
+  const slot = j => cards[pi * AB_PER + j], A = AL[ab.open];
+  const front = Array.from({length:AB_PER}, (_, j) => { const c = slot(j), i = pi * AB_PER + j;
+    if (c && c.lock) return `<div class="pk-s locked" data-lock="${c.lock}" aria-label="Carta ${c.num}: ${esc(c.name)}, bloqueada"><div class="cc cc-lock"><div class="cc-in"><span class="lk-n">Nº ${String(c.num).padStart(3, '0')}</span><span class="lk-q">?</span><b>${esc(c.name)}</b><small>${c.lock === 'sealed' ? 'En un sobre sin abrir' : 'Llega el domingo'}</small></div></div><i class="pls"></i></div>`;
+    return c ? `<button class="pk-s${sbJust?.has(c.ck) ? ' just' : ''}${ab.out === c.ck ? ' out' : ''}" style="--j:${j}" data-ck="${esc(c.ck)}" data-alc="${open.indexOf(c)}" aria-label="Sacar la carta ${c.num}: ${esc(c.name)}, ${c.tier.n}${c.avg != null ? ', nota ' + fmtPts(c.avg) : ''}">${alFront(c)}<i class="pls"></i></button>`
+      : `<div class="pk-s empty"><span>${i === cards.length ? A.empty : ''}</span><i class="pls"></i></div>`; }).join('');
+  const back = Array.from({length:AB_PER}, (_, j) => `<div class="pk-s">${alRev(slot(Math.floor(j / 3) * 3 + 2 - j % 3))}<i class="pls"></i></div>`).join('');
+  const holes = '<span class="holes"><i></i><i></i><i></i></span>';
+  return `<section class="pg" data-pg="${pi}" aria-label="Hoja ${pi + 1} de ${pages}"><div class="pg-f">${holes}<div class="pg-g">${front}</div></div><div class="pg-b" aria-hidden="true">${holes}<div class="pg-g">${back}</div><i class="fs fs-b"></i></div></section>`;
+}
 function renderAlbum(){
   loadCartas(); sbCache = null; paintBadges();
-  const el = $('#view'), st = cartaState();
-  const all = {bar: alCards('bar', st), disco: alCards('disco', st), resto: alCards('resto', st)};
+  const el = $('#view'), st = cartaState(), K = Object.keys(AL);
+  const all = {bar: alCards('bar', st), disco: alCards('disco', st), resto: alCards('resto', st)}, todo = st?.todo || [];
   if (!AL[alKind]) alKind = 'bar';
-  const cards = all[alKind], A = AL[alKind], per = 9, pages = Math.max(1, Math.ceil((cards.length + 1) / per));
-  const open = cards.filter(c => !c.lock), gotN = k => all[k].filter(c => !c.lock).length;
-  const cnt = k => open.filter(c => c.r === k).length;
-  const todo = st?.todo || [];
-  el.innerHTML = `<div class="al" id="alRoot" style="--kc:${A.c}">
-    <h2 class="al-t">El Álbum</h2>
-    <p class="al-sub">Cada sitio de la cuadrilla es una carta, y su rareza depende de la nota. Los sitios nuevos llegan en un sobre cada domingo a primera hora.</p>
-    ${todo.length ? `<div class="sb-row">${todo.map(p => `<button class="sb-wrap" data-sobre="${esc(p.id)}"><span aria-hidden="true">${sbArt(p, true)}</span><span><b>${esc(p.label || 'Sobre de la semana')}</b><small>${plural(p.cards.length, 'cromo', 'cromos')} sin abrir</small><em>Abrir sobre</em></span></button>`).join('')}</div>` : ''}
-    <div class="al-kinds" role="group" aria-label="Colección">${Object.entries(AL).map(([k, a]) => `<button class="al-kind" data-alk="${k}" style="--kc:${a.c}" aria-pressed="${k === alKind}">${svgI(k)}<b>${a.n}</b><small>${gotN(k) === all[k].length ? plural(all[k].length, 'cromo', 'cromos') : `${gotN(k)} de ${all[k].length}`}</small></button>`).join('')}</div>
-    ${open.length ? `<div class="al-rar">${TIERS.filter(t => cnt(t.k)).map(t => `<span><b class="cc-sym ${t.c}" style="font-size:13px">${t.sym}</b> ${t.n} · ${cnt(t.k)}</span>`).join('')}</div>` : '<div style="height:16px"></div>'}
-    <div class="al-binder" style="--bind:${A.bind}"><div class="al-pages" id="alPages">${Array.from({length: pages}, (_, pi) => `<section class="al-page" aria-label="Página ${pi + 1} de ${pages}"><div class="al-holes"><i></i><i></i><i></i></div>
-      <div class="al-grid">${Array.from({length: per}, (_, j) => { const idx = pi * per + j, c = cards[idx];
-        if (c && c.lock) return `<div class="al-pocket locked" aria-label="Carta ${c.num}: ${esc(c.name)}, bloqueada"><div class="cc cc-lock"><div class="cc-in"><span class="lk-n">Nº ${String(c.num).padStart(3, '0')}</span><span class="lk-q">?</span><b>${esc(c.name)}</b><small>${c.lock === 'sealed' ? 'Está en un sobre sin abrir' : 'Llega en el sobre del domingo'}</small></div></div></div>`;
-        return c ? `<button class="al-pocket${sbJust?.has(c.ck) ? ' just' : ''}" data-alc="${open.indexOf(c)}" aria-label="Carta ${c.num}: ${esc(c.name)}, ${c.tier.n}${c.avg != null ? ', nota ' + fmtPts(c.avg) : ''}">${alFront(c)}</button>` : `<div class="al-pocket empty">${idx === cards.length ? A.empty : ''}</div>`; }).join('')}</div>
-      <div class="al-pn">Página ${pi + 1} de ${pages}</div></section>`).join('')}</div></div>
-    ${pages > 1 ? `<div class="al-nav"><button data-alp="-1" aria-label="Página anterior">‹</button><span id="alPn">Página 1 de ${pages}</span><button data-alp="1" aria-label="Página siguiente">›</button></div>` : ''}
-    <div class="al-key"><b>Rarezas según la nota de la cuadrilla</b>${TIERS.map(t => `<span><b class="cc-sym ${t.c}">${t.sym}</b> ${t.n}<em>${t.k === 'comun' ? 'menos de 5 o sin nota' : t.k === 'hiper' ? '9,5 o más · oro, arte completo' : fmtPts(t.min) + ' o más' + (t.full ? ' · arte completo' : '')}</em></span>`).join('')}</div>
-  </div>`;
-  el.querySelectorAll('[data-alk]').forEach(b => b.onclick = () => { alKind = b.dataset.alk; try { localStorage.setItem('ronda_alkind', alKind); } catch(e){} vib(6); renderAlbum(); enter($('#alRoot .al-binder')); });
-  el.querySelectorAll('[data-alc]').forEach(b => b.onclick = () => alOpen(open, Number(b.dataset.alc)));
-  el.querySelectorAll('[data-sobre]').forEach(b => b.onclick = () => { const p = todo.find(x => x.id === b.dataset.sobre); if (p) sbOpen(p); });
-  if (sbJust) { sbJust = null; setTimeout(() => el.querySelector('.al-pocket.just')?.scrollIntoView({behavior: RM ? 'auto' : 'smooth', block: 'center'}), 150); }
-  const pg = $('#alPages'), pn = $('#alPn');
-  const step = () => { const first = pg.querySelector('.al-page'); return first ? first.getBoundingClientRect().width + 16 : pg.clientWidth; };
-  el.querySelectorAll('[data-alp]').forEach(b => b.onclick = () => pg.scrollBy({left: Number(b.dataset.alp) * step(), behavior: 'smooth'}));
-  if (pn) pg.onscroll = () => { const i = Math.round(pg.scrollLeft / step()); const vis = pg.clientWidth > step() * 1.5 ? 2 : 1; pn.textContent = vis === 2 && i + 2 <= pages ? `Páginas ${i + 1} y ${i + 2} de ${pages}` : `Página ${Math.min(pages, i + 1)} de ${pages}`; };
-  pg.onscroll?.();
-  alLoadImgs(el);
+  const gotN = k => all[k].filter(c => !c.lock).length;
+  // al volver de abrir un sobre: directo al álbum y a la hoja donde caen los cromos nuevos
+  const fresh = sbJust && all[alKind].findIndex(c => sbJust.has(c.ck)); if (sbJust && fresh >= 0){ ab.open = alKind; ab.page = Math.floor(fresh / AB_PER); }
+  if (ab.pos == null) ab.pos = K.indexOf(alKind);
+  if (!ab.open){
+    el.innerHTML = `<div class="al" id="alRoot"><h2 class="al-t">El Álbum</h2>
+      <p class="al-sub">Cada sitio de la cuadrilla es un cromo, y su rareza depende de la nota. Los nuevos llegan en sobre el domingo a primera hora.</p>
+      ${todo.length ? `<div class="sb-row">${todo.map(p => `<button class="sb-wrap" data-sobre="${esc(p.id)}"><span aria-hidden="true">${sbArt(p, true)}</span><span><b>${esc(p.label || 'Sobre de la semana')}</b><small>${plural(p.cards.length, 'cromo', 'cromos')} sin abrir</small><em>Abrir sobre</em></span></button>`).join('')}</div>` : ''}
+      <div class="shelf" id="shelf" role="group" aria-label="Tus álbumes">${K.map(k => `<button class="tomo" data-alk="${k}" aria-label="Abrir el álbum de ${AL[k].n.toLowerCase()}, ${gotN(k)} de ${all[k].length} cromos">${tomoHtml(k, gotN(k), all[k].length)}</button>`).join('')}<i class="shelf-fl"></i></div>
+      <p class="shelf-h">Desliza para elegir · Toca para abrirlo</p></div>`;
+    el.querySelectorAll('[data-sobre]').forEach(b => b.onclick = () => { const p = todo.find(x => x.id === b.dataset.sobre); if (p) sbOpen(p); });
+    bindShelf(K); return;
+  }
+  const kind = ab.open, A = AL[kind], cards = all[kind], open = cards.filter(c => !c.lock), pages = abPages(cards.length), cnt = k => open.filter(c => c.r === k).length;
+  ab.page = Math.max(0, Math.min(pages - 1, ab.page));
+  el.innerHTML = `<div class="al ab" id="alRoot" style="--kc:${A.c};--bind:${A.bind}">
+    <div class="ab-bar"><button class="ab-back" data-shelf><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Álbumes</button><h2>${A.n}</h2><span>${gotN(kind)} de ${cards.length}</span></div>
+    <div class="bk bk-${kind}" id="bk"><i class="bk-bd"></i><i class="bk-ed"></i><div class="bk-pg" id="bkPg">${Array.from({length:pages}, (_, i) => abPage(cards, open, i, pages)).join('')}<span class="fs-w u"><i class="fs fs-u"></i></span><span class="fs-w e"><i class="fs fs-e"></i></span></div></div>
+    <div class="ab-nav"><button data-alp="-1" aria-label="Hoja anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span id="alPn" aria-live="polite"></span><button data-alp="1" aria-label="Hoja siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    <details class="ab-key"><summary>Rarezas del álbum</summary><div class="al-key">${TIERS.map(t => `<span><b class="cc-sym ${t.c}">${t.sym}</b> ${t.n}${cnt(t.k) ? ` · tienes ${cnt(t.k)}` : ''}<em>${t.k === 'comun' ? 'menos de 5 o sin nota' : t.k === 'hiper' ? '9,5 o más · oro, arte completo' : fmtPts(t.min) + ' o más' + (t.full ? ' · arte completo' : '')}</em></span>`).join('')}</div></details></div>`;
+  bindBook(open, pages); alLoadImgs(el);
+  el.querySelector('[data-shelf]').onclick = () => closeAlbum();
+  if (sbJust){ sbJust = null; holdAnim(2400); }
+}
+const tween = (ms, f, ease = k => k) => RM ? (f(1), Promise.resolve()) : new Promise(ok => { const t0 = performance.now(); (function go(t){ const k = Math.max(0, Math.min(1, (t - t0) / ms)); f(ease(k)); k < 1 ? requestAnimationFrame(go) : ok(); })(t0); });
+const E_IO = k => k < .5 ? 4*k*k*k : 1 - Math.pow(-2*k + 2, 3) / 2, E_OUT = k => 1 - Math.pow(1 - k, 3), E_IN = k => k * k * k, mixN = (a, b, k) => a + (b - a) * k;
+/* ---- estantería: abanico que sigue al dedo ---- */
+function bindShelf(K){
+  const sh = $('#shelf'), T = [...sh.querySelectorAll('.tomo')], n = K.length; let raf = 0, drag = null, tgt = ab.pos;
+  const lay = () => T.forEach((t, i) => { let d = ((i - ab.pos) % n + n) % n; if (d > n / 2) d -= n; const a = Math.abs(d), o = a > 1.18 ? Math.max(0, 1 - (a - 1.18) / .3) : 1;
+    t.style.transform = `translateX(${(d * 36).toFixed(2)}%) translateY(${(a * 5.5).toFixed(2)}%) rotate(${(d * 11).toFixed(2)}deg) scale(${(1 - a * .13).toFixed(3)})`; t.style.zIndex = 20 - Math.round(a * 10); t.style.opacity = o; t.style.setProperty('--dim', Math.min(.5, a * .42).toFixed(2)); t.style.setProperty('--gl', `${(50 - d * 90).toFixed(0)}%`); });
+  const run = () => { raf = 0; if (!sh.isConnected) return; const v = tgt - ab.pos; if (Math.abs(v) < .002 && !drag){ ab.pos = ((tgt % n) + n) % n; tgt = ab.pos; lay(); return; } ab.pos += v * (drag ? .5 : .17); lay(); raf = requestAnimationFrame(run); };
+  const go = p => { tgt = p; if (RM){ ab.pos = tgt; lay(); } else if (!raf) raf = requestAnimationFrame(run); };
+  const near = i => { let d = ((i - tgt) % n + n) % n; if (d > n / 2) d -= n; return tgt + d; };
+  const pick = i => { alKind = K[((Math.round(i) % n) + n) % n]; try { localStorage.setItem('ronda_alkind', alKind); } catch(e){} };
+  lay();
+  sh.onpointerdown = e => { drag = {x:e.clientX, p:tgt, t:performance.now(), m:0}; };
+  sh.onpointermove = e => { if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 6 && !drag.m){ drag.m = 1; try { sh.setPointerCapture(e.pointerId); } catch(x){} } if (drag.m){ holdAnim(500); go(drag.p - dx / (sh.clientWidth * .42)); } };
+  const up = e => { if (!drag) return; const g = drag, dx = e.clientX - g.x, v = dx / Math.max(1, performance.now() - g.t); drag = null; if (!g.m) return; sh.dataset.moved = 1; setTimeout(() => delete sh.dataset.moved, 60); let p = Math.round(tgt); if (Math.abs(v) > .35 && p === Math.round(g.p)) p -= Math.sign(dx); vib(8); pick(p); go(p); };
+  sh.onpointerup = sh.onpointercancel = up;
+  T.forEach((t, i) => t.onclick = () => { if (sh.dataset.moved || ab.busy) return; const p = near(i), far = Math.abs(p - tgt) > .3; pick(p); go(p); vib(10); setTimeout(() => openAlbum(K[i]), far && !RM ? 260 : 0); });
+}
+const abRect = (r, b) => `translate(${(r.left + r.width / 2 - b.left - b.width / 2).toFixed(1)}px,${(r.top + r.height / 2 - b.top - b.height / 2).toFixed(1)}px) scale(${(r.width / b.width).toFixed(4)})`;
+function coverEl(k, got, all){ const c = document.createElement('div'); c.className = 'bk-cv'; c.innerHTML = `<div class="cv-o">${tomoHtml(k, got, all, 'big')}</div><div class="cv-i"><span>Este álbum es de</span><b>${esc(grpName(curG))}</b><small>Si lo encuentras en un bar, devuélvelo en el mismo bar.</small></div>`; return c; }
+const abCount = k => { const l = alCards(k, cartaState()); return [l.filter(c => !c.lock).length, l.length]; };
+// la tapa gira sobre el lomo; pasado el canto se ve su interior
+const swing = (cv, a) => { cv.style.transform = `rotateY(${a.toFixed(2)}deg)`; cv.classList.toggle('in', a < -90); };
+// el tomo crece desde la estantería hasta su sitio y se abre la tapa
+async function openAlbum(k){
+  if (ab.busy) return; const t = document.querySelector(`.tomo[data-alk="${k}"] .tm`), from = t && t.getBoundingClientRect(), side = [...document.querySelectorAll(`.tomo:not([data-alk="${k}"])`)].map(e => [e.getBoundingClientRect(), e.querySelector('.tm').cloneNode(true)]);
+  ab.open = k; ab.page = 0; if (RM || !from){ renderAlbum(); return; }
+  ab.busy = true; holdAnim(2600); window.scrollTo(0, 0); const y0 = t.getBoundingClientRect(); renderAlbum();
+  const bk = $('#bk'), root = $('#alRoot'), cv = coverEl(k, ...abCount(k)); bk.appendChild(cv); root.classList.add('opening');
+  const vr = $('#view').getBoundingClientRect(), b = bk.getBoundingClientRect();
+  side.forEach(([r, e]) => { const s = r.left + r.width / 2 < innerWidth / 2 ? -1 : 1; e.classList.add('tm-out'); e.style.cssText += `;left:${r.left - vr.left + r.width * .1}px;top:${r.top - vr.top + r.height * .06}px;width:${r.width * .8}px`; $('#view').appendChild(e); e.animate([{transform:`rotate(${s * 11}deg)`, opacity:1}, {transform:`translateX(${s * 90}%) rotate(${s * 34}deg)`, opacity:0}], {duration:420, easing:'cubic-bezier(.5,0,.8,.5)', fill:'forwards'}).onfinish = () => e.remove(); });
+  vib(12);
+  await bk.animate([{transform:abRect(y0, b)}, {transform:`${abRect(y0, b)} translateY(-5%)`, offset:.22}, {transform:'none'}], {duration:560, easing:'cubic-bezier(.45,.05,.2,1)'}).finished;
+  root.classList.remove('opening'); vib([6, 40, 14]);
+  bk.classList.add('swing'); await tween(880, k => swing(cv, -180 * k), k => k < .5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2.4) / 2);
+  cv.remove(); bk.classList.remove('swing'); ab.busy = false;
+}
+async function closeAlbum(){
+  if (ab.busy || !ab.open) return; const k = ab.open, bk = $('#bk'); alKind = k; ab.pos = Object.keys(AL).indexOf(k);
+  if (RM || !bk){ ab.open = null; renderAlbum(); return; }
+  ab.busy = true; holdAnim(2400); const cv = coverEl(k, ...abCount(k)); swing(cv, -180); bk.appendChild(cv); bk.classList.add('swing'); $('#alRoot').classList.add('opening');
+  await tween(620, k => swing(cv, -180 * (1 - k)), E_IO); if (view !== 'album'){ ab.open = null; ab.busy = false; return; } vib(14);
+  const b = cv.getBoundingClientRect(), flying = cv.querySelector('.tm').cloneNode(true), vr = $('#view').getBoundingClientRect(); ab.open = null; renderAlbum(); window.scrollTo(0, 0);
+  const vr2 = $('#view').getBoundingClientRect(), t = document.querySelector(`.tomo[data-alk="${k}"]`), r = t.querySelector('.tm').getBoundingClientRect(); t.style.visibility = 'hidden';
+  flying.classList.remove('big'); flying.classList.add('tm-out'); flying.style.cssText += `;left:${r.left - vr2.left}px;top:${r.top - vr2.top}px;width:${r.width}px;z-index:40`; $('#view').appendChild(flying);
+  document.querySelectorAll(`.tomo:not([data-alk="${k}"]) .tm`).forEach((e, i) => e.animate([{transform:`translateX(${i ? 40 : -40}%)`, opacity:0}, {transform:'none', opacity:1}], {duration:460, delay:90, easing:EASE, fill:'backwards'}));
+  await flying.animate([{transform:abRect(b, r)}, {transform:'none'}], {duration:480, easing:'cubic-bezier(.3,.6,.2,1)'}).finished;
+  t.style.visibility = ''; flying.remove(); ab.busy = false;
+}
+/* ---- pasar hojas: el doblez es la mediatriz entre la esquina y el dedo; lo que queda más allá se refleja y enseña el reverso ---- */
+function bindBook(open, pages){
+  const bx = $('#bkPg'), P = [...bx.querySelectorAll('.pg')], U = bx.querySelector('.fs-u'), E = bx.querySelector('.fs-e'), pn = $('#alPn'); let W = 0, H = 0;
+  const paint = () => { P.forEach((p, i) => { p.className = 'pg' + (i === ab.page ? ' on' : ''); p.inert = i !== ab.page; }); pn.textContent = `Hoja ${ab.page + 1} de ${pages}`; $('#bk').style.setProperty('--left', pages - 1 - ab.page);
+    document.querySelectorAll('[data-alp]').forEach(b => { b.disabled = Number(b.dataset.alp) < 0 ? ab.page === 0 : ab.page === pages - 1; }); };
+  const cut = (poly, m, n, s) => { const out = [], f = p => ((p[0] - m[0]) * n[0] + (p[1] - m[1]) * n[1]) * s; poly.forEach((a, i) => { const b = poly[(i + 1) % poly.length], fa = f(a), fb = f(b); if (fa <= 0) out.push(a); if ((fa < 0 && fb > 0) || (fa > 0 && fb < 0)){ const k = fa / (fa - fb); out.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); } }); return out; };
+  const css = p => p.length > 2 ? `polygon(${p.map(q => `${q[0].toFixed(1)}px ${q[1].toFixed(1)}px`).join(',')})` : 'polygon(0 0,0 0,0 0)';
+  const strip = (e, x, y, a, w, o) => { e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${a.toFixed(4)}rad) scaleX(${w.toFixed(3)})`; e.style.opacity = o.toFixed(3); };
+  function fold(pg, x, y, cy){ // esquina en (W,cy) llevada a (x,y); la hoja no se estira: sigue cosida al lomo
+    const lim = (ax, ay, r) => { const dx = x - ax, dy = y - ay, l = Math.hypot(dx, dy); if (l > r){ x = ax + dx / l * r; y = ay + dy / l * r; } };
+    lim(0, cy, W); lim(0, H - cy, Math.hypot(W, H));
+    const F = pg._f || (pg._f = pg.querySelector('.pg-f')), B = pg._b || (pg._b = pg.querySelector('.pg-b')), S = pg._s || (pg._s = pg.querySelector('.fs-b'));
+    let dx = W - x, dy = cy - y; const l = Math.hypot(dx, dy); if (l < 1){ F.style.clipPath = ''; B.style.visibility = 'hidden'; U.style.opacity = E.style.opacity = 0; return; }
+    const n = [dx / l, dy / l], m = [(W + x) / 2, (cy + y) / 2], box = [[0,0],[W,0],[W,H],[0,H]], keep = cut(box, m, n, 1), over = cut(box, m, n, -1), k = m[0]*n[0] + m[1]*n[1];
+    F.style.clipPath = css(keep); B.style.visibility = 'visible'; B.style.clipPath = css(over.map(p => [W - p[0], p[1]]));
+    const a = 1 - 2*n[0]*n[0], b = -2*n[0]*n[1], d = 1 - 2*n[1]*n[1], e = 2*k*n[0], f = 2*k*n[1];
+    B.style.transform = `matrix(${-a},${-b},${b},${d},${a*W + e},${b*W + f})`;
+    const an = Math.atan2(n[1], n[0]), q = Math.min(1, l / W), fade = Math.min(1, (2*W - l) / (W * .5));
+    strip(U, m[0], m[1], an, .35 + q * .8, Math.min(1, q * 2.2) * Math.max(0, fade)); strip(S, W - m[0], m[1], Math.PI - an, .5 + q * .7, 1);
+    B.style.opacity = Math.min(1, (2*W - l) / (W * .3)).toFixed(2); strip(E, x, y, Math.atan2(b, a), .3 + q * .6, Math.min(.9, q * 1.6) * Math.max(0, fade));
+  }
+  const clean = pg => { ['_f','_b'].forEach(k => { if (pg[k]){ pg[k].style.clipPath = pg[k].style.transform = pg[k].style.visibility = pg[k].style.opacity = ''; } }); pg.classList.remove('turn', 'under'); U.style.opacity = E.style.opacity = 0; };
+  const size = () => { W = bx.clientWidth; H = bx.clientHeight; };
+  // prepara la vuelta: qué hoja se dobla y cuál asoma debajo
+  const arm = dir => { size(); const top = P[dir > 0 ? ab.page : ab.page - 1], und = P[dir > 0 ? ab.page + 1 : ab.page]; if (!top || !und) return null; P.forEach(p => p.classList.remove('on')); top.classList.add('turn'); und.classList.add('under'); return {top, und, dir}; };
+  const settle = (t, done) => { if (done) ab.page += t.dir; clean(t.top); clean(t.und); paint(); };
+  async function flip(dir, ms = 760){
+    if (ab.busy) return; const t = !RM && arm(dir); if (RM){ ab.page = Math.max(0, Math.min(pages - 1, ab.page + dir)); paint(); return; } if (!t) return;
+    ab.busy = true; holdAnim(ms + 300); vib(6);
+    await tween(ms, k => { const q = dir > 0 ? k : 1 - k; fold(t.top, W - q * 2 * W, H - Math.sin(q * Math.PI) * H * .2 - q * 1, H); }, E_IO); settle(t, true); ab.busy = false;
+  }
+  let g = null;
+  bx.onpointerdown = e => { if (ab.busy || (e.pointerType === 'mouse' && e.button)) return; const r = bx.getBoundingClientRect(); g = {x:e.clientX, y:e.clientY, ry:e.clientY - r.top, id:e.pointerId, t:0, on:false}; };
+  bx.onpointermove = e => { if (!g || RM) return; const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (!g.on){ if (Math.abs(dx) < 9 || Math.abs(dx) < Math.abs(dy) * 1.1){ if (Math.abs(dy) > 12) g = null; return; }
+      g.on = true; g.dir = dx < 0 ? 1 : -1; g.tr = arm(g.dir); size(); g.cy = g.ry < H * .42 ? 0 : H; g.px = g.dir > 0 ? W : -W; g.py = g.cy; g.gx = g.px; g.gy = g.py; g.lx = e.clientX; g.lt = performance.now(); g.v = 0; try { bx.setPointerCapture(e.pointerId); } catch(x){} ab.busy = true; if (g.tr) loop(g); }
+    const now = performance.now(); g.v = g.v * .6 + (e.clientX - g.lx) / Math.max(1, now - g.lt) * .4; g.lx = e.clientX; g.lt = now; holdAnim(700);
+    if (!g.tr){ g.rub = dx; bx.style.transform = `translateX(${(Math.sign(dx) * Math.pow(Math.abs(dx), .72)).toFixed(1)}px)`; return; }
+    g.gx = Math.max(-W, Math.min(W, (g.dir > 0 ? W : -W) + dx * 1.85)); const q = 1 - Math.abs(g.gx) / W; g.gy = g.cy + dy * .8 * q + (g.cy ? -1 : 1) * q * H * .1; };
+  // la hoja persigue al dedo con un poco de retraso: da sensación de plástico
+  const loop = s => { if (s.end) return; s.px += (s.gx - s.px) * .32; s.py += (s.gy - s.py) * .32; fold(s.tr.top, s.px, s.py, s.cy); requestAnimationFrame(() => loop(s)); };
+  const up = async () => { const s = g; g = null; if (!s || !s.on) return; bx.dataset.moved = 1; setTimeout(() => delete bx.dataset.moved, 80);
+    if (!s.tr){ ab.busy = false; const x = bx.style.transform; bx.style.transform = ''; bx.animate([{transform:x}, {transform:'none'}], {duration:320, easing:'cubic-bezier(.2,1.3,.4,1)'}); if (s.dir < 0 && s.rub > 110) closeAlbum(); return; }
+    s.end = true; const go = s.dir > 0 ? (s.v < -.3 || (s.gx < W * .25 && s.v < .3)) : (s.v > .3 || (s.gx > -W * .25 && s.v > -.3)), x0 = s.px, y0 = s.py, x1 = go === (s.dir > 0) ? -W : W, dist = Math.abs(x1 - x0) / (2 * W); holdAnim(900); if (go) vib(8);
+    await tween(160 + 420 * dist, k => fold(s.tr.top, mixN(x0, x1, k), mixN(y0, s.cy, k) , s.cy), E_OUT); settle(s.tr, go); ab.busy = false; };
+  bx.onpointerup = bx.onpointercancel = up;
+  document.querySelectorAll('[data-alp]').forEach(b => b.onclick = () => flip(Number(b.dataset.alp)));
+  bx.querySelectorAll('[data-alc]').forEach(b => b.onclick = () => { if (!bx.dataset.moved && !ab.busy) takeCard(open, Number(b.dataset.alc)); });
+  bx.querySelectorAll('[data-lock]').forEach(b => b.onclick = () => { if (bx.dataset.moved) return; if (!RM) b.firstElementChild.animate([0, -5, 5, -3, 2, 0].map(x => ({transform:`translateX(${x}px)`})), {duration:340}); toast(b.dataset.lock === 'sealed' ? 'Está en un sobre que no has abierto.' : 'Este cromo llega en el sobre del domingo.'); });
+  size(); paint();
+}
+/* ---- sacar el cromo: sube por la abertura de la funda, sale del plástico y viene a tu mano. Se gira con el dedo y vuelve a su sitio ---- */
+function takeCard(cards, idx){
+  document.querySelector('.al-view')?.remove();
+  const box = document.createElement('div'); box.className = 'al-view cx'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+  box.innerHTML = `<i class="cx-bg"></i><div class="cx-st"><div class="cx-c" role="button" tabindex="0" aria-label="Cromo. Toca para darle la vuelta"><div class="cx-f fr"></div><div class="cx-f bk"></div></div></div><i class="cx-pl"></i>
+    <div class="cx-ui"><div class="al-ctrl"><button data-prev aria-label="Cromo anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="main" data-turn>Dar la vuelta</button><button data-next aria-label="Cromo siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="cx-x"><span></span><button class="al-up" data-x>Guardar en la funda</button></div><p class="al-hint">Gíralo con el dedo · Tira hacia abajo para guardarlo</p></div>`;
+  document.body.appendChild(box); document.body.classList.add('al-open'); ab.busy = true; holdAnim(3e5);
+  const st = box.querySelector('.cx-st'), el = box.querySelector('.cx-c'), F = el.querySelector('.fr'), B = el.querySelector('.bk'), pl = box.querySelector('.cx-pl'), bg = box.querySelector('.cx-bg'), ui = box.querySelector('.cx-ui');
+  const p = {x:0, y:0, s:1, rx:0, ry:0, rz:0}, v = {x:0, y:0, s:0, rx:0, ry:0, rz:0}, t = {x:0, y:0, s:1, rx:0, ry:0, rz:0}; let cur = idx, live = false, raf = 0, last = 0, side = -1, state = 'in', sk = 0;
+  const put = () => { el.style.transform = `translate3d(${p.x.toFixed(2)}px,${p.y.toFixed(2)}px,0) scale(${p.s.toFixed(4)}) rotateX(${p.rx.toFixed(2)}deg) rotateY(${p.ry.toFixed(2)}deg) rotateZ(${p.rz.toFixed(2)}deg)`;
+    const s = Math.cos(p.ry * Math.PI / 180) >= 0 ? 0 : 1; if (s !== side){ side = s; F.style.visibility = s ? 'hidden' : 'visible'; B.style.visibility = s ? 'visible' : 'hidden'; }
+    if (Math.abs(v.ry) > 240 && ++sk % 4) return; // girando deprisa el brillo se repinta menos: el giro va antes
+    el.style.setProperty('--mx', `${(50 + Math.sin(p.ry * Math.PI / 180) * 90).toFixed(0)}%`); el.style.setProperty('--my', `${(50 - p.rx * 2.2).toFixed(0)}%`); };
+  const run = now => { raf = 0; if (!live || !box.isConnected) return; const dt = Math.min(.032, (now - last) / 1000 || .016); last = now; let busy = false;
+    for (const k in p){ const st = k === 'ry' ? 90 : 170, dm = k === 'ry' ? 14 : 20; v[k] += ((t[k] - p[k]) * st - v[k] * dm) * dt; p[k] += v[k] * dt; if (Math.abs(t[k] - p[k]) > .02 || Math.abs(v[k]) > .05) busy = true; else { p[k] = t[k]; v[k] = 0; } }
+    put(); if (busy) raf = requestAnimationFrame(run); };
+  const spring = o => { Object.assign(t, o); live = true; if (RM){ Object.assign(p, t); put(); return; } if (!raf){ last = performance.now(); raf = requestAnimationFrame(run); } };
+  const fill = () => { const c = cards[cur]; box.setAttribute('aria-label', `Cromo ${c.num}: ${c.name}`); F.innerHTML = alFront(c); B.innerHTML = alBack(c); alLoadImgs(box); side = -1;
+    box.querySelector('[data-prev]').disabled = !cur; box.querySelector('[data-next]').disabled = cur === cards.length - 1;
+    const u = box.querySelector('.cx-x span'); u.innerHTML = c.t === 'resto' ? `<label class="al-up">${CAM_I} ${c.photo ? 'Añadir foto' : 'Subir foto'}<input type="file" accept="image/*" hidden></label>` : ''; const inp = u.querySelector('input'); if (inp) inp.onchange = () => { const f = inp.files && inp.files[0]; if (f){ back().then(() => restoUpload(f, c.name)); } }; };
+  const pocket = () => document.querySelector(`.pg.on .pk-s[data-ck="${CSS.escape(cards[cur].ck)}"]`);
+  // dónde está la carta dentro de su funda, medido desde el centro de la pantalla
+  const home = () => { const s = pocket(); if (!s) return null; const c = s.querySelector('.cc').getBoundingClientRect(), r = s.getBoundingClientRect(), z = st.getBoundingClientRect(); return {s, r, x:c.left + c.width/2 - z.left - z.width/2, y:c.top + c.height/2 - z.top - z.height/2, k:c.width / z.width, h:r.height}; };
+  const cover = h => { pl.style.cssText = `left:${h.r.left}px;top:${h.r.top}px;width:${h.r.width}px;height:${h.r.height}px;visibility:visible`; };
+  const hide = on => { document.querySelectorAll('.pk-s.out').forEach(e => e.classList.remove('out')); ab.out = on ? cards[cur].ck : null; if (on) pocket()?.classList.add('out'); };
+  const dark = (on, ms) => bg.animate([{opacity:on ? 0 : 1}, {opacity:on ? 1 : 0}], {duration:RM ? 1 : ms, fill:'forwards', easing:'ease-out'});
+  async function take(){
+    const h = home(); if (!h || RM){ hide(true); dark(true, 1); put(); }
+    else {
+      Object.assign(p, {x:h.x, y:h.y, s:h.k}); put(); hide(true); cover(h); pl.classList.add('go'); vib(8);
+      await tween(420, k => { p.y = h.y - h.h * .93 * k; p.rz = Math.sin(k * Math.PI * 2) * 1.6; p.rx = -8 * Math.sin(k * Math.PI); p.s = h.k * (1 + k * .05); put(); }, E_IO);
+      pl.classList.remove('go'); pl.style.visibility = 'hidden'; vib([5, 30, 12]); dark(true, 340); v.ry = 260; v.y = -380;
+      spring({x:0, y:0, s:1, rx:0, ry:0, rz:0});
+      const T = cards[cur].tier; if (T.c === 'gold'){ const fx = sbFx(box); setTimeout(() => { fx.burst(innerWidth/2, st.getBoundingClientRect().top + st.clientHeight/2, T.k === 'hiper' ? 90 : 46, SB_FX.gold.cols, {kind:'s', speed:T.k === 'hiper' ? 14 : 10, size:3.4, life:48}); }, 330); setTimeout(() => fx.stop(), 2600); }
+    }
+    setTimeout(() => state !== 'bye' && ui.classList.add('on'), RM ? 0 : 190); state = 'out'; el.focus({preventScroll:true});
+  }
+  let byes = null;
+  const back = () => byes || (byes = (async () => {
+    state = 'bye'; ui.classList.remove('on'); document.removeEventListener('keydown', onKey);
+    const pg = Math.floor((cards[cur].num - 1) / AB_PER); if (pg !== ab.page && ab.open){ ab.page = pg; ab.out = cards[cur].ck; renderAlbum(); }
+    hide(true); const h = home(); live = false; cancelAnimationFrame(raf); raf = 0;
+    if (h && !RM){
+      const a = {...p}, ry = Math.round(a.ry / 360) * 360, up = h.y - h.h * .93; dark(false, 420);
+      await tween(430, k => { p.x = mixN(a.x, h.x, k); p.y = mixN(a.y, up, k) - Math.sin(k * Math.PI) * 26; p.s = mixN(a.s, h.k * 1.05, k); p.rx = mixN(a.rx, 0, k); p.ry = mixN(a.ry, ry, k); p.rz = Math.sin(k * Math.PI) * -5; put(); }, E_IO);
+      cover(h); vib(6); await tween(300, k => { p.y = mixN(up, h.y, k); p.s = mixN(h.k * 1.05, h.k, k); p.rz = Math.sin(k * Math.PI * 2) * 1.1; put(); }, k => 1 - Math.pow(1 - k, 2.4)); vib(12);
+    }
+    hide(false); if (h && !RM) h.s.animate([{transform:'none'}, {transform:'scale(1.035,.975)'}, {transform:'none'}], {duration:240, easing:'ease-out'});
+    document.body.classList.remove('al-open'); box.remove(); ab.busy = false; holdUntil = performance.now() + 260; h?.s.focus?.({preventScroll:true});
+  })());
+  const turn = d => { if (state !== 'out') return; vib(8); spring({ry:Math.round(t.ry / 180) * 180 + 180 * (d || 1), rx:0, x:0, y:0}); };
+  async function step(d){ const n = cur + d; if (state !== 'out' || n < 0 || n >= cards.length) return; state = 'sw'; live = false; cancelAnimationFrame(raf); raf = 0; const x0 = p.x, w = innerWidth;
+    await tween(170, k => { p.x = mixN(x0, -d * w, k); p.rz = -d * 9 * k; put(); }, E_IN); cur = n; for (const k in v) v[k] = 0; Object.assign(p, {x:d * w, y:0, s:1, rx:0, ry:0, rz:d * 9}); Object.assign(t, {ry:0}); fill(); put(); hide(true); spring({x:0, y:0, s:1, rx:0, ry:0, rz:0}); state = 'out'; }
+  const onKey = e => { if (e.key === 'Escape') back(); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); else if ((e.key === 'Enter' || e.key === ' ') && document.activeElement === el){ e.preventDefault(); turn(); } };
+  document.addEventListener('keydown', onKey);
+  let g = null;
+  st.onpointerdown = e => { if (state !== 'out') return; g = {x:e.clientX, y:e.clientY, ry:t.ry, m:'', lx:e.clientX, lt:performance.now(), v:0}; try { st.setPointerCapture(e.pointerId); } catch(x){} };
+  st.onpointermove = e => { if (!g){ if (state === 'out' && e.pointerType === 'mouse'){ const r = st.getBoundingClientRect(); spring({rx:-((e.clientY - r.top) / r.height - .5) * 16, rz:0}); } return; }
+    const dx = e.clientX - g.x, dy = e.clientY - g.y, now = performance.now(); g.v = g.v * .6 + (e.clientX - g.lx) / Math.max(1, now - g.lt) * .4; g.lx = e.clientX; g.lt = now;
+    if (!g.m && Math.hypot(dx, dy) > 7) g.m = dy > 0 && dy > Math.abs(dx) * 1.3 ? 'y' : 'r';
+    if (g.m === 'r') spring({ry:g.ry + dx * .62, rx:Math.max(-30, Math.min(30, -dy * .22))}); else if (g.m === 'y') spring({y:dy, x:dx * .4, s:1 - Math.min(.28, Math.max(0, dy) / 900), rz:dx * .02}); };
+  const up = e => { const s = g; g = null; if (!s || state !== 'out') return; if (!s.m){ turn(); return; } if (s.m === 'y'){ if (e.clientY - s.y > 90) back(); else spring({x:0, y:0, s:1, rz:0}); return; } spring({ry:Math.round((t.ry + s.v * 150) / 180) * 180, rx:0}); };
+  st.onpointerup = up; st.onpointercancel = () => { g = null; if (state === 'out') spring({x:0, y:0, s:1, rx:0, rz:0, ry:Math.round(t.ry / 180) * 180}); };
+  box.querySelector('[data-turn]').onclick = () => turn(); box.querySelector('[data-prev]').onclick = () => step(-1); box.querySelector('[data-next]').onclick = () => step(1); box.querySelector('[data-x]').onclick = () => back();
+  bg.onclick = () => { if (state === 'out') back(); };
+  fill(); take();
 }
 
 let casinoForce = true;
