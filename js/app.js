@@ -1791,8 +1791,8 @@ function fotoList(){ return Object.values(fotos).filter(f => person(f.pid) && !f
 function subscribeFotos(){
   db.collection('fotos').onSnapshot(snap => {
     const next = {}; snap.docs.forEach(d => { const v = d.data(); if (v && v.pid) next[d.id] = {id:d.id, ...v}; });
-    if (!fotosFirst) snap.docChanges().forEach(ch => { if (ch.type !== 'added') return; const v = ch.doc.data(); if (!v || v.pid === me || (v.g || MIB) !== curG || Date.now() - v.ts > 180000) return; const p = person(v.pid); if (p) toast(v.k === 'resto' ? `📸 ${emoTxt(p)} ${p.name} ha subido una foto de ${v.place || 'un restaurante'}` : `📸 ${emoTxt(p)} ${p.name} ha aportado una prueba`); });
-    fotosFirst = false; fotos = next; if (view === 'fotos' || view === 'comer') render();
+    if (!fotosFirst) snap.docChanges().forEach(ch => { if (ch.type !== 'added') return; const v = ch.doc.data(); if (!v || v.pid === me || (v.g || MIB) !== curG || Date.now() - v.ts > 180000) return; const p = person(v.pid); if (p) toast(v.k ? `📸 ${emoTxt(p)} ${p.name} ha subido una foto de ${v.place || 'un sitio'}` : `📸 ${emoTxt(p)} ${p.name} ha aportado una prueba`); });
+    fotosFirst = false; fotos = next; if (view === 'fotos' || view === 'comer') render(); else if (view === 'album') softRender();
   }, () => {});
   db.collection('likes').onSnapshot(snap => {
     const next = {}; snap.docs.forEach(d => { const v = d.data(); if (v && v.photo) next[d.id] = v; });
@@ -2099,6 +2099,7 @@ function askRating(s){
     if (!canWrite()) return;
     setFields(s, {nota:n, place:name}); close(); render();
     toast(`${n}/10 para ${name}. ${QUIPS(n)}`);
+    if (s.t === 'disco' && !discoFotos(placeKey(name)).length) toast(`¿Hay foto heavy de ${name}? Va detrás del cromo.`, {label:'Subirla', ms:10000, fn:() => openDiscoFoto(placeKey(name))});
   });
   setTimeout(() => { const i = $('#rateName'); if (i) i.focus({preventScroll:true}); }, 60);
 }
@@ -2132,7 +2133,7 @@ function placeCard(p, i){
     </summary>
     <div class="pl-votes">${p.notas.length ? p.notas.map(s => `<div class="pl-vote">${av(person(s.pid))}<span>${esc(person(s.pid)?.name || '¿?')} <small>· ${fmtNight(s.night)}</small></span><span class="n">${s.nota}</span></div>`).join('')
       : '<div class="pl-vote"><span></span><span><small>Nadie le ha puesto nota todavía.</small></span><span></span></div>'}</div>
-    <div class="pl-acts">${p.who.includes(me) ? `<button type="button" data-plrate>${mia ? 'Cambiar mi nota' : 'Ponerle nota'}</button>` : ''}${aqui && aqui.t === t && placeKey(aqui.place) === k ? '<span>Estás aquí ahora mismo</span>' : '<button type="button" data-plin>Fichar aquí</button>'}</div>
+    <div class="pl-acts">${p.who.includes(me) ? `<button type="button" data-plrate>${mia ? 'Cambiar mi nota' : 'Ponerle nota'}</button>` : ''}${aqui && aqui.t === t && placeKey(aqui.place) === k ? '<span>Estás aquí ahora mismo</span>' : '<button type="button" data-plin>Fichar aquí</button>'}${t === 'disco' ? '<button type="button" data-plfoto>Foto para el cromo</button>' : ''}</div>
   </details>`;
 }
 function renderTabernia(){
@@ -2159,6 +2160,7 @@ function renderTabernia(){
     if (abiertos.includes(d.dataset.pk)) d.open = true;
     const [t, k] = d.dataset.pk.split('|'), es = s => s.t === t && placeKey(s.place) === k;
     const r = d.querySelector('[data-plrate]'); if (r) r.onclick = () => askRating(allFich().filter(s => s.pid === me && es(s)).pop());
+    const nf = d.querySelector('[data-plfoto]'); if (nf) nf.onclick = () => openDiscoFoto(k);
     const f = d.querySelector('[data-plin]'); if (f) f.onclick = () => checkIn(t, null, allFich().filter(es).pop()?.place);
   });
 }
@@ -2683,7 +2685,7 @@ function alFront(c){
   const mv2 = c.t === 'resto' && c.precio ? ['Precio por cabeza', '€'.repeat(Math.round(c.precio)), Math.round(c.precio)] : ['Horas dentro', fmtH(c.hours), Math.ceil(c.hours / 3 / 3600e3)];
   return `<div class="cc t-${T.k} ${T.full ? 'full' : ''}" style="--tc:${A.c}"><div class="cc-in">
     <div class="cc-top"><span class="cc-stage">${AL_ONE[c.t]}</span><b class="cc-name">${esc(c.name)}</b><span class="cc-hp ${c.avg == null ? 'none' : ''}"><small>NOTA</small>${c.avg != null ? fmtPts(c.avg) : '–'}</span><span class="cc-type">${svgI(c.t)}</span></div>
-    <div class="cc-art" style="background:${c.t === 'resto' ? '#2A2A30' : alBg(c.hue)}">${c.photo ? crImg(c.photo) : c.t === 'resto' ? `<div class="cc-nophoto">${CAM_I}<span>Sin foto todavía</span></div>` : alArt(c) + (c.img ? `<img src="${esc(c.img)}" alt="" loading="lazy" onerror="this.remove()">` : '')}<i class="cc-holo"></i></div>
+    <div class="cc-art" style="background:${c.t === 'resto' ? '#2A2A30' : alBg(c.hue)}">${c.photo ? crImg(c.photo) : c.t === 'resto' ? `<div class="cc-nophoto">${CAM_I}<span>Sin foto todavía</span></div>` : alArt(c) + (c.img ? `<img src="${esc(c.img)}" alt="" loading="lazy" onerror="this.remove()">` : '')}<i class="cc-holo"></i>${c.t === 'disco' && discoFotos(c.ck.split('|')[1]).length ? `<span class="cc-cam" title="Tiene foto detrás">${CAM_I}</span>` : ''}</div>
     <div class="cc-strip">Nº ${nn} · ${AL_ONE[c.t]}${c.t === 'resto' && TMAP[c.tipo] ? ' ' + TMAP[c.tipo][1].toLowerCase() : ''} · última vez ${fmtNight(nightKey(c.last))}</div>
     <div class="cc-moves">
       <div class="cc-mv">${dots(Math.ceil(c.visits.length / 3))}<b>Visitas</b><em>${c.visits.length}</em></div>
@@ -2694,6 +2696,7 @@ function alFront(c){
   </div><i class="cc-foil"></i></div>`;
 }
 function alBack(c){
+  if (c.t === 'disco') return discoBack(c, discoFotos(c.ck.split('|')[1])[0]);
   const A = AL[c.t], T = c.tier;
   const rows = [
     ['Nota de la cuadrilla', c.avg != null ? `${fmtPts(c.avg)} (${plural(c.notas.length, 'nota', 'notas')})` : 'Sin nota todavía'],
@@ -2715,6 +2718,73 @@ function alBack(c){
     <div class="cb-who">${c.who.slice(0, 12).map(pid => av(person(pid))).join('')}</div>
     <div class="cb-f"><span>${A.n} · ${String(c.num).padStart(3, '0')}/${String(c.total).padStart(3, '0')}</span><span class="cc-sym ${T.c}">${T.sym}</span></div>
   </div><i class="cc-foil"></i></div>`;
+}
+/* ================= CROMOS DE DISCOTECA: por delante el local, por detrás la foto de la noche =================
+   La foto sale de una subida para el cromo (k:'disco') o de una de las Pruebas (dk = clave de la discoteca).
+   Si hay varias, en la carta manda la que más pulgares tenga. */
+const discoFotos = k => Object.values(fotos).filter(f => (f.k === 'disco' ? f.pk === k : f.dk === k) && (f.g || MIB) === curG && person(f.pid)).sort((a, b) => likeCount(b.id) - likeCount(a.id) || (b.dkTs || b.ts) - (a.dkTs || a.ts));
+const ncPos = f => /^\d{1,3}% \d{1,3}%$/.test(f?.pos || '') ? f.pos : '50% 35%';
+const ncImg = (f, src) => `<img class="nc-ph ${src || isImg(imgCache[f.id]) ? '' : 'loading'}" ${f.id ? `data-foto="${esc(f.id)}"` : ''} ${src || isImg(imgCache[f.id]) ? `src="${src || imgCache[f.id]}"` : ''} style="object-position:${ncPos(f)}" alt="${esc(f.caption || 'Foto de la noche')}" draggable="false">`;
+function discoBack(c, f, src){
+  const nn = String(c.num).padStart(3, '0'), d = f && f.night ? f.night.slice(2).split('-').reverse().join('.') : '', p = f && person(f.pid);
+  const st = [c.avg != null ? `Nota ${fmtPts(c.avg)}` : 'Sin nota', plural(c.visits.length, 'visita', 'visitas'), `${fmtH(c.hours)} dentro`];
+  return `<div class="cc cc-back cc-noche ${f ? '' : 'sin'}" style="--tc:${AL.disco.c}"><div class="cc-in">${f ? ncImg(f, src) + '<i class="nc-sh"></i>' : ''}
+    <div class="nc-top"><b>${esc(c.name)}</b><span>Nº ${nn}</span></div>
+    ${f ? `<span class="nc-date">${d}</span>` : `<div class="nc-no">${CAM_I}<b>Falta la foto</b><span>Subid lo más heavy que os haya pasado aquí dentro.</span></div>`}
+    <div class="nc-bot">${f ? `<p class="nc-cap" ${f.caption ? '' : 'hidden'}>${esc(f.caption || '')}</p><span class="nc-by">${av(p)} ${esc(p?.name || '¿?')}</span>` : ''}<span class="nc-st">${st.map(x => `<i>${x}</i>`).join('')}</span></div>
+  </div><i class="cc-foil"></i></div>`;
+}
+const discoDe = k => { const p = realm('disco').find(x => placeKey(x.name) === k); return p && {...p, num:1, hours:p.visits.reduce((a, v) => a + sessDur(v), 0)}; };
+// elegir foto: cámara, galería o una que ya esté en las Pruebas (primero las de las noches que estuvisteis allí)
+function openDiscoFoto(k){
+  const c = discoDe(k); if (!c || !canWrite()) return;
+  const nights = new Set(c.visits.map(v => v.night || nightKey(v.ts))), l = fotoList().filter(f => !f.dk).sort((a, b) => nights.has(b.night) - nights.has(a.night) || b.ts - a.ts).slice(0, 12), hay = l.some(f => nights.has(f.night));
+  const s = sheet(`<div class="nc-sheet"><h2>La foto de ${esc(c.name)}</h2><p>Va en la parte de atrás del cromo y la ve toda la cuadrilla.</p>
+    <div class="nc-up"><label class="btn">${CAM_I} Hacer foto<input type="file" accept="image/*" capture="environment" hidden></label><label class="btn ghost">${GAL_I} De la galería<input type="file" accept="image/*" hidden></label></div>
+    ${l.length ? `<h3>${hay ? 'O una de las Pruebas de aquella noche' : 'O una de las Pruebas'}</h3><div class="nc-grid">${l.map(f => `<button data-ncf="${esc(f.id)}" aria-label="Usar esta foto: ${esc(f.caption || 'sin pie')}">${ncImg({...f, pos:''})}${nights.has(f.night) ? '<i>Esa noche</i>' : ''}</button>`).join('')}</div>` : ''}</div>`, {label:'Foto del cromo'});
+  l.forEach(f => needImg(f.id));
+  s.el.querySelectorAll('input[type=file]').forEach(i => i.onchange = async () => { const file = i.files && i.files[0]; if (!file) return; let url; try { url = compressPhoto(await loadImage(file)); } catch(e){ toast(e.message || 'No se ha podido preparar esta foto. Prueba con otra.'); return; }
+    s.close(); discoPrev(c, k, {pid:me, night:nightKey(c.last), caption:''}, url); });
+  s.el.querySelectorAll('[data-ncf]').forEach(b => b.onclick = () => { const f = fotos[b.dataset.ncf]; if (!f || !isImg(imgCache[f.id])) return; s.close(); discoPrev(c, k, f, imgCache[f.id]); });
+}
+// se ve tal como quedará en la carta; la foto se recoloca arrastrándola
+function discoPrev(c, k, f, src){
+  const box = $('#fotoModal'), nueva = !f.id; let px = 50, py = 35; box.hidden = false;
+  box.innerHTML = `<div class="tcard rate-card"><div class="ttop"><button class="tskip" data-x>← Volver</button><span class="tstep">La foto del cromo</span><span></span></div>
+    <div class="tbody nc-pv"><div class="nc-prev" aria-label="Arrastra la foto para encuadrarla">${discoBack(c, {...f, id:f.id || '', pos:''}, src)}</div><div class="hint">Arrastra la foto para encuadrarla</div>
+      ${nueva ? '<input class="txt" id="ncCap" maxlength="60" placeholder="¿Qué estaba pasando aquí?" aria-label="Pie de foto">' : ''}<div class="err" id="ncErr" role="alert"></div>
+      <button class="btn" data-ok>Ponerla en el cromo</button></div></div>`;
+  const close = () => shut(box), pv = box.querySelector('.nc-prev'), im = pv.querySelector('.nc-ph'), cap = $('#ncCap'), el = pv.querySelector('.nc-cap'); let g = null;
+  if (cap) cap.oninput = () => { el.textContent = cap.value; el.hidden = !cap.value.trim(); };
+  ['touchstart', 'touchmove'].forEach(n => pv.addEventListener(n, e => e.stopPropagation(), {passive:true}));
+  pv.onpointerdown = e => { e.stopPropagation(); g = {x:e.clientX, y:e.clientY, px, py}; try { pv.setPointerCapture(e.pointerId); } catch(x){} };
+  pv.onpointermove = e => { if (!g) return; e.stopPropagation(); const w = im.clientWidth, h = im.clientHeight, s = Math.max(w / im.naturalWidth, h / im.naturalHeight), ox = im.naturalWidth * s - w, oy = im.naturalHeight * s - h, cl = v => Math.max(0, Math.min(100, Math.round(v)));
+    if (ox > 1) px = cl(g.px - (e.clientX - g.x) / ox * 100); if (oy > 1) py = cl(g.py - (e.clientY - g.y) / oy * 100); im.style.objectPosition = `${px}% ${py}%`; };
+  pv.onpointerup = pv.onpointercancel = e => { e.stopPropagation(); g = null; };
+  box.querySelector('[data-x]').onclick = close; box.onclick = e => { if (e.target === box) close(); };
+  box.querySelector('[data-ok]').onclick = async () => {
+    if (!canWrite(nueva && !isFB())) return; const b = box.querySelector('[data-ok]'), pos = `${px}% ${py}%`; b.disabled = true; b.textContent = 'Subiendo…'; let r;
+    try {
+      if (nueva) r = await guardaFoto(src, {pid:me, g:curG || MIB, ts:Date.now(), night:f.night, k:'disco', place:c.name, pk:k, frame:'neon', caption:cap.value.trim().slice(0, 60), pos, dkBy:me});
+      else { const up = {dk:k, dkTs:Date.now(), dkBy:me, pos}; r = await conPrisa(db.collection('fotos').doc(f.id).update(up), 3000); fotos[f.id] = {...fotos[f.id], ...up}; }
+      close(); render(); setTimeout(() => verDisco(k), RM ? 0 : 320); if (r === 'cola') toast(EN_COLA);
+    } catch(e){ b.disabled = false; b.textContent = 'Ponerla en el cromo'; $('#ncErr').textContent = writeErrMsg(e); }
+  };
+}
+// con el álbum de discotecas abierto, la carta sale sola y se da la vuelta para enseñar la foto
+function verDisco(k){
+  const i = view === 'album' && ab.open === 'disco' && !ab.busy && !document.querySelector('.al-view') ? ab.cards.findIndex(c => c.ck === 'disco|' + k) : -1;
+  if (i < 0){ toast('Foto puesta. La verás al darle la vuelta al cromo.'); return; }
+  const pg = Math.floor((ab.cards[i].num - 1) / AB_PER); if (pg !== ab.page){ ab.page = pg; renderAlbum(); }
+  takeCard(ab.cards, i, true);
+}
+async function quitaDisco(f){
+  if (!canWrite()) return false;
+  try {
+    if (f.k === 'disco'){ await db.collection('fotos').doc(f.id).delete(); db.collection('fotoimg').doc(f.id).delete().catch(() => {}); delete fotos[f.id]; }
+    else { await db.collection('fotos').doc(f.id).update({dk:''}); fotos[f.id] = {...fotos[f.id], dk:''}; }
+    return true;
+  } catch(e){ toast(writeErrMsg(e)); return false; }
 }
 function alLoadImgs(root){ (root || document).querySelectorAll('img[data-foto]').forEach(i => { const id = i.dataset.foto; if (isImg(imgCache[id])) { i.src = imgCache[id]; i.classList.remove('loading'); } else needImg(id); }); }
 // cierra el visor: la carta se encoge y cae un poco mientras vuelve la luz
@@ -2979,7 +3049,7 @@ const TOMO_IMG = {bar:'portadas/bar.webp', disco:'portadas/disco.webp'};
 const tomoCount = (got, all) => `<span class="tm-q">${got === all ? plural(all, 'cromo', 'cromos') : `${got} de ${all} cromos`}</span>`;
 const tomoHtml = (k, got, all, cls = '') => TOMO_IMG[k] ? `<span class="tm tm-img tm-${k} ${cls}" style="--kc:${AL[k].c}"><img src="${TOMO_IMG[k]}" alt="" draggable="false" decoding="sync"><i class="tm-sp"></i>${tomoCount(got, all)}<i class="tm-gl"></i></span>` : `<span class="tm tm-${k} ${cls}" style="--kc:${AL[k].c}"><i class="tm-sp"></i><i class="tm-fr"></i><i class="tm-c a"></i><i class="tm-c b"></i>
   <span class="tm-k">La Ronda</span><span class="tm-art">${TOMO_ART[k]}</span><b class="tm-n" style="--f:${k === 'resto' ? 11.4 : k === 'disco' ? 13.4 : 19}">${AL[k].n}</b>${tomoCount(got, all)}<i class="tm-gl"></i></span>`;
-const alRev = c => c && !c.lock ? `<div class="cc cc-rev t-${c.tier.k}" style="--tc:${AL[c.t].c}"><div class="cc-in"><i></i><span>LA RONDA</span></div></div>` : c ? '<div class="cc cc-rev lk"><div class="cc-in"></div></div>' : '';
+const alRev = c => { const f = c && !c.lock && c.t === 'disco' && discoFotos(c.ck.split('|')[1])[0]; return f ? `<div class="cc cc-rev cc-noche"><div class="cc-in">${ncImg(f)}</div></div>` : c && !c.lock ? `<div class="cc cc-rev t-${c.tier.k}" style="--tc:${AL[c.t].c}"><div class="cc-in"><i></i><span>LA RONDA</span></div></div>` : c ? '<div class="cc cc-rev lk"><div class="cc-in"></div></div>' : ''; };
 const AB_PER = 9, abPages = n => Math.max(1, Math.ceil((n + 1) / AB_PER));
 // hoja de la carpeta: por delante los cromos y por detrás sus reversos (en espejo, como en una hoja de verdad)
 function abPage(cards, open, pi, pages){
@@ -3072,6 +3142,7 @@ async function closeAlbum(){
 }
 /* ---- pasar hojas: el doblez es la mediatriz entre la esquina y el dedo; lo que queda más allá se refleja y enseña el reverso ---- */
 function bindBook(open, pages){
+  ab.cards = open;
   const bx = $('#bkPg'), P = [...bx.querySelectorAll('.pg')], U = bx.querySelector('.fs-u'), E = bx.querySelector('.fs-e'), pn = $('#alPn'); let W = 0, H = 0;
   const paint = () => { P.forEach((p, i) => { p.className = 'pg' + (i === ab.page ? ' on' : ''); p.inert = i !== ab.page; }); pn.textContent = `Hoja ${ab.page + 1} de ${pages}`; $('#bk').style.setProperty('--left', pages - 1 - ab.page);
     document.querySelectorAll('[data-alp]').forEach(b => { b.disabled = Number(b.dataset.alp) < 0 ? ab.page === 0 : ab.page === pages - 1; }); };
@@ -3122,25 +3193,35 @@ function bindBook(open, pages){
   size(); paint();
 }
 /* ---- sacar el cromo: sube por la abertura de la funda, sale del plástico y viene a tu mano. Se gira con el dedo y vuelve a su sitio ---- */
-function takeCard(cards, idx){
+function takeCard(cards, idx, gira){
   document.querySelector('.al-view')?.remove();
   const box = document.createElement('div'); box.className = 'al-view cx'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
   box.innerHTML = `<i class="cx-bg"></i><div class="cx-st"><div class="cx-c" role="button" tabindex="0" aria-label="Cromo. Toca para darle la vuelta"><div class="cx-f fr"></div><div class="cx-f bk"></div></div></div><i class="cx-pl"></i>
-    <div class="cx-ui"><div class="al-ctrl"><button data-prev aria-label="Cromo anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="main" data-turn>Dar la vuelta</button><button data-next aria-label="Cromo siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="cx-x"><span></span><button class="al-up" data-x>Guardar en la funda</button></div><p class="al-hint">Gíralo con el dedo · Tira hacia abajo para guardarlo</p></div>`;
+    <div class="cx-ui"><div class="cx-ft"></div><div class="al-ctrl"><button data-prev aria-label="Cromo anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button class="main" data-turn>Dar la vuelta</button><button data-next aria-label="Cromo siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="cx-x"><span></span><button class="al-up" data-x>Guardar en la funda</button></div><p class="al-hint">Gíralo con el dedo · Tira hacia abajo para guardarlo</p></div>`;
   document.body.appendChild(box); document.body.classList.add('al-open'); ab.busy = true; holdAnim(3e5);
   const st = box.querySelector('.cx-st'), el = box.querySelector('.cx-c'), F = el.querySelector('.fr'), B = el.querySelector('.bk'), pl = box.querySelector('.cx-pl'), bg = box.querySelector('.cx-bg'), ui = box.querySelector('.cx-ui');
-  const p = {x:0, y:0, s:1, rx:0, ry:0, rz:0}, v = {x:0, y:0, s:0, rx:0, ry:0, rz:0}, t = {x:0, y:0, s:1, rx:0, ry:0, rz:0}; let cur = idx, live = false, raf = 0, last = 0, side = -1, state = 'in', sk = 0;
+  const p = {x:0, y:0, s:1, rx:0, ry:0, rz:0}, v = {x:0, y:0, s:0, rx:0, ry:0, rz:0}, t = {x:0, y:0, s:1, rx:0, ry:0, rz:0}; let cur = idx, live = false, raf = 0, last = 0, side = -1, state = 'in', sk = 0, fid = null, flash = false;
   const put = () => { el.style.transform = `translate3d(${p.x.toFixed(2)}px,${p.y.toFixed(2)}px,0) scale(${p.s.toFixed(4)}) rotateX(${p.rx.toFixed(2)}deg) rotateY(${p.ry.toFixed(2)}deg) rotateZ(${p.rz.toFixed(2)}deg)`;
-    const s = Math.cos(p.ry * Math.PI / 180) >= 0 ? 0 : 1; if (s !== side){ side = s; F.style.visibility = s ? 'hidden' : 'visible'; B.style.visibility = s ? 'visible' : 'hidden'; }
+    const s = Math.cos(p.ry * Math.PI / 180) >= 0 ? 0 : 1; if (s !== side){ side = s; F.style.visibility = s ? 'hidden' : 'visible'; B.style.visibility = s ? 'visible' : 'hidden'; box.classList.toggle('dorso', !!s); if (state !== 'bye') lado(s); }
     if (Math.abs(v.ry) > 240 && ++sk % 4) return; // girando deprisa el brillo se repinta menos: el giro va antes
     el.style.setProperty('--mx', `${(50 + Math.sin(p.ry * Math.PI / 180) * 90).toFixed(0)}%`); el.style.setProperty('--my', `${(50 - p.rx * 2.2).toFixed(0)}%`); };
   const run = now => { raf = 0; if (!live || !box.isConnected) return; const dt = Math.min(.032, (now - last) / 1000 || .016); last = now; let busy = false;
     for (const k in p){ const st = k === 'ry' ? 90 : 170, dm = k === 'ry' ? 14 : 20; v[k] += ((t[k] - p[k]) * st - v[k] * dm) * dt; p[k] += v[k] * dt; if (Math.abs(t[k] - p[k]) > .02 || Math.abs(v[k]) > .05) busy = true; else { p[k] = t[k]; v[k] = 0; } }
     put(); if (busy) raf = requestAnimationFrame(run); };
   const spring = o => { Object.assign(t, o); live = true; if (RM){ Object.assign(p, t); put(); return; } if (!raf){ last = performance.now(); raf = requestAnimationFrame(run); } };
-  const fill = () => { const c = cards[cur]; box.setAttribute('aria-label', `Cromo ${c.num}: ${c.name}`); F.innerHTML = alFront(c); B.innerHTML = alBack(c); alLoadImgs(box); side = -1;
+  /* discotecas: al girar salta el flash y, con la foto a la vista, se vota, se pasa a otra o se quita */
+  const dk = () => cards[cur].t === 'disco' ? cards[cur].ck.split('|')[1] : null, foto = () => { const l = dk() ? discoFotos(dk()) : []; return l.find(f => f.id === fid) || l[0]; };
+  const lado = s => { const f = foto(); box.querySelector('[data-turn]').textContent = f ? (s ? 'Ver el local' : 'Ver la noche') : 'Dar la vuelta';
+    if (s && f && !flash){ flash = true; vib(18); if (!RM){ const w = document.createElement('i'); w.className = 'nc-fl'; B.appendChild(w); w.animate([{opacity:.95}, {opacity:.7, offset:.12}, {opacity:0}], {duration:620, easing:'ease-out', fill:'forwards'}).onfinish = () => w.remove(); B.querySelector('.nc-ph')?.animate([{filter:'brightness(2.2) saturate(.3)', transform:'scale(1.08)'}, {filter:'none', transform:'none'}], {duration:760, easing:'ease-out'}); } } };
+  const chips = () => { const ft = box.querySelector('.cx-ft'), f = foto(), l = f ? discoFotos(dk()) : []; if (!f){ ft.innerHTML = ''; return; } fid = f.id;
+    ft.innerHTML = `${likeBtn(f)}${l.length > 1 ? `<button data-otra>Siguiente · ${l.findIndex(x => x.id === f.id) + 1} de ${l.length}</button>` : ''}${f.pid === me || f.dkBy === me ? '<button data-quita>Quitar</button>' : ''}`;
+    ft.querySelector('[data-like]').onclick = () => { toggleLike(f.id); chips(); };
+    const o = ft.querySelector('[data-otra]'); if (o) o.onclick = () => { fid = l[(l.findIndex(x => x.id === f.id) + 1) % l.length].id; vib(8); dorso(); };
+    const q = ft.querySelector('[data-quita]'); if (q) q.onclick = async () => { if (!q.dataset.arm){ q.dataset.arm = 1; q.textContent = '¿Seguro? Toca otra vez'; return; } if (await quitaDisco(f)){ fid = null; dorso(); renderAlbum(); toast(f.k === 'disco' ? 'Foto quitada.' : 'Fuera del cromo. Sigue en las Pruebas.'); } }; };
+  const dorso = () => { const f = foto(); fid = f ? f.id : null; B.innerHTML = discoBack(cards[cur], f); alLoadImgs(box); chips(); };
+  const fill = () => { const c = cards[cur]; fid = null; flash = false; box.setAttribute('aria-label', `Cromo ${c.num}: ${c.name}`); F.innerHTML = alFront(c); B.innerHTML = alBack(c); chips(); alLoadImgs(box); side = -1;
     box.querySelector('[data-prev]').disabled = !cur; box.querySelector('[data-next]').disabled = cur === cards.length - 1;
-    const u = box.querySelector('.cx-x span'); u.innerHTML = c.t === 'resto' ? `<label class="al-up">${CAM_I} ${c.photo ? 'Añadir foto' : 'Subir foto'}<input type="file" accept="image/*" hidden></label>` : ''; const inp = u.querySelector('input'); if (inp) inp.onchange = () => { const f = inp.files && inp.files[0]; if (f){ back().then(() => restoUpload(f, c.name)); } }; };
+    const u = box.querySelector('.cx-x span'); u.innerHTML = c.t === 'resto' ? `<label class="al-up">${CAM_I} ${c.photo ? 'Añadir foto' : 'Subir foto'}<input type="file" accept="image/*" hidden></label>` : c.t === 'disco' ? `<button class="al-up" data-nf>${CAM_I} ${foto() ? 'Añadir foto' : 'Poner foto'}</button>` : ''; const nf = u.querySelector('[data-nf]'); if (nf) nf.onclick = () => back().then(() => openDiscoFoto(c.ck.split('|')[1])); const inp = u.querySelector('input'); if (inp) inp.onchange = () => { const f = inp.files && inp.files[0]; if (f){ back().then(() => restoUpload(f, c.name)); } }; };
   const pocket = () => document.querySelector(`.pg.on .pk-s[data-ck="${CSS.escape(cards[cur].ck)}"]`);
   // dónde está la carta dentro de su funda, medido desde el centro de la pantalla
   const home = () => { const s = pocket(); if (!s) return null; const c = s.querySelector('.cc').getBoundingClientRect(), r = s.getBoundingClientRect(), z = st.getBoundingClientRect(); return {s, r, x:c.left + c.width/2 - z.left - z.width/2, y:c.top + c.height/2 - z.top - z.height/2, k:c.width / z.width, h:r.height}; };
@@ -3186,7 +3267,7 @@ function takeCard(cards, idx){
   st.onpointerup = up; st.onpointercancel = () => { g = null; if (state === 'out') spring({x:0, y:0, s:1, rx:0, rz:0, ry:Math.round(t.ry / 180) * 180}); };
   box.querySelector('[data-turn]').onclick = () => turn(); box.querySelector('[data-prev]').onclick = () => step(-1); box.querySelector('[data-next]').onclick = () => step(1); box.querySelector('[data-x]').onclick = () => back();
   bg.onclick = () => { if (state === 'out') back(); };
-  fill(); take();
+  fill(); take().then(() => { if (gira) setTimeout(() => turn(), RM ? 0 : 520); });
 }
 
 let casinoForce = true;
@@ -5665,7 +5746,7 @@ const TUTO = [
   {ill:'podium',  tab:'group', t:'El grupo y El top', p:'En El grupo, quién está fichado, quién va para casa y las gráficas. En El top, el podio de barriles y La cuenta: el tique de la noche, para mandarlo al grupo.', joke:'Spoiler: el problema del grupo eres tú.'},
   {ill:'fotos',   tab:'fotos', t:'Pruebas del Delito', p:'Sube fotos con un marco de broma y dales pulgar arriba. ¿Alguien suelta una barbaridad? Guárdala desde el +: se abre a las 10:00.', joke:'Lo que se sube, no se olvida.'},
   {ill:'casino',  tab:'casino', t:'Gran Casino Resaca', p:'Póker y ajedrez con la cuadrilla, tragaperras pirata, ruleta, blackjack, más o menos, dados y La Verdad con 500 preguntas picantes.', joke:'La banca siempre gana. Tú, a veces bebes.'},
-  {ill:'tabernia', tab:'album', t:'El Álbum, Tabernia y Comilonas', p:'Cada sitio es un cromo del Álbum: los nuevos llegan en sobre los domingos. Bares y discotecas en Tabernia; restaurantes en Comilonas, con su guía. Todo con la nota media.', joke:'Que los dioses del vermut nos protejan.'},
+  {ill:'tabernia', tab:'album', t:'El Álbum, Tabernia y Comilonas', p:'Cada sitio es un cromo y los nuevos llegan en sobre los domingos. Los de discoteca llevan vuestra foto detrás. Bares y discotecas, en Tabernia; restaurantes, en Comilonas.', joke:'Que los dioses del vermut nos protejan.'},
   {ill:'neon',    tab:'burdel', t:'El Burdel', p:'Solteros: +20 por lío y +10 si hay koito. En pareja: +25 por ayudar a otro. ¿Dudas? El botón ? de arriba.', joke:'Lo que pasa en el burdel, se queda en el burdel.'}
 ];
 const PK_TUTO = [

@@ -1,6 +1,6 @@
 // La Ronda · la app se guarda entera en el móvil: abre al momento y funciona sin cobertura.
 // VERSION la pone scripts/version.mjs cada vez que cambia algo.
-const VERSION = '3032431c97';
+const VERSION = '78f6b2083f';
 const SHELL = 'ronda-app-' + VERSION, MEDIA = 'ronda-media-v1';
 const CORE = ['./', 'css/app.css?v=' + VERSION, 'js/app.js?v=' + VERSION, 'config.js', 'vendor/firebase-app-compat.js', 'vendor/firebase-firestore-compat.js', 'manifest.webmanifest', 'icon-192.png'];
 const FONTS = ['anton', 'bricolage', 'bagel', 'jet5', 'jet7', 'caveat', 'rye'].map(f => `fonts/${f}.woff2`).concat('portadas/bar.webp', 'portadas/disco.webp', 'portadas/bar-m.webp', 'portadas/disco-m.webp');
