@@ -2022,13 +2022,29 @@ const TIPOS = [['italiano','Italiano','#3BAA5C'],['japones','Japonés','#F06292'
   ['indio','Indio','#FF7043'],['peruano','Peruano','#AB47BC'],['arabe','Árabe','#D4A15A'],['veggie','Vegetariano','#66BB6A'],['brunch','Brunch','#FFD54F'],['otro','Otro','#B0BEC5']];
 const TMAP = Object.fromEntries(TIPOS.map(t => [t[0], t]));
 const tipoChip = k => TMAP[k] ? `<span class="cr-tipo" style="--tc:${TMAP[k][2]}">${TMAP[k][1]}</span>` : '';
-const tipoChips = sel => `<div class="cr-q">¿Qué tipo de cocina?</div><div class="cr-chips cr-tipos">${TIPOS.map(([k, l]) => `<button type="button" class="seg" data-tipo="${k}" aria-pressed="${sel === k}">${l}</button>`).join('')}</div>`;
+// a la vista, las seis cocinas que más se repiten en la cuadrilla (y la elegida); el resto, tras «Más»
+function tipoChips(sel){
+  const n = {}; allFich().forEach(x => { if (x.t === 'resto' && x.tipo) n[x.tipo] = (n[x.tipo] || 0) + 1; });
+  const l = [...TIPOS].sort((a, b) => (n[b[0]] || 0) - (n[a[0]] || 0));
+  return `<div class="cr-q">¿Qué tipo de cocina?</div><div class="cr-chips cr-tipos corto">${l.map(([k, t], i) => `<button type="button" class="seg ${i > 5 ? 'resto' : ''}" data-tipo="${k}" aria-pressed="${sel === k}">${t}</button>`).join('')}<button type="button" class="seg mas" onclick="this.parentNode.classList.remove('corto')">Más…</button></div>`;
+}
 // el tipo de un restaurante es el que más ha puesto la cuadrilla (a igualdad, el más reciente)
 // tipos que David dijo a mano para los restaurantes de antes de las etiquetas (si alguien elige otro, manda el suyo)
 const TIPO_SEED = {'florentine':'italiano', 'florentine madrid':'italiano', 'sushi mochi':'japones'};
 const restoTipo = name => { const k = placeKey(name), c = {}; allFich().filter(x => x.t === 'resto' && x.tipo && TMAP[x.tipo] && placeKey(x.place) === k).forEach(x => { c[x.tipo] = (c[x.tipo] || 0) + 1 + x.ts / 1e16; }); return Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0] || TIPO_SEED[k] || null; };
 const starsHtml = avg => `<span class="gd-stars" role="img" aria-label="${fmtPts(Math.round(avg) / 2)} de 5 estrellas"><span class="bg" aria-hidden="true">★★★★★</span><span class="fg" aria-hidden="true" style="width:${Math.max(0, Math.min(100, avg * 10)).toFixed(1)}%">★★★★★</span></span>`;
 const comentIn = (id, v) => `<div class="cr-q">Un comentario para la guía <small>(opcional)</small></div><input class="txt" id="${id}" maxlength="120" placeholder="Por ejemplo: la mejor carbonara de Madrid" value="${esc(v || '')}" aria-label="Comentario para la guía">`;
+const notaGrid = nota => `<div class="cr-q">Nota</div><div class="rate-grid">${Array.from({length:10}, (_, i) => `<button type="button" data-n="${i+1}" aria-pressed="${nota === i+1}" style="--nc:${notaColor(i+1)}" aria-label="Nota ${i+1}">${i+1}</button>`).join('')}</div>`;
+const restoExtra = (p, ids, foto = '') => `<details class="cr-mas" ${p.precio || p.plato || p.coment || p.repe != null ? 'open' : ''}><summary><b>${p.nota ? 'Detalles' : 'Añadir detalles'}</b><small>precio, plato${foto ? ', foto' : ''}…</small></summary>
+      <div class="cr-q">¿Cuánto por cabeza?</div>
+      <div class="cr-chips">${PRECIOS.map(([v, l]) => `<button type="button" class="seg" data-p="${v}" aria-pressed="${p.precio === v}">${'€'.repeat(v)}<small>${l}</small></button>`).join('')}</div>
+      <div class="cr-q">El plato que hay que pedir</div>
+      <input class="txt" id="${ids[0]}" maxlength="40" placeholder="Por ejemplo: las croquetas" value="${esc(p.plato || '')}" aria-label="Plato recomendado">
+      ${comentIn(ids[1], p.coment)}
+      <div class="cr-q">¿Repetirías?</div>
+      <div class="cr-chips"><button type="button" class="seg" data-r="1" aria-pressed="${p.repe === true}">Sí, volvería</button><button type="button" class="seg" data-r="0" aria-pressed="${p.repe === false}">Una y no más</button></div>${foto}</details>`;
+// dice qué falta y te lleva hasta ello
+function crFalta(errId, msg, sel){ const box = $('#rateModal'); $(errId).textContent = msg; let e = box.querySelector(sel); if (!e) return; if (e.tagName === 'INPUT') e.focus({preventScroll:true}); else e = e.closest('.cr-chips,.rate-grid')?.previousElementSibling || e; e.scrollIntoView({behavior:RM ? 'auto' : 'smooth', block:'center'}); }
 function askRestoRating(s){
   if (!canWrite()) return; rateOf = s.ts;
   const box = $('#rateModal'); box.hidden = false;
@@ -2042,19 +2058,11 @@ function askRestoRating(s){
       <h2>¿Qué tal ${s.place ? esc(s.place) : 'el restaurante'}?</h2>
       ${s.place ? '' : `<input class="txt" id="rateName" maxlength="40" placeholder="¿Cómo se llama el restaurante?" aria-label="Nombre del restaurante">
         ${sugg.length ? `<div class="rate-sugg">${sugg.map(n => `<button type="button" class="seg" data-name="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}`}
+      ${notaGrid(nota)}
       ${tipoChips(tipo)}
-      <div class="cr-q">Nota</div>
-      <div class="rate-grid">${Array.from({length:10}, (_, i) => `<button type="button" data-n="${i+1}" aria-pressed="${nota === i+1}" style="--nc:${notaColor(i+1)}" aria-label="Nota ${i+1}">${i+1}</button>`).join('')}</div>
-      <div class="cr-q">¿Cuánto por cabeza? <small>(opcional)</small></div>
-      <div class="cr-chips">${PRECIOS.map(([v, l]) => `<button type="button" class="seg" data-p="${v}" aria-pressed="${precio === v}">${'€'.repeat(v)}<small>${l}</small></button>`).join('')}</div>
-      <div class="cr-q">El plato que hay que pedir <small>(opcional)</small></div>
-      <input class="txt" id="rPlato" maxlength="40" placeholder="Por ejemplo: las croquetas" value="${esc(prev.plato || '')}" aria-label="Plato recomendado">
-      ${comentIn('rComent', prev.coment)}
-      <div class="cr-q">¿Repetirías?</div>
-      <div class="cr-chips"><button type="button" class="seg" data-r="1" aria-pressed="${repe === true}">Sí, volvería</button><button type="button" class="seg" data-r="0" aria-pressed="${repe === false}">Una y no más</button></div>
-      <div class="err" id="rateErr" role="alert"></div>
-      <button class="btn" type="submit">Guardar nota</button>
-    </div></form>`;
+      ${restoExtra(prev, ['rPlato', 'rComent'])}
+    </div>
+    <div class="cr-ft"><div class="err" id="rateErr" role="alert"></div><button class="btn" type="submit">Guardar nota</button></div></form>`;
   const close = () => { shut(box); };
   const press = (sel, val, attr) => box.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', String(b.dataset[attr] === String(val))));
   box.querySelector('[data-x]').onclick = close;
@@ -2067,9 +2075,9 @@ function askRestoRating(s){
   $('#crRateF').onsubmit = e => {
     e.preventDefault();
     const name = (s.place || ($('#rateName')?.value || '')).trim().replace(/\s+/g, ' ').slice(0, 40);
-    if (!name){ $('#rateErr').textContent = 'Dinos cómo se llama, que si no no cuenta.'; $('#rateName').focus(); return; }
-    if (!tipo){ $('#rateErr').textContent = 'Elige qué tipo de cocina es, que si no no sale en los filtros de la guía.'; return; }
-    if (!nota){ $('#rateErr').textContent = 'Falta la nota: toca un número del 1 al 10.'; return; }
+    if (!name){ crFalta('#rateErr', 'Dinos cómo se llama, que si no no cuenta.', '#rateName'); return; }
+    if (!nota){ crFalta('#rateErr', 'Falta la nota: toca un número del 1 al 10.', '[data-n]'); return; }
+    if (!tipo){ crFalta('#rateErr', 'Falta el tipo de cocina, para los filtros de la guía.', '[data-tipo]'); return; }
     if (!canWrite()) return;
     const plato = $('#rPlato').value.trim().replace(/\s+/g, ' ').slice(0, 40), coment = $('#rComent').value.trim().replace(/\s+/g, ' ').slice(0, 120);
     setFields(s, {nota, place:name, precio: precio || null, plato, repe, tipo, coment});
@@ -2152,25 +2160,15 @@ function addRestoManual(pre = {}){
       ${!fixed && sugg.length ? `<div class="rate-sugg">${sugg.map(n => `<button type="button" class="seg" data-name="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
       ${joins.length ? `<div class="cr-q">¿Con quién fuiste?</div>
         <div class="cr-chips">${joins.map((v, i) => `<button type="button" class="seg" data-join="${i}" aria-pressed="${i === join}">Con ${esc(person(v.pid)?.name || '¿?')} · ${fmtNight(nightKey(v.ts))} · ${mealOf(v.ts)}</button>`).join('')}<button type="button" class="seg" data-join="-1" aria-pressed="false">Otro día</button></div>` : ''}
-      ${tipoChips(tipo)}
       <div class="cr-when" id="caWhen" ${join >= 0 ? 'hidden' : ''}><div class="cr-q">¿Cuándo?</div>
         <div class="cr-chips">${[['hoy','Hoy'],['ayer','Ayer'],['otro','Otro día']].map(([k, l]) => `<button type="button" class="seg" data-day="${k}" aria-pressed="${day === k}">${l}</button>`).join('')}</div>
         <input type="date" id="caDate" value="${dayStr(yest)}" max="${dayStr(today)}" hidden aria-label="Día">
         <div class="cr-chips">${[['comida','Comida'],['cena','Cena']].map(([k, l]) => `<button type="button" class="seg" data-meal="${k}" aria-pressed="${meal === k}">${l}</button>`).join('')}</div></div>
-      <div class="cr-q">Nota</div>
-      <div class="rate-grid">${Array.from({length:10}, (_, i) => `<button type="button" data-n="${i+1}" aria-pressed="false" style="--nc:${notaColor(i+1)}" aria-label="Nota ${i+1}">${i+1}</button>`).join('')}</div>
-      <div class="cr-q">¿Cuánto por cabeza? <small>(opcional)</small></div>
-      <div class="cr-chips">${PRECIOS.map(([v, l]) => `<button type="button" class="seg" data-p="${v}" aria-pressed="false">${'€'.repeat(v)}<small>${l}</small></button>`).join('')}</div>
-      <div class="cr-q">El plato que hay que pedir <small>(opcional)</small></div>
-      <input class="txt" id="caPlato" maxlength="40" placeholder="Por ejemplo: las croquetas" aria-label="Plato recomendado">
-      ${comentIn('caComent', '')}
-      <div class="cr-q">¿Repetirías?</div>
-      <div class="cr-chips"><button type="button" class="seg" data-r="1" aria-pressed="false">Sí, volvería</button><button type="button" class="seg" data-r="0" aria-pressed="false">Una y no más</button></div>
-      <label class="seg cr-file">${CAM_I.replace('<svg ', '<svg style="width:15px;height:15px;vertical-align:-2px" ')} <span id="caFileL">Añadir una foto</span><small>(opcional)</small><input type="file" accept="image/*" hidden id="caFile"></label>
-      <div class="err" id="caErr" role="alert"></div>
-      <button class="btn" type="submit">Guardar restaurante</button>
-      <div class="hint">Cuenta como si hubieras fichado: sale en Comilonas, en tus stats y en las de la cuadrilla.</div>
-    </div></form>`;
+      ${notaGrid(0)}
+      ${tipoChips(tipo)}
+      ${restoExtra({}, ['caPlato', 'caComent'], `<label class="seg cr-file">${CAM_I} <span id="caFileL">Añadir una foto</span><input type="file" accept="image/*" hidden id="caFile"></label>`)}
+    </div>
+    <div class="cr-ft"><div class="err" id="caErr" role="alert"></div><button class="btn" type="submit">Guardar restaurante</button></div></form>`;
   const close = () => { shut(box); };
   const press = (sel, val, attr) => box.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', String(b.dataset[attr] === String(val))));
   box.querySelector('[data-x]').onclick = close;
@@ -2189,9 +2187,9 @@ function addRestoManual(pre = {}){
   $('#crAddF').onsubmit = e => {
     e.preventDefault();
     const name = $('#caName').value.trim().replace(/\s+/g, ' ').slice(0, 40);
-    if (!name){ $('#caErr').textContent = 'Dinos cómo se llama el restaurante.'; $('#caName').focus(); return; }
-    if (!tipo){ $('#caErr').textContent = 'Elige qué tipo de cocina es, que si no no sale en los filtros de la guía.'; return; }
-    if (!nota){ $('#caErr').textContent = 'Falta la nota: toca un número del 1 al 10.'; return; }
+    if (!name){ crFalta('#caErr', 'Dinos cómo se llama el restaurante.', '#caName'); return; }
+    if (!nota){ crFalta('#caErr', 'Falta la nota: toca un número del 1 al 10.', '[data-n]'); return; }
+    if (!tipo){ crFalta('#caErr', 'Falta el tipo de cocina, para los filtros de la guía.', '[data-tipo]'); return; }
     const jv = join >= 0 ? joins[join] : null;
     const base = jv ? new Date(jv.ts) : day === 'hoy' ? new Date() : day === 'ayer' ? new Date(Date.now() - 86400e3) : new Date(($('#caDate').value || dayStr(yest)) + 'T12:00:00');
     if (isNaN(base)){ $('#caErr').textContent = 'Elige un día válido.'; return; }
@@ -2208,7 +2206,6 @@ function addRestoManual(pre = {}){
     toast(jv ? `Apuntado: estuviste en ${name} con ${person(jv.pid)?.name || 'la cuadrilla'}. ${C_QUIPS(nota)}` : `${name} apuntado con un ${nota}. ${C_QUIPS(nota)}`);
     if (file) setTimeout(() => restoUpload(file, name), 350);
   };
-  setTimeout(() => $('#caName')?.focus({preventScroll:true}), 60);
 }
 // cambia el nombre de un restaurante para toda la cuadrilla: fichajes y fotos
 function renameResto(p){

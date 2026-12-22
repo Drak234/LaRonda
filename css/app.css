@@ -2339,6 +2339,20 @@ body.offline .now-m{display:none}
 .up-back .seg{display:inline-flex;align-items:center;gap:6px}.up-back .seg svg{width:16px;height:16px}
 .btn:disabled{opacity:.6}
 
+/* restaurante: lo obligatorio a la vista, los detalles plegados y Guardar siempre a mano */
+.alta .pick-sec:has(.arts){display:none}
+.cr-tipos.corto .seg.resto:not([aria-pressed="true"]),.cr-tipos:not(.corto) .mas{display:none}
+.cr-tipos .mas{border-style:dashed}
+.cr-mas{width:100%;margin-top:10px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);padding:0 12px}
+.cr-mas[open]{display:grid;gap:8px;justify-items:center;padding-bottom:14px}
+.cr-mas summary{display:flex;align-items:baseline;gap:8px;min-height:48px;padding:12px 2px;cursor:pointer;list-style:none;width:100%}.cr-mas summary::-webkit-details-marker{display:none}
+.cr-mas summary b{white-space:nowrap}.cr-mas summary::before{content:"+";font-weight:800;font-size:20px;line-height:1;color:var(--acc)}.cr-mas[open] summary::before{content:"–"}
+.cr-mas summary small{color:var(--muted);font-size:13px}
+.cr-file{display:inline-flex;align-items:center;gap:6px}.cr-file svg{width:17px;height:17px}
+.cr-ft{position:sticky;bottom:0;z-index:3;display:grid;gap:6px;padding:12px 20px calc(16px + env(safe-area-inset-bottom,0px));margin-bottom:calc(-1*env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--surface) 24%);text-align:center}
+body.gta .cr-ft{background:linear-gradient(transparent,#170C36 24%)}
+.cr-ft .err{min-height:0}.cr-ft .err:empty{display:none}
+
 /* ===== equipo · motion ===== */
 
 /* ===== equipo · ideas ===== */
