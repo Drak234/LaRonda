@@ -1109,22 +1109,25 @@ const VIEWS = {
   group:{n:'El grupo', hub:'cuadrilla', i:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'},
   top:{n:'El top', hub:'cuadrilla', theme:'tavern', i:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>'},
   fotos:{n:'Pruebas', hub:'cuadrilla', i:'<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>'},
-  tabernia:{n:'Tabernia', hub:'sitios', theme:'fantasy', i:'<path d="M4 21V9l2-1V4h2v2h2V4h4v2h2V4h2v4l2 1v12z"/><path d="M10 21v-4a2 2 0 0 1 4 0v4"/>'},
-  comer:{n:'Comilonas', hub:'sitios', theme:'gastro', i:'<path d="M5 3v5a2.5 2.5 0 0 0 5 0V3M7.5 3v18"/><path d="M18 21V3c-2.4 1.3-3.8 3.9-3.8 7v4.2H18"/>'},
-  album:{n:'Álbum', hub:'sitios', theme:'album', i:'<rect x="3" y="5" width="11" height="15" rx="2"/><path d="M14 7.5l4.6 1.4a1.6 1.6 0 0 1 1.1 2l-3 9.6a1.6 1.6 0 0 1-2 1.1L11 20.6"/><path d="M6.5 15.5h4"/>'},
+  album:{n:'Álbum', hub:'album', theme:'album', i:'<rect x="3" y="5" width="11" height="15" rx="2"/><path d="M14 7.5l4.6 1.4a1.6 1.6 0 0 1 1.1 2l-3 9.6a1.6 1.6 0 0 1-2 1.1L11 20.6"/><path d="M6.5 15.5h4"/>'},
+  tabernia:{n:'Tabernia', hub:'album', theme:'fantasy', i:'<path d="M4 21V9l2-1V4h2v2h2V4h4v2h2V4h2v4l2 1v12z"/><path d="M10 21v-4a2 2 0 0 1 4 0v4"/>'},
+  comer:{n:'Comilonas', hub:'album', theme:'gastro', i:'<path d="M5 3v5a2.5 2.5 0 0 0 5 0V3M7.5 3v18"/><path d="M18 21V3c-2.4 1.3-3.8 3.9-3.8 7v4.2H18"/>'},
   casino:{n:'Casino', hub:'vicio', theme:'casino', i:'<rect x="3" y="3" width="13" height="13" rx="3"/><path d="M16 8h2a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-7a3 3 0 0 1-3-3v-2"/><circle cx="7.5" cy="7.5" r=".9" fill="currentColor"/><circle cx="11.5" cy="11.5" r=".9" fill="currentColor"/>'},
   burdel:{n:'El Burdel', hub:'vicio', theme:'neon', i:'<path d="M12 20s-7.5-4.6-7.5-10A4 4 0 0 1 12 7.6 4 4 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>'},
   banco:{n:'El Banco', hub:'vicio', theme:'bank', i:'<path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18M4 18h16"/>'}
 };
+const PIN_P = '<path d="M12 21s-7-6.2-7-11.4A7 7 0 0 1 19 9.6c0 5.2-7 11.4-7 11.4z"/><circle cx="12" cy="9.6" r="2.5"/>';
 const VORDER = Object.keys(VIEWS), THEMES = [...new Set(Object.values(VIEWS).map(v => v.theme).filter(Boolean))];
 const HUBS = {
   barra:{n:'La barra', i:VIEWS.mine.i},
   cuadrilla:{n:'Cuadrilla', i:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>'},
-  sitios:{n:'Sitios', i:'<path d="M12 21s-7-6.2-7-11.4A7 7 0 0 1 19 9.6c0 5.2-7 11.4-7 11.4z"/><circle cx="12" cy="9.6" r="2.5"/>'},
+  album:{n:'Álbum', i:VIEWS.album.i},
   vicio:{n:'Vicio', i:'<path d="M12 21.5c3.900 0 6.700-2.800 6.700-6.700 0-4.100-2.900-6.100-4.100-10.300-2 1.900-3 4.100-2.800 6.500-1.100-.8-2-2.100-2.100-3.800C7 9.200 5.300 11.900 5.300 14.800c0 3.900 2.800 6.700 6.700 6.700z"/><path d="M12 21.5c-1.600 0-2.800-1.300-2.800-3 0-1.800 1.500-2.900 2.800-4.700 1.300 1.800 2.800 2.900 2.800 4.700 0 1.700-1.200 3-2.800 3z"/>'}
 };
+// portadas pequeñas para el menú y la portada de la app
+const TOMO_M = {bar:'portadas/bar-m.webp', disco:'portadas/disco-m.webp'};
 const hubViews = h => VORDER.filter(v => VIEWS[v].hub === h);
-const hubLast = {barra:'mine', cuadrilla:'group', sitios:'tabernia', vicio:'casino'};
+const hubLast = {barra:'mine', cuadrilla:'group', album:'album', vicio:'casino'};
 const icoV = (d, sw = 2) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 function applyTheme(v){ const t = v && VIEWS[v]?.theme; THEMES.forEach(x => document.body.classList.toggle(x, x === t)); document.body.dataset.v = v || ''; }
 function paintNav(){
@@ -1132,8 +1135,11 @@ function paintNav(){
   if (!nav.dataset.ok){
     nav.dataset.ok = 1;
     const b = h => `<button class="hub" data-hub="${h}">${icoV(HUBS[h].i)}<span>${HUBS[h].n}</span></button>`;
-    nav.innerHTML = `<div class="hubs">${b('barra')}${b('cuadrilla')}<button class="fab" id="fab" aria-label="Pedir una bebida"><span class="fab-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></button>${b('sitios')}${b('vicio')}</div>`;
-    nav.querySelectorAll('.hub').forEach(x => x.onclick = () => { const h = x.dataset.hub; if (VIEWS[view].hub === h) { scrollTo({top:0, behavior:RM ? 'auto' : 'smooth'}); return; } vib(8); setView(hubLast[h]); });
+    nav.innerHTML = `<div class="hubs">${b('barra')}${b('cuadrilla')}<button class="fab" id="fab" aria-label="Pedir una bebida"><span class="fab-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></button><button class="hub hub-alb" data-hub="album"><span class="hub-tm" aria-hidden="true"><img src="${TOMO_M.disco}" alt=""><img src="${TOMO_M.bar}" alt=""></span><span>Álbum</span></button>${b('vicio')}</div>`;
+    nav.querySelectorAll('.hub').forEach(x => x.onclick = () => { const h = x.dataset.hub;
+      // el Álbum siempre entra por la estantería; si ya estás dentro de uno, lo cierra
+      if (h === 'album'){ if (view === 'album' && ab.open){ closeAlbum(); return; } if (view !== 'album'){ if (!ab.busy) ab.open = null; vib(8); setView('album', {arriba:true}); return; } }
+      if (VIEWS[view].hub === h) { scrollTo({top:0, behavior:RM ? 'auto' : 'smooth'}); return; } vib(8); setView(hubLast[h]); });
     bindFab($('#fab'));
   }
   nav.querySelectorAll('.hub').forEach(x => { const on = x.dataset.hub === hub; x.classList.toggle('on', on); on ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'); });
@@ -1150,7 +1156,7 @@ function paintNav(){
 // aviso de sobres sin abrir
 function paintBadges(){
   const n = me ? (cartaState()?.todo.length || 0) : 0;
-  document.querySelectorAll('.hub[data-hub="sitios"],.tab[data-v="album"]').forEach(e => n ? e.dataset.badge = n : delete e.dataset.badge);
+  document.querySelectorAll('.hub[data-hub="album"],.tab[data-v="album"]').forEach(e => n ? e.dataset.badge = n : delete e.dataset.badge);
 }
 const seenAt = {}; // por dónde ibas leyendo en cada pantalla (se olvida a los 10 minutos)
 function setView(v, o = {}){ // o.arriba: entra por el principio aunque recordemos dónde estabas
@@ -1368,7 +1374,7 @@ function heroHtml(pts, lv, next, progress){
   return `<section class="bh" aria-label="Tu noche">${VC_SCENE}<div class="bh-fade"></div>
     <canvas class="bh-cv" id="glass" role="img" aria-label="Tu caña, llena al ${Math.round(Math.min(1, pts / GLASS_MAX) * 100)}%"></canvas>
     <div class="bh-l">
-      <button class="vc-title" id="whereBtn" aria-label="${s ? `Estás en ${esc(title)}. Cambiar de sitio o desfichar` : '¿Dónde estás? Fichar en un sitio'}"><small>${esc(s ? PLACES[s.t].kick : day)}</small><b style="font-size:${sz}px">${esc(title)}</b>${s ? `<i class="bh-clock bh-where"><span class="pulse-dot"></span><span data-since="${s.ts}">${clock(Date.now() - s.ts)}</span>${CHEV}</i>` : `<i class="bh-where">${icoV(HUBS.sitios.i, 2.4)}<span>¿Dónde estás?</span>${CHEV}</i>`}</button>
+      <button class="vc-title" id="whereBtn" aria-label="${s ? `Estás en ${esc(title)}. Cambiar de sitio o desfichar` : '¿Dónde estás? Fichar en un sitio'}"><small>${esc(s ? PLACES[s.t].kick : day)}</small><b style="font-size:${sz}px">${esc(title)}</b>${s ? `<i class="bh-clock bh-where"><span class="pulse-dot"></span><span data-since="${s.ts}">${clock(Date.now() - s.ts)}</span>${CHEV}</i>` : `<i class="bh-where">${icoV(PIN_P, 2.4)}<span>¿Dónde estás?</span>${CHEV}</i>`}</button>
       <div class="bh-pts"><b id="bhPts">${fmtPts(pts)}</b><small>puntos<br>de pedo</small></div>
       <div class="bh-lv${LEVELS[lv][1].length > 14 ? ' long' : ''}">${esc(LEVELS[lv][1])}</div>
       <div class="vc-stars${lv >= LEVELS.length - 1 ? ' max' : ''}" role="img" aria-label="Nivel de búsqueda: ${n} de 5 estrellas">${Array.from({length:5}, (_, i) => `<span class="${i < n ? 'on' : 'off'}">${VC_STAR}</span>`).join('')}</div>
@@ -1406,6 +1412,7 @@ function renderMine(){
         <span class="wt-b">${nAgua ? `<button class="dk-less" data-k="agua" aria-label="Quitar agua">−</button><b data-val="agua">${nAgua}</b>` : ''}<button class="wt-add" data-k="agua" aria-label="Añadir un vaso de agua">+</button></span></div>
     </div>
     ${momentoHtml()}
+    ${albumHome()}
     ${fichHtml(key)}
     <div class="sec">
       <div class="sec-h"><h2>Tus últimas</h2><button class="seg" id="toStats">Mis stats</button></div>
@@ -1423,7 +1430,7 @@ function renderMine(){
   el.querySelectorAll('.dk-add,.wt-add').forEach(b => b.onclick = () => addDrink(b.dataset.k, b));
   el.querySelectorAll('.dk-less').forEach(b => b.onclick = () => removeLast('nights', b.dataset.k));
   bindFich(el);
-  bindMomento(el);
+  bindMomento(el); bindAlbumHome(el);
   const lm = $('#logMore'); if (lm) lm.onclick = () => { logAll = !logAll; softRender(); };
   $('#toStats').onclick = () => { statsPid = null; setView('stats', {arriba:true}); };
 }
@@ -1475,7 +1482,7 @@ function fichHtml(key){
       ${Date.now() - sessBase(s) > 8*3600e3 ? `<div class="warn">Llevas más de 8 horas fichado. Si se te olvidó desfichar, hazlo ya: a las 12 horas la app te desficha sola y te cuenta 5 horas.</div>` : ''}
       <div class="fich-row">
         <button class="btn sm out" id="fOut">${svgI('logout')} Desfichar</button>
-        <button class="btn sm ghost" id="fMove">${icoV(HUBS.sitios.i)} Me cambio de sitio</button>
+        <button class="btn sm ghost" id="fMove">${icoV(PIN_P)} Me cambio de sitio</button>
       </div>
       ${vueltaHtml()}
       ${withHtml()}
@@ -2971,7 +2978,7 @@ const TOMO_ART = {
 // portadas a toda página (portadas/*.webp). La que falte usa el tomo dibujado
 const TOMO_IMG = {bar:'portadas/bar.webp', disco:'portadas/disco.webp'};
 const tomoCount = (got, all) => `<span class="tm-q">${got === all ? plural(all, 'cromo', 'cromos') : `${got} de ${all} cromos`}</span>`;
-const tomoHtml = (k, got, all, cls = '') => TOMO_IMG[k] ? `<span class="tm tm-img tm-${k} ${cls}" style="--kc:${AL[k].c}"><img src="${TOMO_IMG[k]}" alt="" draggable="false" decoding="sync"><i class="tm-sp"></i>${tomoCount(got, all)}<i class="tm-gl"></i></span>` : `<span class="tm tm-${k} ${cls}" style="--kc:${AL[k].c}"><i class="tm-sp"></i><i class="tm-fr"></i><i class="tm-c a"></i><i class="tm-c b"></i>
+const tomoHtml = (k, got, all, cls = '') => TOMO_IMG[k] ? `<span class="tm tm-img tm-${k} ${cls}" style="--kc:${AL[k].c}"><img src="${(cls === 'mini' ? TOMO_M : TOMO_IMG)[k]}" alt="" draggable="false" decoding="sync"><i class="tm-sp"></i>${tomoCount(got, all)}<i class="tm-gl"></i></span>` : `<span class="tm tm-${k} ${cls}" style="--kc:${AL[k].c}"><i class="tm-sp"></i><i class="tm-fr"></i><i class="tm-c a"></i><i class="tm-c b"></i>
   <span class="tm-k">La Ronda</span><span class="tm-art">${TOMO_ART[k]}</span><b class="tm-n" style="--f:${k === 'resto' ? 11.4 : k === 'disco' ? 13.4 : 19}">${AL[k].n}</b>${tomoCount(got, all)}<i class="tm-gl"></i></span>`;
 const alRev = c => c && !c.lock ? `<div class="cc cc-rev t-${c.tier.k}" style="--tc:${AL[c.t].c}"><div class="cc-in"><i></i><span>LA RONDA</span></div></div>` : c ? '<div class="cc cc-rev lk"><div class="cc-in"></div></div>' : '';
 const AB_PER = 9, abPages = n => Math.max(1, Math.ceil((n + 1) / AB_PER));
@@ -3012,11 +3019,32 @@ function renderAlbum(){
     <div class="ab-nav"><button data-alp="-1" aria-label="Hoja anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span id="alPn" aria-live="polite"></span><button data-alp="1" aria-label="Hoja siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
     <details class="ab-key"><summary>Rarezas del álbum</summary><div class="al-key">${TIERS.map(t => `<span><b class="cc-sym ${t.c}">${t.sym}</b> ${t.n}${cnt(t.k) ? ` · tienes ${cnt(t.k)}` : ''}<em>${t.k === 'comun' ? 'menos de 5 o sin nota' : t.k === 'hiper' ? '9,5 o más · oro, arte completo' : fmtPts(t.min) + ' o más' + (t.full ? ' · arte completo' : '')}</em></span>`).join('')}</div></details></div>`;
   bindBook(open, pages); alLoadImgs(el);
+  if (ab.fly){ ab.fly = false; const cv = coverEl(kind, gotN(kind), cards.length); cv.style.viewTransitionName = 'tomo'; $('#bk').appendChild(cv); }
   el.querySelector('[data-shelf]').onclick = () => closeAlbum();
   if (sbJust){ sbJust = null; holdAnim(2400); }
 }
 const tween = (ms, f, ease = k => k) => RM ? (f(1), Promise.resolve()) : new Promise(ok => { const t0 = performance.now(); (function go(t){ const k = Math.max(0, Math.min(1, (t - t0) / ms)); f(ease(k)); k < 1 ? requestAnimationFrame(go) : ok(); })(t0); });
 const E_IO = k => k < .5 ? 4*k*k*k : 1 - Math.pow(-2*k + 2, 3) / 2, E_OUT = k => 1 - Math.pow(1 - k, 3), E_IN = k => k * k * k, mixN = (a, b, k) => a + (b - a) * k;
+/* ---- los álbumes en la portada: tocas uno, vuela hasta su sitio y se abre ---- */
+function albumHome(){
+  const K = ['disco', 'bar', 'resto'], n = K.map(abCount), got = n.reduce((a, x) => a + x[0], 0), all = n.reduce((a, x) => a + x[1], 0);
+  return `<div class="sec ah"><div class="sec-h"><h2>El Álbum</h2><button class="seg" data-ah>${got === all ? plural(all, 'cromo', 'cromos') : `${got} de ${all} cromos`}</button></div>
+    <div class="ah-f">${K.map((k, i) => `<button class="ah-b" data-ahk="${k}" aria-label="Abrir el álbum de ${AL[k].n.toLowerCase()}, ${n[i][0]} de ${n[i][1]} cromos">${tomoHtml(k, ...n[i], 'mini')}</button>`).join('')}</div></div>`;
+}
+function bindAlbumHome(el){
+  const all = el.querySelector('[data-ah]'); if (!all) return;
+  all.onclick = () => { if (!ab.busy) ab.open = null; vib(8); setView('album', {arriba:true}); };
+  el.querySelectorAll('[data-ahk]').forEach(b => b.onclick = () => flyAlbum(b.dataset.ahk, b.querySelector('.tm')));
+}
+async function flyAlbum(k, tm){
+  if (ab.busy) return; vib(12); alKind = k; ab.open = k; ab.page = 0; ab.pos = Object.keys(AL).indexOf(k); try { localStorage.setItem('ronda_alkind', k); } catch(e){}
+  if (RM){ setView('album', {arriba:true}); return; }
+  ab.busy = true; ab.fly = true; holdAnim(3200); tm.style.viewTransitionName = 'tomo';
+  await setView('album', {arriba:true});
+  const bk = $('#bk'), cv = bk && bk.querySelector('.bk-cv'); if (view !== 'album' || !cv){ ab.busy = false; return; }
+  cv.style.viewTransitionName = ''; vib([6, 40, 14]); await swingOpen(bk, cv); ab.busy = false;
+}
+async function swingOpen(bk, cv){ bk.classList.add('swing'); await tween(880, k => swing(cv, -180 * k), k => k < .5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2.4) / 2); cv.remove(); bk.classList.remove('swing'); }
 /* ---- estantería: abanico que sigue al dedo ---- */
 function bindShelf(K){
   const sh = $('#shelf'), T = [...sh.querySelectorAll('.tomo')], n = K.length; let raf = 0, drag = null, tgt = ab.pos;
@@ -3049,8 +3077,7 @@ async function openAlbum(k){
   vib(12);
   await bk.animate([{transform:abRect(y0, b)}, {transform:`${abRect(y0, b)} translateY(-5%)`, offset:.22}, {transform:'none'}], {duration:560, easing:'cubic-bezier(.45,.05,.2,1)'}).finished;
   root.classList.remove('opening'); vib([6, 40, 14]);
-  bk.classList.add('swing'); await tween(880, k => swing(cv, -180 * k), k => k < .5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2.4) / 2);
-  cv.remove(); bk.classList.remove('swing'); ab.busy = false;
+  await swingOpen(bk, cv); ab.busy = false;
 }
 async function closeAlbum(){
   if (ab.busy || !ab.open) return; const k = ab.open, bk = $('#bk'); alKind = k; ab.pos = Object.keys(AL).indexOf(k);
@@ -4858,7 +4885,7 @@ function renderGroup(){
     ${inside.length ? `<div class="now-l">${Object.values(porSitio).sort((a, b) => b.length - a.length).map(l => { const s = l[0][1], yo = l.some(x => x[0].id === me), otro = l.find(x => x[0].id !== me);
       return `<div class="now-c" style="--fc:${PLACES[s.t].hi}"><span class="now-av">${l.slice(0, 3).map(x => `<i>${av(x[0])}</i>`).join('')}</span>
         <span class="now-t"><b>${s.place ? esc(s.place) : PLACES[s.t].n}</b><small><span class="pulse-dot"></span>${esc(nombres(l.map(x => x[0].id === me ? {name:'Tú'} : x[0])))} · <em data-since-short="${s.ts}">${shortDur(Date.now() - s.ts)}</em></small></span>
-        ${s.place ? `<a class="now-m" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.place)}" target="_blank" rel="noopener" aria-label="Cómo llegar a ${esc(s.place)}">${icoV(HUBS.sitios.i)}</a>` : ''}
+        ${s.place ? `<a class="now-m" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.place)}" target="_blank" rel="noopener" aria-label="Cómo llegar a ${esc(s.place)}">${icoV(PIN_P)}</a>` : ''}
         ${yo || !otro ? '' : `<button class="now-j" data-join="${esc(otro[0].id)}">Me uno</button>`}</div>`; }).join('')}</div>`
       : `<p class="hint">Nadie está fichado ahora mismo. O están en casa, o se les ha olvidado fichar.</p>`}${casaHtml()}</div>`;
   const hasR = fcnt('resto') > 0;
@@ -5652,14 +5679,14 @@ function openCuenta(q){
 
 /* ================= TUTORIAL ================= */
 const TUTO = [
-  {ill:'glass',   t:'Bienvenido a La Ronda', p:'La app para contar lo que bebe tu cuadrilla. Como Strava, pero con resaca. Arriba, tu grupo: tócalo para cambiar o crear otro. Abajo, cuatro zonas: La barra, Cuadrilla, Sitios y Vicio.', joke:'Cuatro zonas. Menos que una ronda.'},
+  {ill:'glass',   t:'Bienvenido a La Ronda', p:'La app para contar lo que bebe tu cuadrilla. Como Strava, pero con resaca. Arriba, tu grupo: tócalo para cambiar o crear otro. Abajo, cuatro zonas: La barra, Cuadrilla, Álbum y Vicio.', joke:'Cuatro zonas. Menos que una ronda.'},
   {ill:'stepper', tab:'mine', t:'Apunta lo que bebes', p:'El + del centro abre la carta desde cualquier pantalla; si lo dejas pulsado, otra igual. Cuanto más fuerte, más puntos. Sin cobertura también apunta. La noche va de 17:00 a 17:00.', joke:'De "Sobrio como un juez" a 5 estrellas de búsqueda. Tú verás.'},
   {ill:'fichar',  tab:'mine', t:'Ficha al entrar', p:'Toca el rótulo de la portada y di dónde estás, o únete a un amigo. Al salir, desfichas y le pones nota, entonces o más tarde. «Me voy a casa» avisa a los demás. ¿Se te olvidó? A las 12 h te desficha la app.', joke:'Como en el curro, pero aquí vas con ganas.'},
   {ill:'perfil',  tab:'stats', t:'Tus stats y El Banco', p:'Tus mejores fiestas y récords, y en El Banco (en Vicio) lo que llevas fundido en euros. Toca tu careto arriba para cambiar foto, nombre o estado.', joke:'Si te pusiste un nombre absurdo, aún estás a tiempo.'},
   {ill:'podium',  tab:'group', t:'El grupo y El top', p:'En El grupo, quién está fichado, quién va para casa y las gráficas. En El top, el podio de barriles y La cuenta: el tique de la noche, para mandarlo al grupo.', joke:'Spoiler: el problema del grupo eres tú.'},
   {ill:'fotos',   tab:'fotos', t:'Pruebas del Delito', p:'Sube fotos con un marco de broma y dales pulgar arriba. ¿Alguien suelta una barbaridad? Guárdala desde el +: se abre a las 10:00.', joke:'Lo que se sube, no se olvida.'},
   {ill:'casino',  tab:'casino', t:'Gran Casino Resaca', p:'Póker y ajedrez con la cuadrilla, tragaperras pirata, ruleta, blackjack, más o menos, dados y La Verdad con 500 preguntas picantes.', joke:'La banca siempre gana. Tú, a veces bebes.'},
-  {ill:'tabernia', tab:'tabernia', t:'Tabernia, Comilonas y el Álbum', p:'Bares y discotecas en Tabernia; restaurantes en Comilonas, con su guía. Cada sitio es un cromo del Álbum: los nuevos llegan en sobre los domingos. Todo con la nota media.', joke:'Que los dioses del vermut nos protejan.'},
+  {ill:'tabernia', tab:'album', t:'El Álbum, Tabernia y Comilonas', p:'Cada sitio es un cromo del Álbum: los nuevos llegan en sobre los domingos. Bares y discotecas en Tabernia; restaurantes en Comilonas, con su guía. Todo con la nota media.', joke:'Que los dioses del vermut nos protejan.'},
   {ill:'neon',    tab:'burdel', t:'El Burdel', p:'Solteros: +20 por lío y +10 si hay koito. En pareja: +25 por ayudar a otro. ¿Dudas? El botón ? de arriba.', joke:'Lo que pasa en el burdel, se queda en el burdel.'}
 ];
 const PK_TUTO = [
@@ -5764,7 +5791,7 @@ setTimeout(loadCartas, 1200);
 function whatsNew(){
   if (store.get('ronda_v3') || $('#app').hidden || !me || !person(me) || document.querySelector('.sheet-w')) return;
   store.set('ronda_v3', '1'); if (!store.get('ronda_tuto_' + me)) return;
-  const li = [[icoV(HUBS.sitios.i), 'Dónde estás, a un toque', 'Toca el rótulo de la portada para fichar, cambiar de bar o unirte a alguien.'], [svgI('casa'), '«Me voy a casa»', 'Avisas al salir y al llegar. Así dormimos todos.'], [svgI('frase'), 'Frases bajo llave', 'Guárdalas desde el +. Se abren a las 10:00.'], [TIQUE_I, 'La cuenta de la noche', 'Por la mañana, un tique listo para mandar al grupo.']];
+  const li = [[icoV(PIN_P), 'Dónde estás, a un toque', 'Toca el rótulo de la portada para fichar, cambiar de bar o unirte a alguien.'], [svgI('casa'), '«Me voy a casa»', 'Avisas al salir y al llegar. Así dormimos todos.'], [svgI('frase'), 'Frases bajo llave', 'Guárdalas desde el +. Se abren a las 10:00.'], [TIQUE_I, 'La cuenta de la noche', 'Por la mañana, un tique listo para mandar al grupo.']];
   const s = sheet(`<div class="bar-sh news"><div class="bar-h"><h2>Novedades de la casa</h2></div>${li.map(([i, b, t]) => `<div class="nw"><span>${i}</span><span><b>${b}</b><small>${t}</small></span></div>`).join('')}<button class="btn" data-ok>A la barra</button></div>`, {label:'Novedades'});
   s.el.querySelector('[data-ok]').onclick = s.close;
 }
