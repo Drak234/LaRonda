@@ -647,6 +647,9 @@ function liveMsg(coll, pid, it){
   const p = person(pid); if (!p) return null;
   const who = `${emoTxt(p)} ${p.name}`;
   if (coll === 'nights') return DMAP[it.t] ? `${who} se ha pedido ${DMAP[it.t].art}` : null;
+  if (it.t === 'voy') return `${who} va de camino a casa`;
+  if (it.t === 'casa') return `${who} ya está en casa, y de una pieza`;
+  if (it.t === 'frase') return enG(it) ? `${who} ha guardado una frase bajo llave` : null;
   if (coll === 'fichajes' && it.manual && it.t === 'resto') return it.con === me ? `${who} también estuvo contigo en ${it.place}` : `${who} ha apuntado ${it.place}. ¿Estuviste? Míralo en Comilonas`;
   if (coll === 'fichajes') return PLACES[it.t] && !it.out ? `${who} ha fichado ${PLACES[it.t].en}${it.place ? ' (' + it.place + ')' : ''}` : null;
   if (it.t === 'lio') return `${who} se ha liado con alguien. +20 en El Burdel`;
@@ -1159,16 +1162,13 @@ function heroHtml(pts, lv, next, progress){
 }
 const drinkTile = (d, n) => `<div class="dk" style="--c:${d.hi}" data-n="${n}"><button class="dk-add" data-k="${d.k}" aria-label="Añadir ${esc(d.n)}, ${fmtPts(d.pts)} puntos. Llevas ${n}"><span class="dk-art">${DART[d.k]}</span><b>${esc(d.n)}</b><small>+${fmtPts(d.pts)}</small></button>${n ? `<span class="dk-n" data-val="${d.k}">${n}</span><button class="dk-less" data-k="${d.k}" aria-label="Quitar ${esc(d.n)}">−</button>` : ''}</div>`;
 /* ---- El hueco del momento: UNA sola tarjeta en la portada, la que toque ahora (dueño: ideas) ---- */
-function momentoHtml(){
-  const st = cartaState(), packs = st?.todo.length || 0;
-  return packs ? `<button class="pack-tease" data-mom="sobre"><span aria-hidden="true">${sbArt(st.todo[0], true)}</span><span><b>${packs === 1 ? 'Tienes un sobre sin abrir' : `Tienes ${packs} sobres sin abrir`}</b><small>${plural(st.todo.reduce((a, p) => a + p.cards.length, 0), 'cromo', 'cromos')} esperándote en el Álbum</small></span><em>Abrir</em></button>` : '';
-}
-function bindMomento(el){ const b = el.querySelector('[data-mom="sobre"]'); if (b) b.onclick = () => abrirSobre(cartaState()?.todo[0]); }
+function momentoHtml(){ return momentoCard(); }
+function bindMomento(el){ bindMomentoCard(el); }
 /* ---- Piezas compartidas (cada una con su dueño; de momento, versión mínima) ---- */
-const vueltaHtml = () => '';              // ideas: botón «Me voy a casa» / «Ya estoy en casa» (data-casa, enlazado por delegación)
-const casaHtml = () => '';                // ideas: línea de quién va de camino, quién ha llegado y de quién no hay noticias
-const barExtraHtml = () => '';            // ideas: una única línea de 44 px al final de la hoja del +
-function bindBarExtra(sh){}               // ideas
+const vueltaHtml = () => vueltaBtn();              // ideas: botón «Me voy a casa» / «Ya estoy en casa» (data-casa, enlazado por delegación)
+const casaHtml = () => casaLineas();                // ideas: línea de quién va de camino, quién ha llegado y de quién no hay noticias
+const barExtraHtml = () => fraseExtra();            // ideas: una única línea de 44 px al final de la hoja del +
+function bindBarExtra(sh){ const b = sh.el.querySelector('[data-frase]'); if (b) b.onclick = () => { sh.close(); openFrase(); }; }               // ideas
 const faltaPuntuar = () => null;          // ux: mi última visita cerrada (7 días) a un sitio sin nota mía, o null
 function noPuntuar(s){}                   // ux: «Ahora no»: esa visita no vuelve a salir
 function morph(sel, fn){ fn(); return Promise.resolve(); }              // motion: repinta con fn y anima el cambio de alto; promesa al terminar
@@ -1375,6 +1375,8 @@ function renderStats(){
   if (longest) rec.push({k:'clock', b:`Noche más larga: ${fmtDur(longest.last - longest.first)}`, s:`${fmtNightLong(longest.k)} · ${fmtTime(longest.first)} → ${fmtTime(longest.last)}`});
   const latest = mineAlc.map(d => { const dt = new Date(d.ts); return [d, ((dt.getHours() - NIGHT_CUTOFF_H + 24) % 24) * 60 + dt.getMinutes()]; }).sort((a,b) => b[1]-a[1])[0];
   if (latest) rec.push({k:'moon', b:`Bebida más tardía: ${fmtTime(latest[0].ts)}`, s:`${DMAP[latest[0].t].n} · ${fmtNightLong(latest[0].night)}`});
+  const ra = resacaAgua(pid);
+  if (ra) rec.push({k:'agua', b:`${isMe ? 'Te levantas' : 'Se levanta'} en ${fmtPts(ra.avg)} de 5`, s:ra.cmp ? `Con 2 aguas o más, ${fmtPts(ra.cmp[0])}; con menos, ${fmtPts(ra.cmp[1])}` : `Media de ${plural(ra.n, 'parte', 'partes')} de resaca`});
   const firstN = [...nightsArr].sort((a,b) => a.k.localeCompare(b.k))[0];
   if (firstN) rec.push({k:'cal', b:'Primera noche apuntada', s:fmtNightLong(firstN.k)});
   const wins = nightsArr.filter(n => { const [pos, of] = placeOn(n.k); return pos === 1 && of > 1; }).length;
@@ -1648,7 +1650,8 @@ function renderFotos(){
       ${shown.length ? `<div class="fgrid">${shown.map((f, i) => `<div class="fcell" style="animation-delay:${Math.min(i, 12) * 50}ms">${frameHtml(f)}
           <div class="fmeta"><span class="fwho">${av(person(f.pid))}<span>${esc(person(f.pid).name)}</span></span>${likeBtn(f)}</div></div>`).join('')}</div>`
       : `<div class="card"><p class="empty">${dbState === 'connecting' ? 'Abriendo el archivo…' : 'Aún no hay pruebas. Sospechoso. Sube la primera y que empiece el juicio.'}</p></div>`}
-    </div>`;
+    </div>${declaraciones()}`;
+  bindDeclaraciones(el);
   list.forEach(f => needImg(f.id));
   el.querySelectorAll('input[data-upfoto]').forEach(inp => inp.onchange = () => { const f = inp.files && inp.files[0]; inp.value = ''; if (f) startUpload(f); });
   el.querySelectorAll('[data-like]').forEach(b => b.onclick = e => { e.stopPropagation(); toggleLike(b.dataset.like, b); });
@@ -4391,6 +4394,7 @@ function chronEvents(range){
     ev.push({ts:s.ts, night:s.night, pid:s.pid, icon:'login', color:P.hi, txt:`fichó ${P.en}${where}${con}`});
     if (s.out) ev.push({ts:s.out, night:s.night, pid:s.pid, icon:'logout', color:P.hi, txt:`salió ${P.de}${where} tras ${shortDur(sessDur(s))}`});
   });
+  flat('fichajes').forEach(x => { if (x.t === 'voy' || x.t === 'casa') ev.push({ts:x.ts, night:x.night, pid:x.pid, icon:'casa', color:'#9BE0B0', txt:x.t === 'voy' ? 'se fue para casa' : 'llegó a casa, y de una pieza'}); });
   allBurdel().forEach(b => { const B = BURDEL[b.t]; if (!B) return; const f = person(b.for);
     ev.push({ts:b.ts, night:b.night, pid:b.pid, icon:b.t, color:B.nc, txt: b.t === 'lio' ? 'se lio con alguien' : b.t === 'koito' ? 'practicó el koito' : `hizo de celestino${f ? ' para ' + f.name : ''}`}); });
   return ev.filter(e => person(e.pid) && inRange(e.night, range)).sort((a,b) => b.ts - a.ts);
@@ -4538,14 +4542,14 @@ function renderTop(){
   const titleFor = r => topRange === 'night' ? LEVELS[levelFor(r.pts)][1] : LEVELS[levelFor(r.bestN)][1] + ' (su mejor noche)';
   const awards = [];
   const leader = (k, title, why) => { const c = pids.map(pid => [pid, drinks.filter(d => d.pid===pid && d.t===k).length]).sort((a,b) => b[1]-a[1]);
-    if (c[0] && c[0][1] > 0) awards.push({title, who:person(c[0][0]), why:why.replace('#', c[0][1]), k}); };
-  leader('cerveza','Barril humano','# cervezas. Respeto.');
-  leader('chupito','Rey del chupito','# chupitos para dentro.');
-  leader('copa','Mixólogo de barra','# copas. Hielo y fe.');
-  leader('tinto','Embajador del tinto','# tintos de verano.');
-  leader('vino','Sumiller de bareto','# vinos catados.');
-  leader('otros','Explorador','# bebidas raras. Valiente.');
-  leader('agua','Aquaman','# vasos de agua. El único con cabeza.');
+    if (c[0] && c[0][1] > 0) awards.push({title, who:person(c[0][0]), why:why.replace('#', c[0][1]).replace(/\{(.*?)\|(.*?)\}/, c[0][1] === 1 ? '$1' : '$2'), k}); };
+  leader('cerveza','Barril humano','# {cerveza|cervezas}. Respeto.');
+  leader('chupito','Rey del chupito','# {chupito|chupitos} para dentro.');
+  leader('copa','Mixólogo de barra','# {copa|copas}. Hielo y fe.');
+  leader('tinto','Embajador del tinto','# {tinto|tintos} de verano.');
+  leader('vino','Sumiller de bareto','# {vino catado|vinos catados}.');
+  leader('otros','Explorador','# {bebida rara|bebidas raras}. Valiente.');
+  leader('agua','Aquaman','# {vaso|vasos} de agua. Más cabeza que nadie.');
   const fT = allFich().filter(periodFilter(topRange));
   [['bar','Okupa del bar','dentro de bares. Ya le cobran alquiler.'],['disco','Rey de la pista','en discotecas. No sale ni con agua caliente.'],['resto','Sibarita oficial','en restaurantes. Siempre pide postre.']].forEach(([t, title, why]) => {
     const c = pids.map(pid => [pid, fT.filter(s => s.pid === pid && s.t === t).reduce((a,s) => a + sessDur(s), 0)]).sort((a,b) => b[1]-a[1])[0];
@@ -4566,6 +4570,8 @@ function renderTop(){
       ${rows.length ? T.barrels + T.sayings : `<div class="board" style="margin-top:14px"><p class="empty" style="font-family:var(--font-chalk);font-size:22px">${topRange === 'night' ? 'La taberna acaba de abrir. Aún no ha bebido nadie.' : 'Barriles vacíos. Que empiece la ronda.'}</p></div>`}
     </div>
     ${T.plaques}${T.parroquia}${T.bill}
+    ${nochesG().length && !(topRange === 'night' && rows.length) ? '<div class="sec"><button class="seg ct-abre" data-cuenta="todas">Ver las cuentas, noche a noche</button></div>' : ''}
+    ${anoCuenta() ? `<div class="sec"><button class="seg ct-abre" data-cuenta="ano">La cuenta de ${anoCuenta()}</button></div>` : ''}
     ${awards.length ? `<div class="sec"><div class="sec-h"><h2>Premios</h2><span class="eyebrow">${esc(rangeLbl[topRange])}</span></div>
       <div class="awards">${awards.map(a => { const d = DMAP[a.k] || PLACES[a.k]; return `<div class="award"><span class="medal" style="background:${d ? d.hi : '#F2B33D'}">${svgI(a.k)}</span><h3>${esc(a.title)}</h3><div class="w">${av(a.who)} ${esc(a.who.name)}</div><div class="why">${esc(a.why)}</div></div>`; }).join('')}</div></div>` : ''}
     <div class="sec board" style="padding-block:18px 22px">
@@ -4575,7 +4581,8 @@ function renderTop(){
       <div class="levels">${LEVELS.map(l => `<span>${l[0]}+ ${esc(l[1])}</span>`).join(' · ')}</div>
       <div class="sub" style="margin-top:14px">Cada noche va de las ${NIGHT_CUTOFF_H}:00 a las ${NIGHT_CUTOFF_H}:00 del día siguiente. Lo de las 4 de la mañana cuenta para la noche de antes.</div>
     </div>`;
-  el.querySelectorAll('.seg').forEach(b => b.onclick = () => { topRange = b.dataset.r; render(); });
+  el.querySelectorAll('.seg[data-r]').forEach(b => b.onclick = () => { topRange = b.dataset.r; render(); });
+  el.querySelectorAll('[data-cuenta]').forEach(b => b.onclick = () => openCuenta(b.dataset.cuenta === 'ano' ? {y:anoCuenta()} : b.dataset.cuenta ? {} : {k:tonightKey()}));
 }
 
 const TAV_TITLES = ['Rey de la Barra','Escudero del Grifo','Aprendiz de Borracho','Calientabancos','Sobrio de Guardia'];
@@ -4605,7 +4612,7 @@ function tavernTop(rows, drinks){
   const bill = nDr ? `<div class="sec"><div class="tab-bill"><h3>La cuenta del tabernero</h3>
       ${DRINKS.map(d => [d, drinks.filter(x => x.t === d.k).length]).filter(x => x[1]).map(([d, n]) => `<div class="ln"><span>${n} × ${esc(d.n)}</span><span>${fmtPts(n * d.pts)} pts</span></div>`).join('')}
       <div class="ln tot"><span>TOTAL</span><span>${fmtPts(ptsOf(drinks))} pts</span></div>
-      <div class="fn">Unos ${fmtPts(lit)} litros entre todos${lit >= 1.5 ? `: ${fmtPts(lit / 1.5)} botellas de agua de las grandes, pero sin agua` : ''}. Gracias por su visita.</div></div></div>` : '';
+      <div class="fn">Unos ${fmtPts(lit)} litros entre todos${lit >= 1.5 ? `: ${fmtPts(lit / 1.5)} botellas de agua de las grandes, pero sin agua` : ''}. Gracias por su visita.</div></div>${topRange === 'night' ? '<button class="btn ct-abre" data-cuenta>Compartir la cuenta</button>' : ''}</div>` : '';
   return {barrels, sayings, plaques, parroquia, bill};
 }
 
@@ -4846,6 +4853,362 @@ function openProfile(){
 }
 function closeAv(){ shut($('#avModal')); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#avModal').hidden) closeAv(); });
+
+/* ================= LA NOCHE CONTADA (equipo · ideas) =================
+   Ya en casa, frases bajo llave, parte de resaca y La cuenta. Los apuntes sueltos van en «fichajes» con otro tipo:
+   voy | casa | frase {txt,de,g} | veto {f,p} | resaca {n:1..5}. allFich() no los ve, así que no tocan bares, horas ni notas. */
+const QUOTE_I = '<path d="M9.500 6C6 7.500 4 10 4 13.500V18h6v-6H7c0-1.800 1-3 2.500-3.800zM19.500 6C16 7.500 14 10 14 13.500V18h6v-6h-3c0-1.800 1-3 2.500-3.800z"/>';
+const CASA_I = '<path d="M3 11.500L12 4l9 7.500"/><path d="M5.500 10v10h13V10"/><path d="M10 20v-5.500h4V20"/>';
+Object.assign(ICONS, {casa:CASA_I, frase:QUOTE_I});
+const apuntes = t => flat('fichajes').filter(x => x.t === t);
+const enG = x => (x.g || MIB) === (curG || MIB);
+const horaDe = (k, h) => { const d = nightBounds(k)[1]; d.setHours(h, 0, 0, 0); return d.getTime(); }; // esa hora de la mañana siguiente
+const nocheAntes = k => { const d = keyDate(k); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const yaVisto = (que, k) => { try { return (JSON.parse(store.get('ronda_mom_' + me) || '{}')[que] || '') === k; } catch(e){ return false; } };
+const marcaVisto = (que, k) => { let o = {}; try { o = JSON.parse(store.get('ronda_mom_' + me) || '{}'); } catch(e){} o[que] = k; store.set('ronda_mom_' + me, JSON.stringify(o)); };
+
+/* ---- Ya en casa ---- */
+const VOY_MAX = 4 * 3600e3, VOY_TARDE = 90 * 60e3;
+// dónde está alguien en su vuelta: {t:'voy'|'casa', ts}. Si después ha vuelto a fichar, ya no cuenta.
+function vuelta(pid){
+  const k = tonightKey(), u = flat('fichajes').filter(x => x.pid === pid && x.night === k && (x.t === 'voy' || x.t === 'casa' || PLACES[x.t])).pop();
+  return u && !PLACES[u.t] ? u : null;
+}
+const saleHoy = pid => { const k = tonightKey(); return allDrinks().some(d => d.pid === pid && d.night === k) || allFich().some(s => s.pid === pid && s.night === k); };
+function vueltaBtn(){
+  const v = vuelta(me);
+  if (v && v.t === 'casa') return `<p class="vc-ok">${svgI('casa')} En casa desde las ${fmtTime(v.ts)}</p>`;
+  if (v && Date.now() - v.ts < VOY_MAX) return `<button class="btn sm vc-btn" data-casa="casa">${svgI('casa')} Ya estoy en casa</button>`;
+  return openSession(me) || saleHoy(me) ? `<button class="btn sm ghost vc-btn" data-casa="voy">${svgI('casa')} Me voy a casa</button>` : '';
+}
+function irACasa(){
+  if (!canWrite()) return;
+  const s = openSession(me); if (s) checkOut(Date.now(), {nota:false, aviso:false});
+  const {id, item} = addItem('fichajes', 'voy'); vib([20, 40, 20]); render();
+  toast('De camino. Avisa al llegar.', {label:'Deshacer', fn:() => {
+    if (vuelta(me)?.ts !== item.ts){ toast('Ya has avisado de que estás en casa.'); return; }
+    writeArr('fichajes', id, itemsOf('fichajes', id).filter(x => x.ts !== item.ts));
+    const c = s && allFich().find(x => x.pid === me && x.ts === s.ts); if (c && c.out && !c.auto) setOut(c, null);
+    render();
+  }});
+}
+function enCasa(){
+  if (!canWrite()) return;
+  addItem('fichajes', 'casa'); vib([40, 60, 40]); render();
+  const s = sheet(`<div class="bar-sh vc-sh"><div class="sello vc-sello"><small>${esc(person(me)?.name || '')} · ${fmtTime(Date.now())}</small>Sano y salvo</div>
+    <p>Un vaso de agua y a dormir. Lo decimos en serio.</p>
+    <button class="btn" data-agua>${svgI('agua')} Beberme un vaso de agua</button>
+    <button class="btn ghost" data-decir>${svgI('share')} Decirlo en el grupo</button></div>`, {label:'Ya en casa'});
+  s.el.querySelector('[data-agua]').onclick = () => { s.close(); addDrink('agua'); };
+  s.el.querySelector('[data-decir]').onclick = async () => {
+    const text = rand(['Ya en casa. Sano y salvo, de momento.', 'En casa. He encontrado las llaves a la tercera.', 'Llegué. No preguntéis cómo.']);
+    try { if (navigator.share) await navigator.share({text}); else { await navigator.clipboard.writeText(text); toast('Copiado. Pégalo en el grupo.'); } s.close(); }
+    catch(e){ if (!e || e.name !== 'AbortError') toast('No se ha podido compartir. Avisa tú, que cuesta poco.'); }
+  };
+}
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-casa]'); if (!b) return; b.dataset.casa === 'casa' ? enCasa() : irACasa(); });
+// para El grupo › Ahora: quién va de camino, quién ha llegado, de quién no se sabe y cómo ha amanecido la peña
+function casaLineas(){
+  const now = Date.now(), k = tonightKey(), li = people.map(p => [p, vuelta(p.id)]).filter(x => x[1]);
+  const vivo = (p, ts) => allDrinks().some(d => d.pid === p.id && d.ts > ts + 60e3) || flat('fichajes').some(x => x.pid === p.id && x.ts > ts);
+  const va = li.filter(([, v]) => v.t === 'voy' && now - v.ts < VOY_TARDE), ya = li.filter(([, v]) => v.t === 'casa');
+  const no = li.filter(([p, v]) => v.t === 'voy' && now - v.ts >= VOY_TARDE && now - v.ts < 14 * 3600e3 && !vivo(p, v.ts));
+  const row = (cls, t, l, f) => l.length ? `<div class="vc-row ${cls}"><b>${t}</b><span>${l.map(f).join('')}</span></div>` : '';
+  const chip = (p, x) => `<i>${av(p)} ${esc(p.name)}${x ? ` <em>${x}</em>` : ''}</i>`;
+  const pa = partes(k);
+  const h = row('va', 'De camino', va, ([p, v]) => chip(p, now - v.ts < 60e3 ? 'ahora' : shortDur(now - v.ts))) + row('ya', 'En casa', ya, ([p, v]) => chip(p, fmtTime(v.ts)))
+    + row('no', 'Sin noticias', no, ([p, v]) => chip(p, `salió a las ${fmtTime(v.ts)}`)) + (no.length ? '<p class="hint">Que alguien les escriba.</p>' : '')
+    + row('pa', 'Parte de resaca', pa, x => `<i>${caraR(x.n)} ${esc(person(x.pid).name)}: ${RESACA[x.n].toLowerCase()}</i>`);
+  return h ? `<div class="vc-casa">${h}</div>` : '';
+}
+
+/* ---- Frases bajo llave: se guardan de noche y se abren a las 10:00 ---- */
+const FRASE_H = 10;
+const abiertas = k => Date.now() >= horaDe(k, FRASE_H);
+function frases(k){
+  const veto = new Set(apuntes('veto').map(v => `${v.pid}|${v.p}|${v.f}`));
+  return apuntes('frase').filter(f => enG(f) && f.txt && (!k || f.night === k) && !(f.de && veto.has(`${f.de}|${f.pid}|${f.ts}`)));
+}
+const quienDijo = f => f.de && person(f.de) ? person(f.de).name : 'Alguien de fuera';
+function fraseExtra(){ return `<button class="fr-add" data-frase>${svgI('frase')}<span>Alguien ha dicho una barbaridad</span></button>`; }
+function openFrase(){
+  if (!canWrite()) return;
+  const k = tonightKey(), mine = openSession(me), near = p => { const s = mine && openSession(p.id); return s && placeKey(s.place) === placeKey(mine.place) ? 0 : saleHoy(p.id) ? 1 : 2; };
+  const list = [...people].sort((a, b) => near(a) - near(b) || a.name.localeCompare(b.name, 'es')), n = frases(k).length, open = abiertas(k); let de = null;
+  const s = sheet(`<form class="bar-sh fr-sh" autocomplete="off"><div class="bar-h"><h2>¿Qué ha soltado?</h2></div>
+    <textarea class="txt" id="frTxt" maxlength="120" rows="2" placeholder="«Si nos vamos ahora, llegamos a desayunar»" aria-label="La frase, palabra por palabra"></textarea>
+    <span class="lbl">¿Quién ha sido?</span>
+    <div class="fr-who" role="group" aria-label="Quién lo ha dicho" data-nodrag>${list.map(p => `<button type="button" data-de="${esc(p.id)}" aria-pressed="false">${av(p)} ${p.id === me ? 'Yo' : esc(p.name)}</button>`).join('')}<button type="button" data-de="" aria-pressed="false">Alguien de fuera</button></div>
+    <div class="err" id="frErr" role="alert"></div>
+    <button class="btn" type="submit">${open ? 'Guardar' : 'Guardar bajo llave'}</button>
+    <p class="bar-tip">${open ? 'Se guarda en Pruebas, a la vista de todos.' : `Se abre mañana a las ${FRASE_H}:00, cuando ya no pueda defenderse.${n ? ` Ya hay ${plural(n, 'frase', 'frases')} dentro.` : ''}`}</p></form>`, {label:'Guardar una frase'});
+  const ta = s.el.querySelector('#frTxt'), er = s.el.querySelector('#frErr'); ta.focus({preventScroll:true});
+  s.el.querySelectorAll('[data-de]').forEach(b => b.onclick = () => { de = b.dataset.de; er.textContent = ''; s.el.querySelectorAll('[data-de]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  s.el.querySelector('form').onsubmit = e => { e.preventDefault();
+    const txt = ta.value.trim().replace(/\s+/g, ' ').replace(/^[«"“']+|[»"”']+$/g, '').slice(0, 120);
+    if (!txt){ er.textContent = 'Falta la barbaridad.'; ta.focus(); return; }
+    if (de == null){ er.textContent = '¿Quién ha sido? No protejas a nadie.'; return; }
+    if (!canWrite()) return;
+    const {id, item} = addItem('fichajes', 'frase', {txt, de, g:curG || MIB}); vib(20); s.close(); render();
+    toast(open ? 'Guardada en Pruebas.' : `Bajo llave hasta las ${FRASE_H}:00.`, {label:'Deshacer', fn:() => undoAdd('fichajes', id, item.ts)});
+  };
+}
+let declaN = 6;
+function declaraciones(){
+  const all = frases().reverse(), ok = all.filter(f => abiertas(f.night)), shut = all.length - ok.length; if (!all.length) return '';
+  return `<div class="sec"><div class="sec-h"><h2>Declaraciones</h2><span class="eyebrow">Todo consta en acta</span></div>
+    ${shut ? `<p class="fr-lock">${icoV('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>')} <span>Hay ${plural(shut, 'frase', 'frases')} bajo llave. Se ${shut === 1 ? 'abre' : 'abren'} a las ${FRASE_H}:00.</span></p>` : ''}
+    <div class="fr-list">${ok.slice(0, declaN).map(f => `<blockquote class="fr-c"><p>«${esc(f.txt)}»</p><footer><span class="fr-av">${f.de && person(f.de) ? av(person(f.de)) : svgI('frase')}</span><span><b>${esc(quienDijo(f))}</b><small>${fmtNight(f.night)} · ${fmtTime(f.ts)} · lo apuntó ${esc(person(f.pid).name)}</small></span>
+      ${f.pid === me ? `<button class="del" data-frq="${f.ts}" data-frd="${f.doc}">Quitar</button>` : f.de === me ? `<button class="del" data-frv="${f.ts}" data-frp="${esc(f.pid)}">Yo no dije eso</button>` : ''}</footer></blockquote>`).join('')}</div>
+    ${ok.length > declaN ? '<button class="seg" id="frMore" style="justify-self:center">Ver más declaraciones</button>' : ''}</div>`;
+}
+function bindDeclaraciones(el){
+  el.querySelectorAll('[data-frq]').forEach(b => b.onclick = () => removeItem('fichajes', b.dataset.frd, Number(b.dataset.frq)));
+  el.querySelectorAll('[data-frv]').forEach(b => b.onclick = () => { if (!canWrite()) return; const {id, item} = addItem('fichajes', 'veto', {f:Number(b.dataset.frv), p:b.dataset.frp}); render(); toast('Borrada del acta. Todos sabemos lo que dijiste.', {label:'Deshacer', fn:() => undoAdd('fichajes', id, item.ts)}); });
+  const m = $('#frMore'); if (m) m.onclick = () => { declaN += 12; softRender(); };
+}
+
+/* ---- Parte de resaca ---- */
+const RESACA = [null, 'Avisad a un cura', 'He visto a mi abuela', 'Hablad bajito', 'Con dignidad', 'Como una rosa'];
+const caraR = n => { const c = ['', '#A9C58B', '#B9CF7A', '#E9CF6A', '#FFC94A', '#FF9DB8'][n], S = 'fill="none" stroke="#1B1024" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"';
+  const eye = {1:'<path d="M15 19l7 7M22 19l-7 7M42 19l7 7M49 19l-7 7"/>', 2:'<path d="M14 21l9 3M50 21l-9 3"/><path d="M15 29q4 3 8 0M41 29q4 3 8 0" opacity=".5"/>', 3:'<path d="M14 24h9M41 24h9"/>', 4:'<path d="M18.500 21v5M45.500 21v5"/>', 5:'<path d="M14 25q4.500-6 9 0M41 25q4.500-6 9 0"/>'}[n];
+  const mouth = {1:'<path d="M20 45q6-7 12 0t12 0"/><path d="M33 45v6q0 4 4 4t4-4v-7" fill="#FF7A8A"/>', 2:'<path d="M20 45q4-5 8 0t8 0 8 0"/>', 3:'<path d="M23 43h18"/>', 4:'<path d="M22 41q10 7 20 0"/>', 5:'<path d="M19 38q13 17 26 0z" fill="#fff"/>'}[n];
+  return `<svg class="cara" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="${c}" stroke="#1B1024" stroke-width="3"/><g ${S}>${eye}${mouth}</g></svg>`; };
+const partes = k => { const m = {}; apuntes('resaca').filter(x => x.night === k && RESACA[x.n] && person(x.pid)).forEach(x => { m[x.pid] = x; }); return Object.values(m).sort((a, b) => b.n - a.n); };
+const bebio = (pid, k) => allDrinks().some(d => d.pid === pid && d.night === k && d.t !== 'agua');
+const tocaResaca = k => k === tonightKey() && Date.now() >= horaDe(k, 9) && bebio(me, k) && !openSession(me);
+function ponResaca(n){
+  if (!canWrite()) return false;
+  const k = tonightKey(), id = `${me}__${k}`, cur = itemsOf('fichajes', id);
+  if (cur.some(x => x.t === 'resaca')) writeArr('fichajes', id, [...cur.filter(x => x.t !== 'resaca'), {t:'resaca', ts:Date.now(), n}]);
+  else addItem('fichajes', 'resaca', {n});
+  vib(15); return true;
+}
+// agua frente a resaca, con mis propios partes: se cuenta salga lo que salga (mínimo 8 partes y 3 a cada lado)
+function resacaAgua(pid){
+  const ps = {}; apuntes('resaca').filter(x => x.pid === pid && RESACA[x.n]).forEach(x => { ps[x.night] = x.n; });
+  const ks = Object.keys(ps).filter(k => bebio(pid, k)); if (!ks.length) return null;
+  const ag = k => allDrinks().filter(d => d.pid === pid && d.night === k && d.t === 'agua').length, avg = l => l.reduce((a, k) => a + ps[k], 0) / l.length;
+  const si = ks.filter(k => ag(k) >= 2), no = ks.filter(k => ag(k) < 2);
+  return {n:ks.length, avg:avg(ks), cmp:ks.length >= 8 && si.length >= 3 && no.length >= 3 ? [avg(si), avg(no)] : null};
+}
+
+/* ---- El hueco del momento ---- */
+const mananaK = () => { // noche que toca contar: la de hoy desde las 6:00, o la de ayer si la nueva aún está vacía
+  const t = tonightKey(), hay = k => allDrinks().some(d => d.night === k && d.t !== 'agua') || allFich().some(s => s.night === k);
+  if (openSession(me)) return null;
+  if (hay(t)) return Date.now() >= horaDe(t, 6) ? t : null;
+  const y = nocheAntes(t); return Date.now() < horaDe(t, 6) && hay(y) ? y : null;
+};
+const mananaFase = k => abiertas(k) && frases(k).length ? k + '+' : k;
+function momento(){
+  const v = vuelta(me); if (v && v.t === 'voy' && Date.now() - v.ts < VOY_MAX) return {q:'vuelta'};
+  const st = cartaState(), sobre = st?.todo.length && !yaVisto('sobre', tonightKey()) ? {q:'sobre', st} : null;
+  if (sobre && new Date().getDay() === 0) return sobre;
+  const k = mananaK(); if (k && !yaVisto('cuenta', mananaFase(k))) return {q:'cuenta', k};
+  const y = anoCuenta(); if (y && !yaVisto('ano', String(y))) return {q:'ano', y};
+  const f = faltaPuntuar(); if (f) return {q:'nota', s:f};
+  return sobre;
+}
+function momentoCard(){
+  const m = momento(); momentoCard.q = m ? m.q + (m.k || '') : '';
+  if (!m) return '';
+  const card = (q, ico, b, small, btn, x = true) => `<div class="mom mom-${q}"><span class="mom-i">${ico}</span><span class="mom-t"><b>${b}</b><small>${small}</small></span>${btn}${x ? '<button class="mom-x" data-momx aria-label="Quitar esta tarjeta">×</button>' : ''}</div>`;
+  if (m.q === 'vuelta') return card('vuelta', svgI('casa'), 'De camino a casa', 'Avisa al llegar, que luego nos preocupamos.', '<button class="btn" data-casa="casa">Ya estoy en casa</button>', false);
+  if (m.q === 'sobre'){ const t = m.st.todo, n = t.reduce((a, p) => a + p.cards.length, 0);
+    return `<div class="mom-w"><button class="pack-tease" data-mom="sobre"><span aria-hidden="true">${sbArt(t[0], true)}</span><span><b>${t.length === 1 ? 'Tienes un sobre sin abrir' : `Tienes ${t.length} sobres sin abrir`}</b><small>${plural(n, 'cromo', 'cromos')} esperándote en el Álbum</small></span><em>Abrir</em></button><button class="mom-x" data-momx aria-label="Quitar esta tarjeta">×</button></div>`; }
+  if (m.q === 'cuenta'){ const fr = abiertas(m.k) ? frases(m.k).length : 0, r = tocaResaca(m.k) && !partes(m.k).some(x => x.pid === me);
+    return card('cuenta', TIQUE_I, r ? 'Buenos días, o lo que sea' : fr ? `Se ${fr === 1 ? 'ha abierto 1 frase' : `han abierto ${fr} frases`} de anoche` : 'La cuenta de anoche está lista', r ? 'Parte de resaca y la cuenta de anoche.' : 'Siéntate antes de mirarla.', '<button class="btn sm" data-mom="cuenta">Ver</button>'); }
+  if (m.q === 'ano') return card('cuenta', TIQUE_I, `La cuenta de ${m.y}`, 'Todo el año en un tique. Respira hondo.', '<button class="btn sm" data-mom="ano">Ver</button>');
+  return card('nota', svgI(m.s.t), `Te falta puntuar ${esc(m.s.place)}`, `Estuviste el ${fmtNight(m.s.night)}.`, '<button class="btn sm" data-mom="nota">Nota</button>');
+}
+function bindMomentoCard(el){
+  const m = momento(), on = (q, fn) => { const b = el.querySelector(`[data-mom="${q}"]`); if (b) b.onclick = fn; }; if (!m) return;
+  on('sobre', () => abrirSobre(cartaState()?.todo[0])); on('cuenta', () => openManana(m.k)); on('ano', () => openCuenta({y:m.y})); on('nota', () => askRating(m.s));
+  const x = el.querySelector('[data-momx]'); if (x) x.onclick = () => {
+    if (m.q === 'nota') noPuntuar(m.s); else if (m.q === 'cuenta') marcaVisto('cuenta', mananaFase(m.k)); else if (m.q === 'ano') marcaVisto('ano', String(m.y)); else marcaVisto('sobre', tonightKey());
+    softRender();
+  };
+}
+// la tarjeta depende de la hora: si cambia mientras miras la portada, se actualiza
+setInterval(() => { if (view !== 'mine' || $('#app').hidden || document.hidden || !me) return; const m = momento(); if ((m ? m.q + (m.k || '') : '') !== momentoCard.q) softRender(); }, 60000);
+
+/* ---- La mañana siguiente: resaca → frases → cuenta, en una sola hoja ---- */
+function openManana(k){
+  const mia = () => partes(k).find(x => x.pid === me), pasos = [];
+  if (tocaResaca(k) && !mia()) pasos.push('resaca');
+  if (abiertas(k) && frases(k).length && !yaVisto('frases', `${k}|${frases(k).length}`)) pasos.push('frases');
+  if (!pasos.length){ openCuenta({k}); return; }
+  const s = sheet('<div class="bar-sh mn"></div>', {label:'La mañana siguiente'}), box = s.el.querySelector('.mn'); s.el.firstElementChild.style.touchAction = 'pan-y';
+  const pon = html => { box.innerHTML = html; box.classList.remove('entra'); void box.offsetWidth; box.classList.add('entra'); s.el.firstElementChild.scrollTop = 0; };
+  const sigue = () => { const p = pasos.shift(); if (p === 'resaca') resaca(); else if (p === 'frases') fr(); else { s.close(); openCuenta({k}); } };
+  const pie = t => `<button class="btn" data-sig>${t || (pasos[0] === 'frases' ? 'Abrir las frases' : 'Ver la cuenta')}</button>`;
+  const bindPie = () => { box.querySelector('[data-sig]').onclick = sigue; };
+  function resaca(){
+    pon(`<div class="bar-h"><h2>¿Cómo te has levantado?</h2></div><div class="rs-ops">${[5,4,3,2,1].map(n => `<button data-r="${n}">${caraR(n)}<b>${RESACA[n]}</b></button>`).join('')}</div><button class="rs-no" data-sig>Prefiero no hablar de ello</button>`);
+    bindPie(); box.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { if (!ponResaca(Number(b.dataset.r))) return; softRender(); parte(); });
+  }
+  function parte(){
+    const ps = partes(k), mudos = people.filter(p => bebio(p.id, k) && !ps.some(x => x.pid === p.id)), yo = mia(), ra = resacaAgua(me);
+    pon(`<div class="bar-h"><h2>Parte de resaca</h2></div><div class="rs-l">${ps.map(x => `<div>${caraR(x.n)}<span><b>${x.pid === me ? 'Tú' : esc(person(x.pid).name)}</b><small>${RESACA[x.n]}</small></span></div>`).join('')}
+      ${mudos.slice(0, 4).map(p => `<div class="mudo"><span class="rs-av">${av(p)}</span><span><b>${esc(p.name)}</b><small>No contesta. Mala señal.</small></span></div>`).join('')}</div>
+      ${yo && yo.n <= 2 ? '<p class="rs-tip">Agua, algo de comer y persiana abajo. Hoy no se conduce hasta que se te pase del todo.</p>' : ''}
+      ${ra?.cmp ? `<p class="rs-tip">Tus mañanas: ${fmtPts(ra.cmp[0])} de 5 con 2 aguas o más, ${fmtPts(ra.cmp[1])} con menos. Casualidad o no, ahí queda.</p>` : ''}${pie()}`); bindPie();
+  }
+  function fr(){
+    const l = frases(k); marcaVisto('frases', `${k}|${l.length}`);
+    pon(`<div class="bar-h"><h2>Lo que se dijo anoche</h2><span>${plural(l.length, 'frase', 'frases')}</span></div><div class="fr-list">${l.map((f, i) => `<button class="fr-seal" data-i="${i}">${svgI('frase')}<span>${fmtTime(f.ts)} · toca para romper el sello</span></button>`).join('')}</div>${pie()}`); bindPie();
+    box.querySelectorAll('.fr-seal').forEach(b => b.onclick = () => { const f = l[b.dataset.i], q = document.createElement('blockquote'); q.className = 'fr-c abre'; q.tabIndex = -1;
+      q.innerHTML = `<p>«${esc(f.txt)}»</p><footer><span class="fr-av">${f.de && person(f.de) ? av(person(f.de)) : svgI('frase')}</span><span><b>${esc(quienDijo(f))}</b><small>a las ${fmtTime(f.ts)}</small></span></footer>`; b.replaceWith(q); q.focus({preventScroll:true}); vib(12); });
+  }
+  sigue();
+}
+
+/* ---- La cuenta: datos ---- */
+const TIQUE_I = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 6l5 4 5-4 5 4 5-4 5 4 5-4 6 4v48l-6-4-5 4-5-4-5 4-5-4-5 4-5-4z" fill="#FFF8E7" stroke="#160B26" stroke-width="3" stroke-linejoin="round"/><path d="M22 22h20M22 31h20" stroke="#B79B73" stroke-width="3" stroke-linecap="round"/><path d="M22 42h8" stroke="#160B26" stroke-width="4" stroke-linecap="round"/><path d="M36 42h7" stroke="#E0304F" stroke-width="4" stroke-linecap="round"/></svg>';
+const EQUIV = [[6,'kebab de madrugada','kebabs de madrugada'],[2,'café con leche','cafés con leche'],[10,'entrada de cine','entradas de cine'],[2.5,'ración de churros','raciones de churros']];
+const PIES = ['No se admiten devoluciones.', 'El hígado se factura aparte.', 'Conserve este tique como prueba.', 'Propina: la dignidad.', 'Vuelvan pronto. O no.', 'Reclamaciones, al espejo del baño.'];
+const anoCuenta = () => { const d = new Date(), m = d.getMonth(), x = d.getDate(); return m === 11 && x >= 26 ? d.getFullYear() : m === 0 && x <= 7 ? d.getFullYear() - 1 : null; };
+const nochesG = () => [...new Set([...allDrinks().filter(d => d.t !== 'agua'), ...allFich()].map(x => x.night))].sort();
+const lineasDe = D => DRINKS.map(d => ({k:d.k, n:D.filter(x => x.t === d.k).length, t:d.n})).filter(x => x.n).map(x => ({...x, eur:x.n * PRICES[x.k]}));
+const maxPor = (l, f) => { const m = {}; l.forEach(x => { m[x.pid] = (m[x.pid] || 0) + f(x); }); return Object.entries(m).sort((a, b) => b[1] - a[1])[0]; };
+const nom = pid => person(pid)?.name || '';
+function sitiosDe(F){
+  const m = {}; F.forEach(s => { const k = s.t + '|' + (placeKey(s.place) || '?'), e = m[k] = m[k] || {t:s.t, key:placeKey(s.place), name:s.place || `${PLACES[s.t].n} sin nombre`, ts:s.ts, dur:0, ns:new Set(), tot:0}; e.ts = Math.min(e.ts, s.ts); e.dur = Math.max(e.dur, sessDur(s)); e.tot += sessDur(s); e.ns.add(s.night); });
+  return Object.values(m).map(e => ({...e, n:e.ns.size, nota:e.key ? realm(e.t).find(p => placeKey(p.name) === e.key)?.avg ?? null : null}));
+}
+function cuentaData(q){
+  const all = allDrinks(), fa = allFich(), k = q.k, dentro = x => q.y ? x.night.startsWith(q.y + '-') : x.night === k;
+  const D = all.filter(dentro), F = fa.filter(dentro), alc = D.filter(d => d.t !== 'agua'), agua = D.length - alc.length;
+  const ev = [...D, ...F].sort((a, b) => a.ts - b.ts), pids = [...new Set(ev.map(x => x.pid))], lineas = lineasDe(alc), total = spend(alc);
+  const h = hashStr(q.y ? 'a' + q.y : k), eq = EQUIV[h % EQUIV.length], nEq = Math.floor(total / eq[0]);
+  const fr = q.y ? frases().filter(f => dentro(f) && abiertas(f.night)) : abiertas(k) ? frases(k) : [], f = fr.length ? fr[h % fr.length] : null;
+  const o = {q, pids, eur:v => q.y ? String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, '.') + ' €' : eur(v, 2), lineas, agua, total, vacio:!ev.length, equiv:nEq >= 1 ? `${nEq.toLocaleString('es-ES')} ${nEq === 1 ? eq[1] : eq[2]}` : '', frase:f && {txt:f.txt, de:quienDijo(f), ts:fmtTime(f.ts)}, pie:PIES[h % PIES.length], inc:[], ruta:[]};
+  const aguas = maxPor(D.filter(d => d.t === 'agua'), () => 1), S = sitiosDe(F);
+  if (q.y){
+    const ns = [...new Set([...alc, ...F].map(x => x.night))], hb = F.filter(s => s.t !== 'resto').reduce((a, s) => a + sessDur(s), 0) / 3600e3;
+    o.titulo = `Año ${q.y}`; o.sub = `Mesa de ${grpName(curG)} · ${plural(ns.length, 'noche', 'noches')}`; o.num = String(q.y);
+    o.rutaT = 'LOS DE SIEMPRE'; o.ruta = S.filter(s => s.key).sort((a, b) => b.n - a.n || b.tot - a.tot).slice(0, 5).map(s => ({izq:`${s.n}×`, name:s.name, der:shortH(s.tot), nota:s.nota}));
+    if (hb >= 1) o.inc.push(['Horas entre todos', `${Math.round(hb).toLocaleString('es-ES')} h`]);
+    const mes = {}; ns.forEach(n => { const m = Number(n.slice(5, 7)) - 1; mes[m] = (mes[m] || 0) + 1; }); const mm = Object.entries(mes).sort((a, b) => b[1] - a[1])[0];
+    if (mm) o.inc.push(['El mes más tonto', `${MESES[mm[0]]}, ${plural(mm[1], 'noche', 'noches')}`]);
+    const okN = maxPor(F.filter(s => s.t !== 'resto'), s => sessDur(s)); if (okN && pids.length > 1) o.inc.push(['Okupa del año', `${nom(okN[0])}, ${Math.round(okN[1] / 3600e3)} h`]);
+    if (aguas && pids.length > 1) o.inc.push(['Más cabeza', `${nom(aguas[0])}, ${plural(aguas[1], 'agua', 'aguas')}`]);
+  } else {
+    o.prov = k === tonightKey() && Date.now() < horaDe(k, 6); o.titulo = `Noche del ${fmtNight(k)}`; o.sub = o.prov ? `Cuenta provisional, ${fmtTime(Date.now())}` : `Mesa de ${grpName(curG)} · ${plural(pids.length, 'cliente', 'clientes')}`; o.num = pad(nochesG().filter(n => n <= k).length).padStart(4, '0');
+    o.rutaT = 'LA RUTA'; o.ruta = S.sort((a, b) => a.ts - b.ts).map(s => ({izq:fmtTime(s.ts), name:s.name, der:shortDur(s.dur), nota:s.nota}));
+    const fin = [...alc.map(d => ({pid:d.pid, ts:d.ts})), ...F.filter(s => s.out && !s.auto).map(s => ({pid:s.pid, ts:s.out}))].sort((a, b) => b.ts - a.ts)[0];
+    if (pids.length > 1){
+      o.inc.push(['Abrió la noche', `${nom(ev[0].pid)}, ${fmtTime(ev[0].ts)}`]);
+      if (fin && !o.prov) o.inc.push(['Cerró el bar', `${nom(fin.pid)}, ${fmtTime(fin.ts)}`]);
+      if (aguas && aguas[1] > 1) o.inc.push(['Más cabeza', `${nom(aguas[0])}, ${plural(aguas[1], 'agua', 'aguas')}`]);
+      const tur = pids.map(p => [p, new Set(F.filter(s => s.pid === p && s.place).map(s => placeKey(s.place))).size]).sort((a, b) => b[1] - a[1])[0]; if (tur && tur[1] > 2) o.inc.push(['Más turista', `${nom(tur[0])}, ${tur[1]} sitios`]);
+      const casa = apuntes('casa').filter(x => x.night === k)[0]; if (casa) o.inc.push(['Antes en casa', `${nom(casa.pid)}, ${fmtTime(casa.ts)}`]);
+    } else if (pids.length){ o.inc.push(['Compañía', 'la mejor, ninguna']); if (fin && !o.prov) o.inc.push(['Se retiró', `a las ${fmtTime(fin.ts)}`]); if (agua) o.inc.push(['Sensatez', plural(agua, 'agua', 'aguas')]); }
+    const ps = partes(k); if (ps.length > 1){ const b = ps.filter(x => x.n >= 4).length, m = ps.filter(x => x.n <= 2).length; o.inc.push(['Esta mañana', [b && `${b} en pie`, ps.length - b - m && `${ps.length - b - m} a medias`, m && `${m} por los suelos`].filter(Boolean).join(', ')]); }
+  }
+  return o;
+}
+const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const shortH = ms => ms >= 3600e3 ? `${Math.round(ms / 3600e3)} h` : `${Math.max(1, Math.round(ms / 60e3))} min`;
+
+/* ---- La cuenta: el tique, pintado a mano en un lienzo (es la misma imagen que se ve y que se comparte) ---- */
+const svgImg = (svg, w, h = w) => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg', `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"`)); });
+const caretoImg = p => { const e = (p && p.emoji) || '🍺'; if (e.startsWith('art:')) return ART[e.slice(4)] ? svgImg(ART[e.slice(4)].svg, 200) : Promise.resolve('🍺');
+  if (e.startsWith('img:')) return isImg(e.slice(4)) ? new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok('🍺'); i.src = e.slice(4); }) : Promise.resolve('🍺'); return Promise.resolve(e); };
+async function cuentaCanvas(d){
+  const FM = '"JetBrains Mono","Courier New",monospace', FR = 'Rye,"Courier New",serif', FC = '"Caveat Brush","Comic Sans MS",cursive';
+  await Promise.race([Promise.all([`500 36px ${FM}`, `700 36px ${FM}`, `80px ${FR}`, `60px ${FC}`].map(f => document.fonts.load(f, 'Añ€1').catch(() => {}))), new Promise(r => setTimeout(r, 2500))]);
+  const verP = d.pids.slice(0, 8), [mug, ...rest] = await Promise.all([svgImg(SB_MUG, 300, 312), ...verP.map(p => caretoImg(person(p))), ...[...d.lineas.map(l => l.k), 'agua'].map(k => svgImg(DART[k], 128))]);
+  const caras = rest.slice(0, verP.length), dib = {}; [...d.lineas.map(l => l.k), 'agua'].forEach((k, i) => { dib[k] = rest[verP.length + i]; });
+  const W = 1080, PX = 64, PW = W - PX * 2, IN = 60, L = PX + IN, R = W - PX - IN, IW = R - L, INK = '#2B1B10', MUT = '#7D6750', RED = '#C2203A', HMAX = 2600;
+  const cv = document.createElement('canvas'); cv.width = W; let x = cv.getContext('2d');
+  const wid = (t, f) => { x.font = f; return x.measureText(t).width; };
+  const corta = (t, f, w) => { if (wid(t, f) <= w) return t; while (t.length > 1 && wid(t + '…', f) > w) t = t.slice(0, -1).trimEnd(); return t + '…'; };
+  const parte = (t, f, w, max = 9) => { const out = []; let l = ''; t.split(' ').forEach(p => { p = corta(p, f, w); const n = l ? l + ' ' + p : p; if (wid(n, f) > w && l){ out.push(l); l = p; } else l = n; }); if (l) out.push(l); if (out.length > max){ out.length = max; out[max - 1] = corta(out[max - 1] + ' …', f, w); } return out; };
+  const T = (t, px, y, f, c, al = 'left') => { x.font = f; x.fillStyle = c; x.textAlign = al; x.textBaseline = 'alphabetic'; x.fillText(t, px, y); };
+  const M = `500 34px ${FM}`, B = `700 34px ${FM}`, H = `700 30px ${FM}`;
+  const monta = lim => { const r = [], fila = (h, dr) => r.push([h, dr]);
+    const raya = () => { fila(38, y => { x.strokeStyle = '#B9A284'; x.lineWidth = 3; x.setLineDash([12, 10]); x.beginPath(); x.moveTo(L, y + 19); x.lineTo(R, y + 19); x.stroke(); x.setLineDash([]); }); r[r.length - 1].raya = 1; }, dh = d.lineas.length > 4 ? 59 : 66;
+    const cab = t => fila(56, y => { T(t, L, y + 34, H, RED); });
+    fila(276, y => { if (mug) x.drawImage(mug, W / 2 - 72, y, 144, 150); T('La Ronda', W / 2, y + 242, `96px ${FR}`, INK, 'center'); });
+    raya();
+    fila(112, y => { T(d.titulo, W / 2, y + 40, `700 44px ${FM}`, INK, 'center'); T(corta(d.sub, M, IW), W / 2, y + 92, M, MUT, 'center'); });
+    raya();
+    if (!d.lineas.length) fila(66, y => T('Nadie apuntó nada. Ya, ya.', L, y + 42, M, INK));
+    d.lineas.forEach(l => fila(dh, y => { if (dib[l.k]) x.drawImage(dib[l.k], L - 4, y + 4, 56, 56); T(`${l.n} × ${l.t}`, L + 72, y + 45, B, INK); T(d.eur(l.eur), R, y + 45, M, INK, 'right'); }));
+    if (d.agua) fila(dh, y => { if (dib.agua) x.drawImage(dib.agua, L - 4, y + 4, 56, 56); T(`${d.agua} × Agua`, L + 72, y + 45, B, INK); T('Invita la casa', R, y + 45, M, MUT, 'right'); });
+    raya();
+    fila(d.equiv ? 138 : 88, y => { T('TOTAL A OJO', L, y + 60, `700 44px ${FM}`, INK); T(d.eur(d.total), R, y + 64, `700 60px ${FM}`, INK, 'right'); if (d.equiv) T(corta(`O sea, ${d.equiv}`, M, IW), L, y + 122, M, MUT); });
+    const ru = d.ruta.slice(0, d.ruta.length === lim.r + 1 ? lim.r + 1 : lim.r);
+    if (ru.length){ raya(); cab(d.rutaT); ru.forEach(s => { const li = d.ruta.length > 4 ? [corta(s.name, B, IW - 128 - 230)] : parte(s.name, B, IW - 128 - 230, 2); fila(li.length * 42 + 18, y => { T(s.izq, L, y + 38, M, MUT); li.forEach((t, i) => T(t, L + 128, y + 38 + i * 42, B, INK)); T(s.der, R - 84, y + 38, M, INK, 'right');
+        if (s.nota != null){ x.fillStyle = notaColor(s.nota); x.beginPath(); x.roundRect(R - 68, y + 4, 68, 46, 12); x.fill(); T(fmtPts(s.nota), R - 34, y + 37, `700 29px ${FM}`, '#1B120A', 'center'); } }); });
+      if (d.ruta.length > ru.length) fila(46, y => T(`y ${plural(d.ruta.length - ru.length, 'sitio más', 'sitios más')}`, L + 128, y + 32, M, MUT)); }
+    raya(); cab('INCIDENCIAS');
+    d.inc.slice(0, lim.i).forEach(([a, b]) => { const two = wid(a, M) + wid(b, B) + 30 > IW; fila(two ? 98 : 54, y => { T(a, L, y + 36, M, MUT); T(corta(b, B, IW), R, y + (two ? 78 : 36), B, INK, 'right'); }); });
+    fila(60, y => { T('Asuntos del Burdel', L, y + 38, M, MUT); const ax = L + wid('Asuntos del Burdel', M) + 26; x.fillStyle = '#17100B'; x.save(); x.translate(ax, y + 26); x.rotate(-.006); x.beginPath(); x.roundRect(0, -19, R - ax, 40, 5); x.fill(); x.restore(); });
+    if (d.frase){ const f = `62px ${FC}`, li = parte(`«${d.frase.txt}»`, f, IW - 40, 4); fila(li.length * 62 + 104, y => { x.save(); x.translate(W / 2, y + 26); x.rotate(-.022); li.forEach((t, i) => T(t, 0, 52 + i * 62, f, '#24479B', 'center')); T(corta(`${d.frase.de}, ${d.frase.ts}`, `46px ${FC}`, IW - 40), 0, 52 + li.length * 62, `46px ${FC}`, '#5470B4', 'center'); x.restore(); }); }
+    if (d.pids.length){ raya(); const s = 92, g = Math.min(104, (IW - s) / Math.max(1, verP.length - 1)), nm = d.pids.slice(0, 8).map(nom), mas = d.pids.length - nm.length;
+      const li = parte(nm.length > 1 || mas ? nm.slice(0, mas ? undefined : -1).join(', ') + (mas ? ` y ${mas} más` : ` y ${nm[nm.length - 1]}`) : nm[0], M, IW, 3);
+      fila(s + 22 + li.length * 44, y => { const x0 = W / 2 - (g * (verP.length - 1) + s) / 2; caras.forEach((c, i) => { const cx = x0 + i * g + s / 2, cy = y + s / 2 + 4; x.save(); x.beginPath(); x.arc(cx, cy, s / 2, 0, 7); x.fillStyle = '#23303A'; x.fill(); x.clip(); if (typeof c === 'string'){ x.font = '58px "Apple Color Emoji","Noto Color Emoji",sans-serif'; x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(c, cx, cy + 4); } else if (c) x.drawImage(c, cx - s / 2, cy - s / 2, s, s); x.restore(); x.strokeStyle = '#FBF5E6'; x.lineWidth = 6; x.beginPath(); x.arc(cx, cy, s / 2, 0, 7); x.stroke(); });
+        li.forEach((t, i) => T(t, W / 2, y + s + 52 + i * 44, M, INK, 'center')); }); }
+    fila(232, y => { let bx = L, h = hashStr(d.num + d.titulo); x.fillStyle = INK; while (bx < L + 380){ const w = 3 + (h & 3) * 3; x.fillRect(bx, y + 34, w, 92); bx += w + 4 + ((h >> 2) & 3) * 3; h = Math.imul(h ^ (h >>> 13), 16777619) >>> 0; }
+      T(`Tique n.º ${d.num}`, L, y + 168, H, MUT); T(d.pie, L, y + 222, `500 32px ${FM}`, INK);
+      x.save(); x.translate(R - 158, y + 84); x.rotate(-.16); x.globalAlpha = .82; x.strokeStyle = RED; x.lineWidth = 7; x.beginPath(); x.roundRect(-158, -58, 316, 116, 14); x.stroke(); x.lineWidth = 2.5; x.beginPath(); x.roundRect(-147, -47, 294, 94, 8); x.stroke(); T(d.prov ? 'SIN PAGAR' : 'PAGADO', 0, 2, `46px ${FR}`, RED, 'center'); T(d.prov ? 'la noche sigue' : 'con el hígado', 0, 34, `700 25px ${FM}`, RED, 'center'); x.restore(); });
+    return r; };
+  // si no cabe en la proporción de una pantalla de móvil, se quitan sitios e incidencias
+  const alto = r => r.reduce((a, f) => a + f[0], 0) + 236; let lim = {r:6, i:5}, filas = monta(lim);
+  while (alto(filas) > HMAX && (lim.r > 4 || lim.i > 3)){ if (lim.i > 3) lim.i--; else lim.r--; filas = monta(lim); }
+  const Ht = Math.round(alto(filas)); cv.height = Ht; x = cv.getContext('2d');
+  // la barra del bar, con las luces de La Ronda
+  let g = x.createLinearGradient(0, 0, 0, Ht); g.addColorStop(0, '#3A1650'); g.addColorStop(.5, '#1C0D33'); g.addColorStop(1, '#0D0824'); x.fillStyle = g; x.fillRect(0, 0, W, Ht);
+  [[0, 0, 900, 'rgba(255,79,163,.55)'], [W, Ht * .42, 760, 'rgba(255,138,61,.36)'], [0, Ht, 900, 'rgba(61,242,245,.22)']].forEach(([a, b, r, c]) => { g = x.createRadialGradient(a, b, 0, a, b, r); g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, W, Ht); });
+  // el papel
+  const y0 = 62, y1 = Ht - 66, z = 17, papel = () => { x.beginPath(); const n = 28, s = PW / n; x.moveTo(PX, y0 + z); for (let i = 0; i < n; i++){ x.lineTo(PX + s * (i + .5), y0); x.lineTo(PX + s * (i + 1), y0 + z); } x.lineTo(PX + PW, y1 - z); for (let i = n; i > 0; i--){ x.lineTo(PX + s * (i - .5), y1); x.lineTo(PX + s * (i - 1), y1 - z); } x.closePath(); };
+  x.save(); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 46; x.shadowOffsetY = 20; papel(); x.fillStyle = '#FBF5E6'; x.fill(); x.restore();
+  x.save(); papel(); x.clip();
+  g = x.createLinearGradient(PX, 0, PX + PW, 0); g.addColorStop(0, 'rgba(120,80,30,.16)'); g.addColorStop(.07, 'rgba(120,80,30,0)'); g.addColorStop(.93, 'rgba(120,80,30,0)'); g.addColorStop(1, 'rgba(120,80,30,.16)'); x.fillStyle = g; x.fillRect(PX, y0, PW, y1 - y0);
+  const rys = []; filas.reduce((a, f) => { if (f.raya) rys.push(a + 19); return a + f[0]; }, 122);
+  [.36, .7].forEach(p => { const m = y0 + (y1 - y0) * p, y = rys.reduce((a, b) => Math.abs(b - m) < Math.abs(a - m) ? b : a, 1e6); g = x.createLinearGradient(0, y - 34, 0, y + 34); g.addColorStop(0, 'rgba(110,80,40,0)'); g.addColorStop(.48, 'rgba(110,80,40,.1)'); g.addColorStop(.52, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(PX, y - 34, PW, 68); });
+  // el cerco del vaso: alguien ha dejado la caña encima
+  x.globalCompositeOperation = 'multiply'; [[R - 34, 218, 118, 11, .26, 0, 6.3], [R - 34, 218, 121, 6, .2, 2.2, 4.6], [R - 30, 221, 103, 3, .2, 1, 5]].forEach(([a, b, r, w, o, s, e]) => { x.strokeStyle = `rgba(214,150,52,${o})`; x.lineWidth = w; x.lineCap = 'round'; x.beginPath(); x.arc(a, b, r, s, e); x.stroke(); }); x.lineCap = 'butt'; x.globalCompositeOperation = 'source-over';
+  let y = 122; filas.forEach(([h, dr]) => { dr(y); y += h; }); x.restore();
+  return cv;
+}
+const cuentaTxt = d => `${d.titulo}. ${d.lineas.map(l => `${l.n} × ${l.t.toLowerCase()}`).join(', ') || 'Sin bebidas'}. ${d.agua} × agua. Total a ojo: ${d.eur(d.total)}. ${d.ruta.length ? `${d.rutaT.toLowerCase()}: ${d.ruta.map(r => r.name).join(', ')}.` : ''}`;
+const puedeEnviar = f => { try { return !!(navigator.canShare && navigator.canShare({files:[f]})); } catch(e){ return false; } };
+function openCuenta(q){
+  const ks = nochesG(); let cur = q.y ? {y:q.y} : {k:q.k || ks[ks.length - 1]}, url = null, file = null, turno = 0; if (!q.y && !cur.k) return;
+  const s = sheet(`<div class="bar-sh ct"><div class="ct-nav"><button data-d="-1" aria-label="Noche anterior">${icoV('<path d="M15 5l-7 7 7 7"/>')}</button><h2 aria-live="polite"></h2><button data-d="1" aria-label="Noche siguiente">${icoV('<path d="M9 5l7 7-7 7"/>')}</button></div>
+    <div class="ct-imp"><i class="ct-slot" aria-hidden="true"></i><div class="ct-win"><p class="ct-wait">Imprimiendo…</p></div></div>
+    <p class="ct-hint" hidden></p>
+    <div class="ct-pie"><button class="btn" data-env disabled>${svgI('share')} Mandar al grupo</button></div></div>`, {label:'La cuenta'});
+  const card = s.el.firstElementChild, win = s.el.querySelector('.ct-win'), env = s.el.querySelector('[data-env]'), hint = s.el.querySelector('.ct-hint'); card.style.touchAction = 'pan-y'; card.classList.add('ct-card');
+  async function imprime(espera){
+    const t = ++turno, i = ks.indexOf(cur.k); env.disabled = true; hint.hidden = true; file = null;
+    s.el.querySelector('h2').textContent = cur.y ? `La cuenta de ${cur.y}` : cur.k === tonightKey() ? (Date.now() < horaDe(cur.k, 6) ? 'Esta noche' : 'Anoche') : fmtNight(cur.k);
+    s.el.querySelector('[data-d="-1"]').disabled = !!cur.y || i <= 0; s.el.querySelector('[data-d="1"]').disabled = !!cur.y || i >= ks.length - 1; s.el.querySelector('.ct-nav').classList.toggle('solo', !!cur.y || ks.length < 2);
+    if (espera) await new Promise(r => setTimeout(r, RM ? 0 : 420)); // el lienzo, cuando la hoja ya ha subido
+    try {
+      const d = cuentaData(cur), cv = await cuentaCanvas(d), blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .93)); if (t !== turno || !s.el.isConnected) return; if (!blob) throw 0;
+      if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob); file = new File([blob], cur.y ? `la-cuenta-${cur.y}.jpg` : `la-cuenta-${cur.k}.jpg`, {type:'image/jpeg'});
+      const im = new Image(); im.className = 'ct-img'; im.alt = cuentaTxt(d); im.width = cv.width; im.height = cv.height; im.src = url; await im.decode().catch(() => {}); if (t !== turno) return;
+      win.replaceChildren(im); env.disabled = false; env.lastChild.textContent = puedeEnviar(file) ? ' Mandar al grupo' : ' Guardar la imagen';
+      if (!cur.y && !abiertas(cur.k) && frases(cur.k).length){ hint.hidden = false; hint.textContent = `Hay ${plural(frases(cur.k).length, 'frase', 'frases')} bajo llave hasta las ${FRASE_H}:00.`; }
+      if (cur.y) marcaVisto('ano', String(cur.y)); else if (cur.k === mananaK()) marcaVisto('cuenta', mananaFase(cur.k));
+      if (!RM && im.animate) im.animate([0, 14, 17, 36, 39, 61, 64, 86, 100].map((p, j) => ({transform:`translateY(${p - 100}%)`, offset:[0, .14, .2, .36, .42, .6, .66, .86, 1][j]})), {duration:1500, easing:'linear'});
+    } catch(e){ if (t !== turno) return; win.innerHTML = '<p class="ct-wait">Se ha atascado la impresora. Cierra y vuelve a probar.</p>'; }
+  }
+  s.el.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const k = ks[ks.indexOf(cur.k) + Number(b.dataset.d)]; if (!k) return; vib(6); cur = {k}; card.scrollTop = 0; imprime(); });
+  env.onclick = async () => {
+    if (!file) return;
+    if (puedeEnviar(file)){ try { await navigator.share({files:[file]}); return; } catch(e){ if (e && e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+    hint.hidden = false; hint.textContent = 'Si no se ha descargado, mantén pulsado el tique para guardarlo.';
+  };
+  const obs = new MutationObserver(() => { if (s.el.isConnected) return; obs.disconnect(); if (url) URL.revokeObjectURL(url); if (view === 'mine') softRender(); }); obs.observe(document.body, {childList:true});
+  imprime(true);
+}
 
 /* ================= TUTORIAL ================= */
 const TUTO = [
