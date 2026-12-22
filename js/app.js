@@ -1244,7 +1244,7 @@ setTimeout(() => endSplash(true), 6000);
    Cuatro zonas abajo + el botón de pedir en el centro. Cada zona recuerda la última pantalla que miraste. */
 const VIEWS = {
   mine:{n:'Mi barra', hub:'barra', theme:'gta', i:'<path d="M5 8h10v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M15 10h2a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-2"/><path d="M5 8a2.5 2.5 0 0 1 2.5-3 2.5 2.5 0 0 1 5 0A2.5 2.5 0 0 1 15 8"/>'},
-  stats:{n:'Mis stats', hub:'barra', i:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'},
+  stats:{n:'Mis stats', hub:'barra', theme:'yot', i:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'},
   group:{n:'El grupo', hub:'cuadrilla', theme:'mesa', i:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'},
   top:{n:'El top', hub:'cuadrilla', theme:'mesa', i:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>'},
   fotos:{n:'Snapmatic', hub:'cuadrilla', theme:'snap', i:'<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>'},
@@ -1835,161 +1835,244 @@ function nightSummary(list){
   return {pts:ptsOf(alc), n:alc.length, agua:list.length - alc.length, first:Math.min(...ts), last:Math.max(...ts),
     counts:Object.fromEntries(DRINKS.map(d => [d.k, alc.filter(x => x.t === d.k).length]))};
 }
-function renderStats(){
-  const el = $('#view');
-  const pid = statsPid && person(statsPid) ? statsPid : me;
-  const p = person(pid);
-  const isMe = pid === me;
-  const all = allDrinks();
-  const mine = all.filter(d => d.pid === pid);
-  const mineAlc = mine.filter(d => d.t !== 'agua');
-  const byNight = {}; mine.forEach(d => (byNight[d.night] = byNight[d.night] || []).push(d));
-  const nightsArr = Object.entries(byNight).map(([k, l]) => ({k, ...nightSummary(l)})).filter(n => n.n > 0);
-  const best = [...nightsArr].sort((a,b) => b.pts - a.pts || b.n - a.n).slice(0, 5);
-  const totalPts = ptsOf(mineAlc);
-  const avg = nightsArr.length ? totalPts / nightsArr.length : 0;
-  const fav = DRINKS.map(d => [d, mineAlc.filter(x => x.t === d.k).length]).sort((a,b) => b[1]-a[1])[0];
-  // ritmo: bebidas totales entre horas de fiesta totales. Cada noche dura lo que haya entre la primera y la última
-  // bebida o lo fichado esa noche (lo que sea más), y como mínimo 1 hora: así apuntar varias de golpe no dispara el ritmo
-  const fichAll = allFich().filter(s => s.pid === pid);
-  const paceN = nightsArr.filter(n => n.n >= 2);
-  const paceH = paceN.reduce((a, n) => a + Math.max(1, (n.last - n.first) / 3600e3, fichAll.filter(s => s.night === n.k).reduce((t, s) => t + sessDur(s), 0) / 3600e3), 0);
-  const pace = paceH ? paceN.reduce((a, n) => a + n.n, 0) / paceH : 0;
-  const maxLv = best[0] ? levelFor(best[0].pts) : 0;
-  const groupNight = {}; all.filter(d => d.t !== 'agua').forEach(d => { const g = groupNight[d.night] = groupNight[d.night] || {}; g[d.pid] = (g[d.pid]||0) + DMAP[d.t].pts; });
-  const placeOn = k => { const arr = Object.entries(groupNight[k] || {}).sort((a,b) => b[1]-a[1]); return [arr.findIndex(x => x[0] === pid) + 1, arr.length]; };
-  const groupVals = Object.values(groupNight).flatMap(g => Object.values(g));
-  const groupAvgAll = groupVals.length ? groupVals.reduce((a,b) => a+b, 0) / groupVals.length : 0;
-  const personNights = groupVals.length || 1;
-  const rec = [];
-  const maxOf = k => { const top = [...nightsArr].sort((a,b) => b.counts[k] - a.counts[k])[0]; return top && top.counts[k] ? top : null; };
-  const plur = {chupito:['chupito','chupitos'], copa:['copa','copas'], cerveza:['cerveza','cervezas']};
-  ['chupito','copa','cerveza'].forEach(k => { const t = maxOf(k); if (t) rec.push({k, b:`${plural(t.counts[k], ...plur[k])} en una noche`, s:fmtNightLong(t.k)}); });
-  const longest = [...nightsArr].filter(n => n.last > n.first).sort((a,b) => (b.last-b.first) - (a.last-a.first))[0];
-  if (longest) rec.push({k:'clock', b:`Noche más larga: ${fmtDur(longest.last - longest.first)}`, s:`${fmtNightLong(longest.k)} · ${fmtTime(longest.first)} → ${fmtTime(longest.last)}`});
-  const latest = mineAlc.map(d => { const dt = new Date(d.ts); return [d, ((dt.getHours() - NIGHT_CUTOFF_H + 24) % 24) * 60 + dt.getMinutes()]; }).sort((a,b) => b[1]-a[1])[0];
-  if (latest) rec.push({k:'moon', b:`Bebida más tardía: ${fmtTime(latest[0].ts)}`, s:`${DMAP[latest[0].t].n} · ${fmtNightLong(latest[0].night)}`});
-  const ra = resacaAgua(pid);
-  if (ra) rec.push({k:'agua', b:`${isMe ? 'Te levantas' : 'Se levanta'} en ${fmtPts(ra.avg)} de 5`, s:ra.cmp ? `Con 2 aguas o más, ${fmtPts(ra.cmp[0])}; con menos, ${fmtPts(ra.cmp[1])}` : `Media de ${plural(ra.n, 'parte', 'partes')} de resaca`});
-  const firstN = [...nightsArr].sort((a,b) => a.k.localeCompare(b.k))[0];
-  if (firstN) rec.push({k:'cal', b:'Primera noche apuntada', s:fmtNightLong(firstN.k)});
-  const wins = nightsArr.filter(n => { const [pos, of] = placeOn(n.k); return pos === 1 && of > 1; }).length;
-  if (wins) rec.push({k:'crown', b:`Ganó la noche ${plural(wins,'vez','veces')}`, s:'Primero del grupo en puntos'});
-  const bur = allBurdel().filter(d => d.pid === pid);
-  const bc = k => bur.filter(d => d.t === k).length;
-  const fich = allFich().filter(s => s.pid === pid);
-  const fstat = t => { const l = fich.filter(s => s.t === t); const tot = l.reduce((a,s) => a + sessDur(s), 0); return {n:l.length, tot, avg:l.length ? tot / l.length : 0}; };
-  const fb = fstat('bar'), fd = fstat('disco'), fr = fstat('resto');
-  const favResto = (() => { const m = {}; fich.filter(s => s.t === 'resto' && s.nota && s.place).forEach(s => { const k = placeKey(s.place); if (!m[k] || m[k].ts < s.ts) m[k] = s; }); return Object.values(m).sort((a,b) => b.nota - a.nota || b.ts - a.ts)[0]; })();
-  const longestS = [...fich].sort((a,b) => sessDur(b) - sessDur(a))[0];
-  const placeTime = {}; fich.filter(s => s.place).forEach(s => { const k = s.place.trim(); placeTime[k] = (placeTime[k]||0) + sessDur(s); });
-  const favPlace = Object.entries(placeTime).sort((a,b) => b[1]-a[1])[0];
-  const discoIn = fich.filter(s => s.t === 'disco').map(s => { const d = new Date(s.ts); return ((d.getHours() - 18 + 24) % 24) * 60 + d.getMinutes(); });
-  const discoInAvg = discoIn.length ? (() => { const m = Math.round(discoIn.reduce((a,b) => a+b, 0) / discoIn.length) + 18*60; return `${pad(Math.floor(m/60)%24)}:${pad(m%60)}`; })() : null;
-  if (longestS) rec.push({k:longestS.t, b:`Sesión más larga: ${shortDur(sessDur(longestS))}`, s:`${PLACES[longestS.t].n}${longestS.place ? ' · ' + longestS.place : ''} · ${fmtNightLong(longestS.night)}`});
-  const timeHtml = fich.length ? `
-    <div class="sec">
-      <div class="sec-h"><h2>Tiempo de fiesta</h2><span class="eyebrow">Según los fichajes</span></div>
-      <div class="kpis">
-        <div class="kpi" style="border-color:${PLACES.bar.c}"><span>Horas en bares</span><b>${fmtH(fb.tot)}</b><em>${plural(fb.n,'visita','visitas')}</em></div>
-        <div class="kpi" style="border-color:${PLACES.disco.c}"><span>Horas en discotecas</span><b>${fmtH(fd.tot)}</b><em>${plural(fd.n,'visita','visitas')}</em></div>
-        ${fr.n ? `<div class="kpi" style="border-color:${PLACES.resto.c}"><span>Horas en restaurantes</span><b>${fmtH(fr.tot)}</b><em>${plural(fr.n,'visita','visitas')}</em></div>` : ''}
-        <div class="kpi"><span>Media por bar</span><b>${fb.n ? shortDur(fb.avg) : '–'}</b></div>
-        <div class="kpi"><span>Media por discoteca</span><b>${fd.n ? shortDur(fd.avg) : '–'}</b></div>
-        ${fr.n ? `<div class="kpi"><span>Media por restaurante</span><b>${shortDur(fr.avg)}</b></div>` : ''}
-        <div class="kpi"><span>Entrada media a la disco</span><b>${discoInAvg || '–'}</b></div>
-        <div class="kpi"><span>Sitio favorito</span><b style="font-family:var(--font-body);font-weight:800">${favPlace ? esc(favPlace[0]) : '–'}</b>${favPlace ? `<em>${fmtH(favPlace[1])} dentro</em>` : '<em>pon el nombre al fichar</em>'}</div>
-        ${fr.n ? `<div class="kpi"><span>Restaurante favorito</span><b style="font-family:var(--font-body);font-weight:800">${favResto ? esc(favResto.place) : '–'}</b><em>${favResto ? `le ${isMe ? 'diste' : 'dio'} un ${favResto.nota}` : 'ponles nota al salir'}</em></div>` : ''}
-      </div>
-    </div>` : `<div class="sec card"><p class="empty" style="padding:4px 0">${isMe ? 'Ficha al entrar en un bar, una discoteca o un restaurante y aquí verás cuánto tiempo pasas en cada sitio.' : 'Todavía no ha fichado en ningún sitio.'}</p></div>`;
-  const sortedPeople = [...people].sort((a,b) => (a.id === me ? -1 : b.id === me ? 1 : a.name.localeCompare(b.name,'es')));
-  const nameShort = isMe ? 'Tú' : (p?.name || '');
+/* ================= MIS STATS: LA FICHA =================
+   Una ficha de metal y esmalte en 3D lleva toda la historia: llega sellada, se desbloquea y va pasando por cada escena. No hay cortes: el color de la siguiente sale siempre de la ficha.
+   Cada persona tiene su color, el de su careto, y su metal, que depende del nivel más alto al que ha llegado. */
+const YO_P = {jarras:'#00785F #04302A #FFC53D #E2F6EA', botellin:'#BF530A #3B1504 #FFD84A #FFF0DC', chupitin:'#6A2BD9 #220A55 #FF8DB8 #F0E8FF', cubata:'#CF353B #4A0B1C #8DE6F7 #FFE9E4', cubito:'#2A4BDB #0B1653 #9BE8FF #E6EEFF', domingo:'#0E68C4 #062A5C #FFD02E #E3F1FF', limon:'#B0206F #41062A #FFE23D #FFE8F2', muerto:'#7B2FB5 #2A0B45 #FFCB45 #F4E9FC', pulpo:'#0A769D #04303F #FF9A90 #E0F4FA', resaca:'#4653C7 #151A52 #FFC4A0 #E9ECFF', tinta:'#B5337F #45103A #FFBE6B #FCE9F5', tintin:'#0A7A75 #053733 #FF8E84 #DFF6F3'};
+const YO_M = [['Grafito', .34, .36, .42], ['Bronce', 1, .62, .4], ['Plata', .9, .93, 1], ['Oro', 1, .78, .36], ['Tornasol', 1, 1, 1]], yoMetal = lv => lv < 2 ? 0 : lv < 4 ? 1 : lv < 6 ? 2 : lv < 7 ? 3 : 4;
+const yoPal = p => { const e = (p && p.emoji) || '', k = Object.keys(YO_P), [b, d, q, l] = (YO_P[e.slice(4)] || YO_P[k[hashStr((p && p.id) || '') % k.length]]).split(' '); return {b, d, p:q, l}; };
+const yoRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), yoMix = (a, b, k) => { const x = yoRgb(a), y = yoRgb(b); return '#' + x.map((v, i) => Math.round((v + (y[i] - v) * k) * 255).toString(16).padStart(2, '0')).join(''); };
+const Y = {pid:null, visto:false, pos:0};
 
-  const SP = statsPart, hasN = nightsArr.length > 0;
-  el.innerHTML = `
-    <div class="sec" style="margin-top:8px">
-      <div class="who-pick" role="group" aria-label="Ver estadísticas de">${sortedPeople.map(o => `<button data-p="${esc(o.id)}" aria-pressed="${o.id === pid}">${av(o)} ${o.id === me ? 'Yo' : esc(o.name)}</button>`).join('')}</div>
-      <div class="card profile">
-        <div class="big">${av(p)}</div>
-        <div style="display:grid;gap:6px;min-width:0">
-          <div class="eyebrow">${isMe ? 'Tus estadísticas' : 'Estadísticas de'}</div>
-          <h2>${esc(p?.name || '—')}</h2>
-          ${isMe && p ? '<button class="seg" id="avEdit" style="justify-self:start">Editar mi perfil</button>' : ''}
-          <div class="row" style="gap:6px"><span class="pill">${p?.status === 'pareja' ? 'En pareja' : p?.status === 'soltero' ? 'Soltero/a' : 'Estado sin decir'}</span>${best[0] ? `<span class="pill" style="color:var(--amber)">Nivel máximo: ${esc(LEVELS[maxLv][1])}</span>` : ''}</div>
-        </div>
-      </div></div>
-    ${partsHtml('stats', SP, [['resumen','Resumen'],['fiestas','Fiestas'],['records','Gustos y récords']])}<div class="parts-body">
-    ${SP === 'resumen' ? `<div class="sec"><div class="kpis">
-        <div class="kpi"><span>Puntos de pedo</span><b>${fmtPts(totalPts)}</b></div>
-        <div class="kpi"><span>Noches de fiesta</span><b>${nightsArr.length}</b></div>
-        <div class="kpi"><span>Media por noche</span><b>${fmtPts(avg)}</b><em>grupo: ${fmtPts(groupAvgAll)}</em></div>
-        <div class="kpi"><span>Bebidas</span><b>${mineAlc.length}</b><em>${plural(mine.length - mineAlc.length,'vaso de agua','vasos de agua')}</em></div>
-        <div class="kpi"><span>Bebida favorita</span><b style="font-family:var(--font-body);font-weight:800">${fav && fav[1] ? esc(fav[0].n) : '–'}</b>${fav && fav[1] ? `<em>${fav[1]} en total</em>` : ''}</div>
-        <div class="kpi"><span>Ritmo medio</span><b>${pace ? fmtPts(pace) : '–'}</b><em>bebidas por hora</em></div>
-      </div>
-    </div>
-    ${timeHtml}` : ''}
-    ${SP === 'resumen' ? '' : hasN ? `${SP === 'fiestas' ? `
-    <div class="sec">
-      <div class="sec-h"><h2>${isMe ? 'Tus mejores fiestas' : 'Sus mejores fiestas'}</h2><span class="eyebrow">Por puntos</span></div>
-      <div style="display:grid;gap:10px">
-        ${best.map((n,i) => { const [pos, of] = placeOn(n.k); const bn = bur.filter(d => d.night === n.k);
-          const fn = fich.filter(s => s.night === n.k); const ft = t => fn.filter(s => s.t === t).reduce((a,s) => a + sessDur(s), 0);
-          const ftxt = [ft('bar') && `bar ${shortDur(ft('bar'))}`, ft('disco') && `disco ${shortDur(ft('disco'))}`, ft('resto') && `restaurante ${shortDur(ft('resto'))}`].filter(Boolean).join(' · ');
-          const places = [...new Set(fn.map(s => s.place).filter(Boolean))].join(', ');
-          return `<div class="party ${i===0?'first':''}" style="animation-delay:${i*70}ms">
-            <span class="medal">${i+1}</span>
-            <div style="min-width:0">
-              <div class="date">${fmtNightLong(n.k)}</div>
-              <div class="meta"><span>${fmtTime(n.first)} → ${fmtTime(n.last)}${n.last > n.first ? ' · ' + fmtDur(n.last - n.first) : ''}</span><span>${plural(n.n,'bebida','bebidas')}</span>${of > 1 ? `<span>${pos}.º de ${of} esa noche</span>` : ''}${ftxt ? `<span>${esc(ftxt)}${places ? ' · ' + esc(places) : ''}</span>` : ''}${bn.length ? `<span style="color:var(--pink)">${bn.map(b => BURDEL[b.t].one).join(', ')}</span>` : ''}</div>
-              <div class="chips">${DRINKS.filter(d => n.counts[d.k]).map(d => `<span class="chip"><span class="dot" style="background:${d.hi}">${svgI(d.k,2.2)}</span><span class="num">${n.counts[d.k]}</span> ${esc(d.n)}</span>`).join('')}${n.agua ? `<span class="chip"><span class="dot" style="background:${WATER.hi}">${svgI('agua',2.2)}</span><span class="num">${n.agua}</span> Agua</span>` : ''}</div>
-            </div>
-            <div class="score"><b>${fmtPts(n.pts)}</b><span>${esc(LEVELS[levelFor(n.pts)][1])}</span></div>
-          </div>`; }).join('')}
-      </div>
-    </div>
-    <div class="sec card chart-card">
-      <h3>Evolución por noche</h3><p>Puntos de cada noche frente a la media del grupo esa misma noche.</p>
-      <div class="legend"><span><i style="background:var(--amber)"></i>${esc(nameShort)}</span><span><i style="background:var(--ink-2);height:3px;border-radius:2px"></i>Media del grupo</span></div>
-      <div class="chart-box" style="height:240px"><canvas id="cEvo"></canvas></div>
-    </div>` : `
-    <div class="two sec">
-      <div class="card chart-card"><h3>Lo que más ${isMe ? 'bebes' : 'bebe'}</h3><p>Total de bebidas por tipo.</p><div class="chart-box" style="height:230px"><canvas id="cMix"></canvas></div></div>
-      <div class="card chart-card"><h3>Comparado con el grupo</h3><p>Bebidas de cada tipo por noche, de media.</p>
-        <div class="vs">${DRINKS.map(d => { const mineAvg = nightsArr.length ? mineAlc.filter(x => x.t === d.k).length / nightsArr.length : 0;
-          const gAvg = all.filter(x => x.t === d.k).length / personNights; const mx = Math.max(mineAvg, gAvg, .01);
-          return `<div class="vs-row"><span>${esc(d.n)}</span><div style="display:grid;gap:3px"><div class="track"><i style="width:${Math.round(mineAvg/mx*100)}%;background:${d.hi}"></i></div><div class="track" style="height:5px"><i style="width:${Math.round(gAvg/mx*100)}%;background:var(--muted)"></i></div></div><b>${fmtPts(mineAvg)}</b></div>`; }).join('')}
-          <div class="hint">Barra gruesa: ${isMe ? 'tú' : esc(p.name)}. Barra fina: media del grupo.</div></div></div>
-    </div>
-    ${rec.length ? `<div class="sec"><div class="sec-h"><h2>Récords</h2></div><div class="records">${rec.map(r => { const d = DMAP[r.k] || PLACES[r.k]; return `<div class="rec"><span class="dot" style="background:${d ? d.hi : 'var(--amber)'}">${svgI(r.k)}</span><div><b>${esc(r.b)}</b><span>${esc(r.s)}</span></div></div>`; }).join('')}</div></div>` : ''}`}
-    ` : `<div class="sec card"><p class="empty">${isMe ? 'Todavía no has apuntado ninguna bebida. Dale al + y pide la primera.' : 'Aún no ha apuntado nada.'}</p></div>`}
-    ${SP !== 'records' ? '' : `<div class="sec card" style="border-color:rgba(255,60,172,.5)">
-      <div class="sec-h"><h3 style="font-size:16px;color:var(--pink)">En El Burdel</h3><span class="num" style="color:var(--pink);font-weight:700">${bptsOf(bur)} pts</span></div>
-      <div class="kpis k4" style="margin-top:4px">
-        <div class="kpi"><span>Líos</span><b>${bc('lio')}</b></div>
-        <div class="kpi"><span>Koitos</span><b>${bc('koito')}</b></div>
-        <div class="kpi"><span>Asistencias</span><b>${bc('asist')}</b></div>
-        <div class="kpi"><span>Veces asistido</span><b>${allBurdel().filter(d => d.t === 'asist' && d.for === pid).length}</b></div>
-      </div>
-    </div>`}</div>`;
-  bindParts(el, k => { statsPart = k; });
-  el.querySelectorAll('.who-pick button').forEach(b => b.onclick = () => { statsPid = b.dataset.p; softRender(); });
-  const ae = $('#avEdit'); if (ae) ae.onclick = openProfile;
-  if (!nightsArr.length || SP === 'resumen') return;
-  if (!window.Chart){ needChart(); return; }
-  const T = chartTheme();
-  const evo = [...nightsArr].sort((a,b) => a.k.localeCompare(b.k)).slice(-20);
-  if ($('#cEvo')) charts.push(new Chart($('#cEvo'), {data:{labels:evo.map(n => fmtNight(n.k)), datasets:[
-      {type:'bar', label:nameShort, data:evo.map(n => n.pts), backgroundColor:T.amber, borderRadius:4, maxBarThickness:34, order:2},
-      {type:'line', label:'Media del grupo', data:evo.map(n => { const g = Object.values(groupNight[n.k] || {}); return g.length ? g.reduce((a,b) => a+b,0)/g.length : 0; }),
-        borderColor:T.ink2, borderWidth:2, borderDash:[5,4], pointRadius:4, pointBackgroundColor:T.ink2, pointBorderColor:T.surf, pointBorderWidth:2, tension:.25, order:1}]},
-    options:{maintainAspectRatio:false, interaction:{mode:'index', intersect:false}, plugins:{legend:{display:false}, tooltip:{...T.tip, callbacks:{label:c => ` ${c.dataset.label}: ${fmtPts(c.raw)} pts`}}},
-      scales:{x:T.axis(false,{grid:{display:false}, ticks:{color:T.muted, maxRotation:0, autoSkipPadding:12}}), y:T.axis(false,{beginAtZero:true, title:{display:true, text:'puntos', color:T.muted}})}}}));
-  const mix = DRINKS.map(d => [d, mineAlc.filter(x => x.t === d.k).length]).sort((a,b) => b[1]-a[1]);
-  if ($('#cMix')) charts.push(new Chart($('#cMix'), {type:'bar', data:{labels:mix.map(m => m[0].n), datasets:[{label:'Bebidas', data:mix.map(m => m[1]), backgroundColor:mix.map(m => m[0].c), borderRadius:4, maxBarThickness:22}]},
-    options:{indexAxis:'y', maintainAspectRatio:false, plugins:{legend:{display:false}, tooltip:{...T.tip, callbacks:{label:c => ` ${c.raw} bebidas`}}},
-      scales:{x:T.axis(false,{beginAtZero:true, ticks:{color:T.muted, precision:0}}), y:T.axis(false,{grid:{display:false}, ticks:{color:T.ink2, font:{weight:'600', size:13}}})}}}));
+/* ---- los números ---- */
+function yoDatos(pid){
+  const p = person(pid), all = allDrinks(), mine = all.filter(d => d.pid === pid), alc = mine.filter(d => d.t !== 'agua'), by = {}, gn = {}, fich = allFich().filter(s => s.pid === pid), bur = allBurdel().filter(d => d.pid === pid), isMe = pid === me;
+  mine.forEach(d => (by[d.night] = by[d.night] || []).push(d)); all.filter(d => d.t !== 'agua').forEach(d => { const g = gn[d.night] = gn[d.night] || {}; g[d.pid] = (g[d.pid] || 0) + DMAP[d.t].pts; });
+  const N = Object.entries(by).map(([k, l]) => ({k, ...nightSummary(l)})).filter(n => n.n > 0).sort((a, b) => a.k.localeCompare(b.k));
+  N.forEach(n => { const g = Object.entries(gn[n.k] || {}).sort((a, b) => b[1] - a[1]); n.pos = g.findIndex(x => x[0] === pid) + 1; n.of = g.length; n.med = g.reduce((a, x) => a + x[1], 0) / (g.length || 1); n.lv = levelFor(n.pts); n.sit = [...new Set(fich.filter(s => s.night === n.k && s.place).map(s => s.place))]; n.bur = bur.filter(b => b.night === n.k).length; });
+  const D = {pid, p, isMe, N, pts:ptsOf(alc), n:alc.length, pal:yoPal(p)}, max = f => N.reduce((a, n) => f(n) > (a ? f(a) : 0) ? n : a, null), PN = Object.values(gn).reduce((a, g) => a + Object.keys(g).length, 0) || 1; const best = max(n => n.pts); D.best = best ? N.indexOf(best) : 0; D.lv = best ? best.lv : 0;
+  D.beb = DRINKS.map(d => ({k:d.k, n:alc.filter(x => x.t === d.k).length, g:all.filter(x => x.t === d.k).length / PN})).filter(d => d.n).sort((a, b) => b.n - a.n); D.agua = mine.length - alc.length; D.ra = resacaAgua(pid);
+  // ritmo: bebidas entre horas de fiesta; cada noche dura lo que haya entre la primera y la última o lo fichado, y como mínimo una hora
+  const PA = N.filter(n => n.n > 1), h = PA.reduce((a, n) => a + Math.max(1, (n.last - n.first) / 36e5, fich.filter(s => s.night === n.k).reduce((t, s) => t + sessDur(s), 0) / 36e5), 0); D.ritmo = h ? PA.reduce((a, n) => a + n.n, 0) / h : 0;
+  D.hor = Array(24).fill(0); alc.forEach(d => { const t = new Date(d.ts); D.hor[((t.getHours() % 12) * 2 + (t.getMinutes() >= 30 ? 1 : 0)) % 24]++; }); D.punta = D.hor.indexOf(Math.max(...D.hor)); const noct = i => alc.filter(d => { const t = new Date(d.ts); return ((t.getHours() % 12) * 2 + (t.getMinutes() >= 30 ? 1 : 0)) % 24 === i; }); D.am = D.hor.map((_, i) => { const l = noct(i); return l.length ? l.filter(d => new Date(d.ts).getHours() < 12).length * 2 >= l.length : i < 12; });
+  const lar = max(n => n.last - n.first), tar = alc.map(d => { const t = new Date(d.ts); return [d, ((t.getHours() - NIGHT_CUTOFF_H + 24) % 24) * 60 + t.getMinutes()]; }).sort((a, b) => b[1] - a[1])[0], di = fich.filter(s => s.t === 'disco').map(s => { const t = new Date(s.ts); return ((t.getHours() + 6) % 24) * 60 + t.getMinutes(); }); D.lar = lar && lar.last > lar.first ? lar : null; D.tar = tar && tar[0];
+  D.disco = di.length ? (m => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`)(Math.round(di.reduce((a, b) => a + b, 0) / di.length) + 1080) : null;
+  D.sit = ['bar', 'disco', 'resto'].map(t => { const l = fich.filter(s => s.t === t), m = {}; l.filter(s => s.place).forEach(s => { const o = m[placeKey(s.place)] = m[placeKey(s.place)] || {n:s.place, h:0, v:0}; o.h += sessDur(s); o.v++; if (s.nota) o.nota = s.nota; }); return {t, v:l.length, h:l.reduce((a, s) => a + sessDur(s), 0), top:Object.values(m).sort((a, b) => b.h - a.h)}; }); D.hf = D.sit.reduce((a, s) => a + s.h, 0);
+  const wins = N.filter(n => n.pos === 1 && n.of > 1).length, ses = [...fich].sort((a, b) => sessDur(b) - sessDur(a))[0], R = (k, img, ok, b, s, no) => ({k, img, ok:!!ok, b:ok ? b() : no, s:ok ? s() : 'Medalla sin desbloquear'}), mx = (k, a, z) => { const t = max(n => n.counts[k]); return R(k, `bebidas/${k}.webp`, t, () => `${plural(t.counts[k], a, z)} en una noche`, () => fmtNightLong(t.k), `Ni un solo ${k === 'chupito' ? 'chupito' : a}`); };
+  const cb = k => bur.filter(d => d.t === k).length, bt = [cb('lio') && plural(cb('lio'), 'lío', 'líos'), cb('koito') && plural(cb('koito'), 'koito', 'koitos'), cb('asist') && plural(cb('asist'), 'asistencia', 'asistencias')].filter(Boolean).join(', ');
+  D.rec = [R('gana', 'iconos/corona.webp', wins, () => `${isMe ? 'Has ganado' : 'Ha ganado'} ${plural(wins, 'noche', 'noches')}`, () => 'Primero del grupo en puntos', 'Todavía sin ganar una noche'), mx('cerveza', 'cerveza', 'cervezas'), R('larga', 'iconos/reloj.webp', D.lar, () => `${shortDur(lar.last - lar.first)} sin parar`, () => `${fmtNightLong(lar.k)}, de ${fmtTime(lar.first)} a ${fmtTime(lar.last)}`, 'Ninguna noche larga'), mx('copa', 'copa', 'copas'), R('tarde', 'iconos/luna.webp', D.tar, () => `La última, a las ${fmtTime(D.tar.ts)}`, () => `${DMAP[D.tar.t].n}, ${fmtNightLong(D.tar.night)}`, 'Sin última copa'), mx('chupito', 'chupito', 'chupitos'), R('sesion', `iconos/${ses ? ses.t : 'disco'}.webp`, ses, () => `${shortDur(sessDur(ses))} en ${ses.place || PLACES[ses.t].n.toLowerCase()}`, () => `Su fichaje más largo, ${fmtNightLong(ses.night)}`.replace('Su', isMe ? 'Tu' : 'Su'), 'Sin fichar en ningún sitio'), R('burdel', 'v', bur.length, () => `${bptsOf(bur)} puntos en El Burdel`, () => bt, 'Nada que contar en El Burdel')];
+  D.sc = [0, ...(N.length ? [1, 2, 3] : []), ...(D.hf > 0 ? [4] : []), ...(N.length ? [5] : [])]; return D;
 }
+
+/* ---- la ficha: WebGL a pelo, un solo torno para la ficha, las fichas pequeñas y las medallas ---- */
+const FG = (() => {
+  let cv = null, gl = null, pr, U, buf = {}, T = new Map(), W = 1, H = 1, D = 1, roto = false;
+  const VS = 'attribute vec3 p,n;attribute float k;uniform mat3 R;uniform vec3 T,O;uniform float S;uniform vec2 V;varying vec3 N,L;varying float K;void main(){vec3 q=R*p*S+T;float w=1.-(q.z-O.z)/1150.;vec2 s=O.xy+(q.xy-O.xy)/w;N=R*n;L=p;K=k;gl_Position=vec4(s.x*2./V.x-1.,1.-s.y*2./V.y,-q.z/3000.,1.);}';
+  const FS = `precision highp float;varying vec3 N,L;varying float K;uniform vec3 M,E,F,B;uniform sampler2D A,Z;uniform float o,a,h,g,ir,tk;
+  vec3 en(vec3 d){float y=-d.y;vec3 c=mix(B*.22,B*.75+.16,smoothstep(-.7,.8,y));c*=1.-.6*exp(-pow((y+.12)*4.5,2.));float k=dot(d,normalize(vec3(-.55,-.72,.42)));c+=smoothstep(.78,.9,k)*2.3;c+=smoothstep(.5,.62,d.x)*(1.-smoothstep(.74,.86,d.x))*smoothstep(-.7,-.2,y)*(1.-smoothstep(.35,.8,y))*1.15;c+=smoothstep(.86,.95,dot(d,normalize(vec3(.35,.9,.25))))*.7*(B+.25);return c;}
+  vec3 iri(float t){return .62+.38*cos(6.283*(t+vec3(0.,.33,.67)));}
+  void main(){vec3 n=normalize(N),v=vec3(0.,0.,1.);float an=atan(L.y,L.x),r=length(L.xy);vec3 c;
+    if(K>.5&&K<2.5){vec2 u=K<1.5?L.xy/.86:vec2(-L.x,L.y)/.86;vec4 t=K<1.5?texture2D(A,u*.5+.5):texture2D(Z,u*.5+.5);vec3 b=normalize(n+vec3(L.xy*.2,0.)*(K<1.5?1.:-1.));vec3 f=reflect(-v,b);float fr=.05+.6*pow(1.-abs(b.z),3.);c=t.rgb*(.62+.46*max(0.,dot(b,normalize(vec3(-.4,-.6,.75)))));c+=en(f)*fr;float sw=u.x*.8+u.y*.6-g*4.+2.;c+=smoothstep(.34,0.,abs(sw))*.34+smoothstep(.06,0.,abs(sw-.5))*.3;c*=1.-.35*smoothstep(.94,1.,r/.86);
+      if(o<.999){float m=-9.,j=0.;for(int i=0;i<7;i++){float q=float(i)*.8976+o*1.5;float e=dot(L.xy,vec2(cos(q),sin(q)));if(e>m){m=e;j=float(i);}}float q=j*.8976+o*1.5,z=dot(L.xy,vec2(-sin(q),cos(q))),ab=o*.98;if(m>ab||o<.001){float s=.5+.5*sin(j*1.9+z*3.2);vec3 bl=mix(E*.35,M*.5+E*.2,.25+.5*s);vec3 f2=reflect(-v,normalize(n+vec3(cos(q),sin(q),0.)*.22+vec3(L.xy*.12,0.)));c=bl*(.45+.5*en(f2))+smoothstep(.022,0.,m-ab)*.55*step(.001,o);c*=.72+.28*smoothstep(0.,.05,abs(z)*(m+.2));c+=F*smoothstep(.16,0.,r)*(1.-o)*.0;}}}
+    else{vec3 b=n;float ed=0.;if(K>2.5&&K<3.5){float w=sin(an*72.);b=normalize(n+vec3(-sin(an),cos(an),0.)*w*.0);ed=smoothstep(-.06,.06,sin(an*8.)-.1);}
+      vec3 f=reflect(-v,b);vec3 m=M;if(ir>.5)m=iri(an*.32+b.z*.5+L.z)*1.12;float br=pow(abs(cos(an-.9-n.x*2.2)),10.)*.5+pow(abs(cos(an+.7+n.y*2.)),24.)*.35;c=en(f)*m*.92+m*.16;if(abs(n.z)>.8)c+=m*br*.8;if(K>2.5&&K<3.5){vec3 q=mix(E,F,ed);c=q*(.5+.5*max(0.,dot(b,normalize(vec3(-.3,-.75,.5)))))+en(f)*.2;}
+      if(K>3.5){float t=smoothstep(.6,.95,cos(an*48.))*step(.3,abs(n.z));float t2=smoothstep(.88,.94,cos(an*12.));c=mix(c,E*.4,t*.6*tk);c=mix(c,F*(.75+.35*abs(n.z)),t2*tk);}}
+    c+=h*(F*.5+.5);c=c/(1.+max(c-.85,0.)*.55);gl_FragColor=vec4(min(c,1.)*a,a);}`;
+  const torno = (S, n) => { // cada tramo: r, z, normal al principio y al final, y de qué material es
+    const o = []; for (const [r0, z0, a0, b0, r1, z1, a1, b1, k] of S) for (let i = 0; i < n; i++){ const t = i / n * 6.28318, u = (i + 1) / n * 6.28318, V = (r, z, a, b, w) => [Math.cos(w) * r, Math.sin(w) * r, z, Math.cos(w) * a, Math.sin(w) * a, b, k], A = V(r0, z0, a0, b0, t), B = V(r1, z1, a1, b1, t), C = V(r1, z1, a1, b1, u), E = V(r0, z0, a0, b0, u); o.push(...A, ...B, ...C, ...A, ...C, ...E); } return new Float32Array(o);
+  };
+  const cara = s => { const q = .7071; return [[0, .07 * s, 0, s, .86, .07 * s, 0, s, s > 0 ? 1 : 2], [.86, .07 * s, -.6, .8 * s, .89, .11 * s, -.6, .8 * s, 0], [.89, .11 * s, 0, s, .94, .11 * s, 0, s, 0], [.94, .11 * s, 0, s, .985, .085 * s, q, q * s, 0], [.985, .085 * s, q, q * s, 1, .06 * s, 1, 0, 0]]; };
+  const FICHA = [...cara(1), [1, .06, 1, 0, 1, -.06, 1, 0, 3], ...cara(-1)], ARO = [[.965, .03, 0, 1, 1, .03, 0, 1, 4], [1, .03, .3, .95, 1.018, .012, 1, 0, 4], [1.018, .012, 1, 0, 1.018, -.012, 1, 0, 4], [1.018, -.012, 1, 0, 1, -.03, .3, -.95, 4], [1, -.03, 0, -1, .965, -.03, 0, -1, 4], [.965, -.03, -1, 0, .965, .03, -1, 0, 4]];
+  function monta(){
+    if (roto) return false; if (gl && !gl.isContextLost()) return true; cv = document.createElement('canvas'); cv.className = 'yo-gl'; cv.setAttribute('aria-hidden', 'true'); gl = cv.getContext('webgl', {alpha:true, antialias:true, premultipliedAlpha:true}); T = new Map(); buf = {}; if (!gl){ roto = true; return false; }
+    const s = (t, c) => { const x = gl.createShader(t); gl.shaderSource(x, c); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(x)); return x; }; pr = gl.createProgram(); gl.attachShader(pr, s(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, s(gl.FRAGMENT_SHADER, FS)); ['p', 'n', 'k'].forEach((q, i) => gl.bindAttribLocation(pr, i, q)); gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)){ roto = true; gl = null; return false; }
+    gl.useProgram(pr); U = {}; ['R', 'T', 'O', 'S', 'V', 'M', 'E', 'F', 'B', 'A', 'Z', 'o', 'a', 'h', 'g', 'ir', 'tk'].forEach(q => { U[q] = gl.getUniformLocation(pr, q); }); gl.uniform1i(U.A, 0); gl.uniform1i(U.Z, 1); gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(0, 0, 0, 0);
+    const b = (q, a) => { const x = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, x); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); buf[q] = [x, a.length / 7]; }; b('ficha', torno(FICHA, 96)); b('mini', torno(FICHA, 44)); b('aro', torno(ARO, 128)); return true;
+  }
+  function textura(k, c){ if (!gl) return; const v = T.get(k); if (v) gl.deleteTexture(v); const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); const e = gl.getExtension('EXT_texture_filter_anisotropic'); if (e) gl.texParameterf(gl.TEXTURE_2D, e.TEXTURE_MAX_ANISOTROPY_EXT, 8); T.set(k, t); }
+  const mat = (rx, ry, rz) => { const q = Math.PI / 180, a = Math.cos(rx * q), b = Math.sin(rx * q), c = Math.cos(ry * q), d = Math.sin(ry * q), e = Math.cos(rz * q), f = Math.sin(rz * q); // Rx·Ry·Rz, por columnas
+    const m = [c * e, -c * f, d, a * f + b * d * e, a * e - b * d * f, -b * c, b * f - a * d * e, b * e + a * d * f, a * c]; return [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]]; };
+  let ult = '';
+  function empieza(w, h, B){ if (gl.isContextLost()) return false; D = Math.min(2, devicePixelRatio || 1); if (w !== W || h !== H || cv.width !== Math.round(w * D)){ W = w; H = h; cv.width = Math.round(w * D); cv.height = Math.round(h * D); } gl.viewport(0, 0, cv.width, cv.height); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniform2f(U.V, W, H); gl.uniform3fv(U.B, B); ult = ''; return true; }
+  function pinta(q){ // {m, x, y, z, s, rx, ry, rz, M, E, F, A, Z, o, a, h, g, O}
+    const a = q.a ?? 1; if (a < .01 || q.s < .5) return; const [b, n] = buf[q.m || 'ficha']; if (ult !== q.m){ ult = q.m; gl.bindBuffer(gl.ARRAY_BUFFER, b); [[0, 3, 0], [1, 3, 12], [2, 1, 24]].forEach(([i, c, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, c, gl.FLOAT, false, 28, o); }); }
+    gl.uniformMatrix3fv(U.R, false, mat(q.rx || 0, q.ry || 0, q.rz || 0)); gl.uniform3f(U.T, q.x, q.y, q.z || 0); gl.uniform3f(U.O, q.O ? q.O[0] : q.x, q.O ? q.O[1] : q.y, q.O ? 0 : q.z || 0); gl.uniform1f(U.S, q.s); gl.uniform3fv(U.M, q.M); gl.uniform3fv(U.E, q.E); gl.uniform3fv(U.F, q.F); gl.uniform1f(U.o, q.o ?? 1); gl.uniform1f(U.a, a); gl.uniform1f(U.h, q.h || 0); gl.uniform1f(U.g, q.g ?? -1); gl.uniform1f(U.ir, q.ir ? 1 : 0); gl.uniform1f(U.tk, q.tk ?? 1);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T.get(q.A) || null); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, T.get(q.Z || q.A) || null); gl.depthMask(a > .98); gl.drawArrays(gl.TRIANGLES, 0, n); gl.depthMask(true);
+  }
+  return {monta, textura, empieza, pinta, tiene:k => T.has(k), get cv(){ return cv; }, get va(){ return !!gl && !roto; }};
+})();
+const yoLienzo = (n, f) => { const c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'); f(x, n / 2); return c; };
+function yoCorro(x, R, t, col, px, h = 0){ // texto en círculo, letra a letra
+  x.save(); x.font = `800 ${px}px Anybody`; x.fillStyle = col; x.textAlign = 'center'; x.textBaseline = 'middle'; const w = [...t].map(c => x.measureText(c).width), tot = w.reduce((a, b) => a + b, 0), k = 6.28318 * R / tot; let s = 0; [...t].forEach((c, i) => { const a = (s + w[i] / 2) / tot * 6.28318 - Math.PI / 2 + h; s += w[i]; x.save(); x.translate(Math.cos(a) * R, Math.sin(a) * R); x.rotate(a + Math.PI / 2); x.scale(Math.min(1.5, k), 1); x.fillText(c, 0, 0); x.restore(); }); x.restore();
+}
+async function yoCaras(D){ // las dos caras de la ficha
+  const {p, pal} = D, e = (p && p.emoji) || '🍺', src = e.startsWith('art:') ? ART[e.slice(4)]?.src : e.startsWith('img:') ? e.slice(4) : '', im = src ? await loadSrc(src).catch(() => null) : null, nom = ((p && p.name) || '').toUpperCase(), sep = '  •  ', ti = LEVELS[D.lv][1].toUpperCase(); let vuelta = `${nom}${sep}${ti}${sep}`; if (vuelta.length < 26) vuelta += vuelta;
+  const base = (x, R) => { x.translate(R, R); x.fillStyle = pal.d; x.fillRect(-R, -R, R * 2, R * 2); x.strokeStyle = pal.p; x.lineWidth = R * .014; x.beginPath(); x.arc(0, 0, R * .955, 0, 7); x.stroke(); };
+  FG.textura('yoA', yoLienzo(1024, (x, R) => { base(x, R); yoCorro(x, R * .852, vuelta, pal.l, R * .108); x.save(); x.beginPath(); x.arc(0, 0, R * .745, 0, 7); x.clip(); x.fillStyle = pal.b; x.fillRect(-R, -R, R * 2, R * 2); if (im){ const q = R * 1.5, k = Math.max(q / im.naturalWidth, q / im.naturalHeight); x.drawImage(im, -im.naturalWidth * k / 2, -im.naturalHeight * k / 2, im.naturalWidth * k, im.naturalHeight * k); } else { x.fillStyle = pal.p; x.fillRect(-R, -R, R * 2, R * 2); x.font = `${R * .95}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#000'; x.fillText(emoTxt(p), 0, R * .06); } x.restore(); x.strokeStyle = pal.p; x.lineWidth = R * .02; x.beginPath(); x.arc(0, 0, R * .745, 0, 7); x.stroke(); }));
+  FG.textura('yoZ', yoLienzo(1024, (x, R) => { base(x, R); yoCorro(x, R * .852, 'LA RONDA  •  PUNTOS DE PEDO  •  ', pal.l, R * .1); x.fillStyle = pal.p; x.beginPath(); x.arc(0, 0, R * .745, 0, 7); x.fill(); const t = fmtPts(D.pts); x.fillStyle = pal.d; x.textAlign = 'center'; x.textBaseline = 'middle'; let q = R * .72; x.font = `900 ${q}px Anybody`; q *= Math.min(1, R * 1.25 / x.measureText(t).width); x.font = `900 ${q}px Anybody`; x.fillText(t, 0, 0); x.font = `700 ${R * .13}px Anybody`; x.fillText('puntos', 0, R * .43); }));
+}
+async function yoSellos(D){ // las fichas de los sitios y las medallas
+  const {pal} = D, una = async (k, img, f, c) => { const im = img === 'v' ? await svgImg(svgCol(VIEWS.burdel.i, c), 200) : await loadSrc(img).catch(() => null); FG.textura(k, yoLienzo(256, (x, R) => { x.translate(R, R); x.fillStyle = f; x.fillRect(-R, -R, R * 2, R * 2); x.strokeStyle = c; x.globalAlpha = .55; x.lineWidth = 5; x.beginPath(); x.arc(0, 0, R * .9, 0, 7); x.stroke(); x.globalAlpha = 1; if (im){ const q = R * 1.36, z = Math.min(q / im.naturalWidth, q / im.naturalHeight); x.drawImage(im, -im.naturalWidth * z / 2, -im.naturalHeight * z / 2, im.naturalWidth * z, im.naturalHeight * z); } })); };
+  await Promise.all([...D.sit.map((s, i) => una('s' + i, `iconos/${s.t}.webp`, [pal.p, pal.d, pal.l][i], [pal.d, pal.p, pal.b][i])), ...D.rec.map((r, i) => una('m' + i, r.img, [pal.b, pal.l, pal.p][i % 3], [pal.l, pal.b, pal.d][i % 3]))]);
+}
+const svgCol = (d, c) => `<svg viewBox="0 0 24 24" fill="${c}" stroke="${c}" stroke-width="1.6" stroke-linejoin="round">${d}</svg>`;
+
+/* ---- escenas: dónde está la ficha en cada una ---- */
+const YS = {bg:['b', 'l', 'd', 'p', 'b', 'd'], R1:() => Math.min(Y.W * .36, Y.H * .25), R3:() => Math.min(Y.W * .41, Y.H * .265), R5:() => Math.min(Y.W * .335, Y.H * .21), col:() => Math.min(52, Y.W * .125)};
+const yoAlto = i => { const n = Y.D.N[i]; return n ? Y.H * .07 + Y.H * .29 * n.pts / Math.max(...Y.D.N.map(x => x.pts)) : 0; };
+const yoPila = i => { const m = Math.max(...Y.D.sit.map(s => s.h)); return Y.D.sit[i].h ? Math.max(1, Math.round(Y.D.sit[i].h / m * 13)) : 0; };
+function yoPose(id){
+  const {W, H, D} = Y; if (id === 0) return {x:W / 2, y:H * .428, s:Math.min(W * .355, H * .195), rx:0, ry:Y.gi, rz:0, r:1.2, rr:0, ra:.9}; if (id === 1) return {x:W / 2, y:H * .465, s:Math.min(W * .185, H * .115), rx:0, ry:0, rz:0, r:YS.R1() / Math.min(W * .185, H * .115), rr:61, ra:1};
+  if (id === 2){ const n = Math.max(0, Math.min(D.N.length - 1, Y.n)), a = Math.floor(n), f = n - a, s = Math.min(W * .1, H * .065), y = yoAlto(a) + (yoAlto(Math.min(a + 1, D.N.length - 1)) - yoAlto(a)) * snS(f); return {x:W / 2, y:H - y * (Y.g[2] ?? 0) - s - 4 - f * (1 - f) * 4 * 46, s, rx:0, ry:0, rz:Y.n * 360, r:1.3, rr:0, ra:0}; }
+  if (id === 3){ const s = Math.min(W * .152, H * .1); return {x:W / 2, y:H * .475, s, rx:0, ry:0, rz:0, r:YS.R3() * .44 / s, rr:0, ra:1}; }
+  if (id === 4){ const j = Y.sit, s = Math.min(W * .135, H * .088), k = (yoPila(j) * (Y.g[4] ?? 0)) * .19; return {x:W * (.2 + .3 * j), y:H * .645 - (k + .02) * s * .883 - Math.abs(Math.sin(Math.min(1, Y.sal) * Math.PI)) * H * .12, z:k * s * .47, s, rx:62, ry:0, rz:0, r:3, rr:62, ra:0}; }
+  const R = YS.R5(); return {x:W / 2, y:H * .455, s:R * .5, rx:0, ry:0, rz:0, r:2, rr:0, ra:.9};
+}
+const yoLerp = (a, b, k) => { const o = {}; for (const q in a) o[q] = (a[q] || 0) + ((b[q] || 0) - (a[q] || 0)) * k; return o; };
+function yoAhora(){ // la postura de la ficha para la posición actual, con una vuelta entera entre escena y escena
+  const n = Y.D.sc.length - 1, p = Math.max(0, Math.min(n, Y.pos)), a = Math.floor(p), f = p - a, k = snS(f), A = yoPose(Y.D.sc[a]); if (!f){ A.y -= (Y.pos - p) * Y.H * .3; return A; } const B = yoPose(Y.D.sc[a + 1]); if (Y.D.sc[a] === 0) A.ry = ((A.ry + 180) % 360 + 360) % 360 - 180; [A, B].forEach(q => { q.rz = ((q.rz + 180) % 360 + 360) % 360 - 180; }); const o = yoLerp(A, B, k); o.ry += 360 * k; o.s *= 1 + Math.sin(f * Math.PI) * .22; o.x += Math.sin(f * Math.PI) * Y.W * .1 * (a % 2 ? -1 : 1); return o;
+}
+
+/* ---- pintar ---- */
+const yoO = (k, a, z) => Math.max(0, Math.min(1, (k - a) / (z - a))), yoMuelle = k => k <= 0 ? 0 : k >= 1 ? 1 : 1 - Math.exp(-6.5 * k) * Math.cos(k * 11), yoFin = k => 1 - (1 - k) ** 4;
+function yoPinta(t){
+  const {W, H, D, fx:c} = Y, pal = D.pal, I = Y.in, n = D.sc.length - 1, p = Math.max(0, Math.min(n, Y.pos)), a = Math.floor(p), f = p - a, C = yoAhora(), R = Math.hypot(W, H), ci = (r, col) => { c.fillStyle = col; c.beginPath(); c.arc(C.x, C.y, Math.max(0, r), 0, 7); c.fill(); };
+  let abre = Y.o, dest = 0, aros = null, bg = pal[YS.bg[D.sc[a]]];
+  // entrada: la ficha sube sellada, los tres aros frenan hasta encajar y todo se abre
+  if (I){ const u = I.u, sub = yoFin(yoO(u, 0, .85)), car = yoO(u, 1.72, 1.98), ab = yoO(u, 1.98, 2.5), gi = yoFin(yoO(u, 1.98, 3.1)); C.y += (1 - sub) * H * .75; C.s *= (.35 + .5 * sub) * (1 - .1 * Math.sin(car * Math.PI / 2)) + (yoMuelle(yoO(u, 1.98, 3))) * (1 - (.85 * .9)); if (u < 1.98) C.s = Math.min(C.s, Math.min(W * .355, H * .195)); C.ry += u < 1.98 ? (1 - yoFin(yoO(u, 0, 1.7))) * -900 - 24 * Math.sin(car * Math.PI / 2) : -24 + (720 + 24) * gi; C.rx += (1 - sub) * 50; abre = E_IO(ab); dest = Math.sin(yoO(u, 1.9, 2.25) * Math.PI) * .8; bg = pal.d;
+    aros = [0, 1, 2].map(i => { const fi = 1.05 + i * .3, k = yoFin(yoO(u, .1 + i * .08, fi)), v = 1 - k, s = yoO(u, 2 + i * .05, 2.75 + i * .05); return {r:(1.2 + i * .23) * (yoMuelle(yoO(u, .15 + i * .1, .95 + i * .1))) * (1 + (i || s > 0 ? 1 : 0) * E_IO(s) * (i ? 2.6 : 0)), rx:v * [520, -640, 430][i], ry:v * [-610, 380, 700][i], rz:v * 200 + s * 120, a:i ? 1 - yoO(s, .35, 1) : 1, h:Math.max(0, 1 - Math.abs(u - fi) * 7) * .7}; }); }
+  if (Y.sa){ const q = snS(Y.sa.k), ry = C.ry; Object.assign(C, yoLerp(Y.sa.de, C, q)); C.ry = ry - 720 * (1 - yoFin(Y.sa.k)); bg = Y.sa.bg; }
+  c.globalAlpha = 1; c.fillStyle = bg; c.fillRect(0, 0, W, H);
+  const inunda = (k, col, x1, x2) => { if (k <= 0) return; ci(R * E_IO(yoO(k, 0, .82)), x1); ci(R * E_IO(yoO(k, .07, .91)), x2); ci(R * E_IO(yoO(k, .16, 1)), col); };
+  if (I) inunda(yoO(I.u, 1.98, 2.85), pal.b, pal.p, pal.l); else if (Y.ca || Y.sa) inunda((Y.ca || Y.sa).k, pal.b, pal.p, pal.l); else if (f > 0){ const A = YS.bg[D.sc[a]], B = YS.bg[D.sc[a + 1]], o = ['p', 'l', 'b', 'd'].filter(q => q !== A && q !== B); inunda(f, pal[B], pal[o[0]], pal[o[1] || A]); }
+  const cerca = id => { const i = D.sc.indexOf(id); return i < 0 ? 0 : yoO(1 - Math.abs(i - p) * 2.4, 0, 1); };
+  // portada: ondas del mismo tono que respiran con el giro
+  const k0 = I ? yoO(I.u, 2.4, 3.1) : Y.sa ? yoO(Y.sa.k, .5, 1) : cerca(0); if (k0 > 0){ c.strokeStyle = '#fff'; for (let i = 0; i < 4; i++){ c.globalAlpha = (.13 - i * .026) * k0; c.lineWidth = C.s * (.34 - i * .05); c.beginPath(); c.arc(C.x, C.y, C.s * (1.62 + i * .62) * (.8 + .2 * k0) + Math.sin(t / 900 + i) * 3 * Y.amp, 0, 7); c.stroke(); } c.globalAlpha = 1; }
+  const k2 = cerca(2); if (k2 > 0) yoPilares(c, k2); const k3 = cerca(3); if (k3 > 0) yoReloj(c, k3, C); if (cerca(1) > 0){ c.globalAlpha = .1 * cerca(1); c.fillStyle = pal.d; c.beginPath(); c.ellipse(W / 2, H * .465 + YS.R1() * .3, YS.R1() * 1.05, YS.R1() * .5, 0, 0, 7); c.fill(); c.globalAlpha = 1; }
+  Y.raf_.forEach(r => yoRafaga(c, r, (t - r.t) / r.d)); Y.raf_ = Y.raf_.filter(r => t - r.t < r.d);
+  // la ficha y su corte
+  const M = yoMetal(D.lv), met = YO_M[M].slice(1), ir = M === 4, bl = f > .5 ? pal[YS.bg[D.sc[a + 1]]] : I && I.u < 2.2 ? pal.d : pal[YS.bg[D.sc[a]]], sw = Y.amp * Math.sin(t / 1050) * 9, sx = Y.amp * Math.cos(t / 1400) * 6, col = {M:met, ir, E:Y.rgb.d, F:Y.rgb.p};
+  if (FG.va && FG.empieza(W, H, yoRgb(bl).map(v => .25 + v * .75))){
+    const lay = f ? 1 : C.rx > 40 ? 0 : 1;
+    FG.pinta({m:'ficha', ...C, O:C.z ? [C.x, H * .645] : null, ry:C.ry + sw * lay, rx:C.rx + sx * lay, ...col, A:'yoA', Z:'yoZ', o:abre, h:dest + (Y.fl || 0), g:Y.gl});
+    if (aros) aros.forEach(q => FG.pinta({m:'aro', x:C.x, y:C.y, s:C.s * q.r, rx:q.rx, ry:q.ry, rz:q.rz, a:q.a, h:q.h, ...col})); else if (C.ra > .01) FG.pinta({m:'aro', x:C.x, y:C.y, s:C.s * C.r, rx:C.rr + sx * .4, ry:sw * .4 * (C.rr < 10 ? 1 : 0), rz:t / 160 * Y.amp * 0 + p * 90 + Y.gi * .3, a:Math.min(1, C.ra), tk:1, ...col});
+    const k4 = cerca(4); if (k4 > 0) D.sit.forEach((s, i) => { const N = yoPila(i), g = Y.g[4] ?? 0, r = Math.min(W * .135, H * .088), x = W * (.2 + .3 * i), y = H * .645; for (let j = 0; j < N; j++){ const q = yoO(g * (N + 5) - j, 0, 5), ca = 1 - E_IN(yoO(q, 0, .62)), va = E_IN(1 - k4) * H * (.55 + j * .03); if (q <= 0) break; const h = j * .19 * r + ca * H * .75; FG.pinta({m:'mini', x:x + rndN(i * 20 + j) * 3 - 1.5, y:y - h * .883 + va, z:h * .47, O:[x, y], s:r * .97, rx:62, ry:0, rz:rndN(i * 7 + j) * 360, M:met, E:[Y.rgb.p, Y.rgb.d, Y.rgb.l][i], F:[Y.rgb.d, Y.rgb.p, Y.rgb.b][i], A:'s' + i, ir}); } });
+    const k5 = cerca(5); if (k5 > 0){ const R5 = YS.R5(); D.rec.forEach((r, i) => { const g = yoO((Y.g[5] ?? 0) * 1.9 - i * .11, 0, 1) * (f ? k5 : 1), an = i / 8 * 6.28318 - Math.PI / 2 + (1 - yoFin(g)) * 1.6, q = R5 * (.2 + .8 * yoMuelle(g)), se = i === Y.med ? 1 : 0; Y.ms[i] = (Y.ms[i] ?? 0) + (se - (Y.ms[i] ?? 0)) * .16; FG.pinta({m:'mini', x:C.x + Math.cos(an) * q, y:C.y + Math.sin(an) * q, s:R5 * .32 * Math.min(1, g * 2) * (1 + .2 * Y.ms[i]), rx:sx * .8, ry:(1 - yoFin(g)) * 540 + (Y.mg[i] || 0) + sw * 1.2, rz:0, M:met, ir, E:[Y.rgb.b, Y.rgb.l, Y.rgb.p][i % 3].map(v => r.ok ? v : v * .4), F:r.ok ? Y.rgb.p : Y.rgb.d, A:'m' + i, o:r.ok ? yoO(g, .55, .98) : 0, h:.12 * Y.ms[i]}); }); }
+  } else if (Y.fb){ Y.fb.style.transform = `translate(${C.x}px,${C.y}px) translate(-50%,-50%) scale(${C.s / 100}) rotateX(${C.rx}deg) rotateY(${C.ry}deg)`; }
+  yoOrbita(cerca(1), C); D.sc.forEach((id, i) => { const e = Y.es[id], d = i - Y.pos, q = Math.min(1, Math.abs(d)); e.style.opacity = I && id === 0 && I.u < 2.35 ? 0 : (1 - Math.min(1, q * 2.8)).toFixed(3); e.style.visibility = q > .36 ? 'hidden' : 'visible'; e.style.setProperty('--d', d.toFixed(4)); if (q > .5 && e.classList.contains('viva')){ e.classList.remove('viva'); Y.g[id] = 0; } });
+  const os = YS.bg[D.sc[Math.round(p)]], cl = os === 'l' || os === 'p'; Y.el.dataset.tono = cl ? 'claro' : 'oscuro'; Y.el.style.setProperty('--at', p.toFixed(3));
+}
+function yoRafaga(c, r, k){ // trazos que salen disparados de la ficha y un aro que se afina
+  if (k < 0 || k >= 1) return; const e = 1 - (1 - k) ** 3, {x, y, s} = r; c.lineCap = 'round'; for (let i = 0; i < r.n; i++){ const a = i / r.n * 6.28318 + r.f, l = .6 + rndN(i + r.f) * .8, u = s * (1.05 + e * 1.5 * l), v = s * (1.05 + Math.max(0, e - .28 * (1 - k)) * 1.5 * l); c.strokeStyle = r.c[i % r.c.length]; c.lineWidth = Math.max(.1, s * .055 * (1 - k)); c.beginPath(); c.moveTo(x + Math.cos(a) * u, y + Math.sin(a) * u); c.lineTo(x + Math.cos(a) * v, y + Math.sin(a) * v); c.stroke(); }
+  for (let i = 0; i < 3; i++){ const a = i * 2.094 + r.f + e * 2.2, R = s * (1.2 + e * (1.1 + i * .35)); c.strokeStyle = r.c[(i + 1) % r.c.length]; c.lineWidth = Math.max(.1, s * .16 * (1 - k) ** 1.5); c.beginPath(); c.arc(x, y, R, a, a + 1.2 * (1 - k * .5)); c.stroke(); }
+}
+const yoLanza = (o = {}) => { const C = yoAhora(), q = Y.D.pal; Y.raf_.push({x:C.x, y:C.y, s:C.s, t:performance.now(), d:1000, n:28, f:Math.random() * 6, c:[q.p, '#ffffff', q.l], ...o}); yoYa(); };
+function yoPilares(c, k){ // cada noche es un pilar y la ficha va saltando de uno a otro
+  const {W, H, D} = Y, w = YS.col(), g = Math.max(6, w * .17), pal = D.pal, top = Math.max(...D.N.map(x => x.pts)), gr = Y.g[2] ?? 0; c.textAlign = 'center'; D.N.forEach((n, i) => { const x = W / 2 + (i - Y.n) * (w + g); if (x < -w || x > W + w) return; const e = yoMuelle(yoO(gr * 1.6 - Math.min(8, Math.abs(i - Y.n)) * .07, 0, 1)) * k, h = yoAlto(i) * e, s = Math.max(0, 1 - Math.abs(i - Y.n) * 1.6); if (h < 1) return; c.fillStyle = s > 0 ? yoMix(pal.b, pal.p, s) : pal.b; c.beginPath(); if (c.roundRect) c.roundRect(x - w / 2, H - h, w, h + 20, [w * .32, w * .32, 0, 0]); else c.rect(x - w / 2, H - h, w, h + 20); c.fill();
+    const m = (Y.H * .07 + Y.H * .29 * Math.min(1.05, n.med / top)) * e; c.globalAlpha = .55; c.fillStyle = s > .5 ? pal.d : '#fff'; c.fillRect(x - w * .24, H - Math.min(m, h - 8), w * .48, 3); c.globalAlpha = 1; if (n.pos === 1 && n.of > 1 && Y.cor){ const z = w * .46; c.drawImage(Y.cor, x - z / 2, H - h + w * .16, z, z * Y.cor.naturalHeight / Y.cor.naturalWidth); } });
+}
+function yoReloj(c, k, C){ // esfera de 12 horas: cada pétalo es lo que cae en esa media hora
+  const {W, H, D} = Y, R = YS.R3(), r0 = R * .5, mx = Math.max(...D.hor) || 1, pal = D.pal, gr = Y.g[3] ?? 0, x = W / 2, y = H * .475; c.save(); c.translate(x, y); for (let i = 0; i < 24; i++){ const a = (i + .5) / 24 * 6.28318 - Math.PI / 2, or = (i + 12) % 24, e = yoMuelle(yoO(gr * 2 - or * .04, 0, 1)) * k, v = D.hor[i], s = i === Y.h, l = R * .05 + (R * .45) * v / mx; c.strokeStyle = s ? pal.b : pal.d; c.globalAlpha = v ? 1 : .22; c.lineCap = 'round'; c.lineWidth = R * (s ? .115 : .092); c.beginPath(); c.moveTo(Math.cos(a) * r0, Math.sin(a) * r0); c.lineTo(Math.cos(a) * (r0 + l * e), Math.sin(a) * (r0 + l * e)); c.stroke(); }
+  c.globalAlpha = k; c.fillStyle = pal.d; c.font = `700 ${Math.max(12, R * .085)}px Anybody`; c.textAlign = 'center'; c.textBaseline = 'middle'; [['00', 0], ['03', 6], ['06', 12], ['21', 18]].forEach(([q, i]) => { const a = i / 24 * 6.28318 - Math.PI / 2; c.fillText(q, Math.cos(a) * R * 1.07, Math.sin(a) * R * 1.07); });
+  const am = (Y.ha / 24) * 6.28318 - Math.PI / 2; c.fillStyle = pal.b; c.beginPath(); c.arc(Math.cos(am) * R * .44, Math.sin(am) * R * .44, R * .042, 0, 7); c.fill(); c.restore();
+}
+function yoOrbita(k, C){ // las bebidas dan vueltas a la ficha; la de delante es la que habla
+  const L = Y.dr; if (!L.length) return; const {W, H} = Y, R = YS.R1() * (.25 + .75 * k), n = L.length, g = Y.g[1] ?? 0; L.forEach((d, j) => { const a = (j / n) * 6.28318 - Y.or * 6.28318 / n + (1 - yoFin(yoO(g, 0, 1))) * 3, z = Math.cos(a), x = C.x + Math.sin(a) * R, y = C.y + z * R * .485, e = yoMuelle(yoO(g * 1.8 - j * .1, 0, 1)), s = Y.dz * (.5 + .5 * d.f) * (.8 + .32 * z) * e * k * (z > .9 ? 1 + (z - .9) * 2.2 : 1); d.el.style.transform = `translate3d(${x.toFixed(1)}px,${(y - d.w * s * .16).toFixed(1)}px,0) translate(-50%,-50%) scale(${Math.max(0, s).toFixed(3)}) rotate(${(Math.sin(a) * 9).toFixed(1)}deg)`; d.el.style.zIndex = z > 0 ? 3 : 1; d.el.style.opacity = k > .02 ? 1 : 0; });
+}
+
+/* ---- el motor: solo gira cuando hay algo que mover ---- */
+const yoYa = () => { if (Y.el && !Y.raf){ Y.raf = requestAnimationFrame(yoPaso); } };
+const yoToca = () => { Y.toq = performance.now(); yoYa(); };
+function yoPaso(t){
+  Y.raf = 0; if (!Y.el || !Y.el.isConnected) return; const dt = Math.min(.034, (t - (Y.t || t)) / 1000 || .016); Y.t = t; let v = false; const mu = (q, qv, to, k, d) => { const x = Y[q] - to; Y[qv] = (Y[qv] || 0) + (-x * k - (Y[qv] || 0) * d) * dt; Y[q] += Y[qv] * dt; if (Math.abs(x) < .002 && Math.abs(Y[qv]) < .02){ Y[q] = to; Y[qv] = 0; return false; } return true; };
+  if (Y.in){ yoGuion(dt); v = true; } if (Y.ca || Y.sa) v = true;
+  if (Y.dg && Y.dg.e === 'y'){ Y.pos += (Y.dg.to - Y.pos) * Math.min(1, dt * 30); v = true; } else if (Y.meta != null){ if (!mu('pos', 'pv', Y.meta, 120, 19)){ Y.meta = null; yoLlega(); } else { if (Math.abs(Y.pos - Y.meta) < .12) yoLlega(); v = true; } }
+  const gx = Y.dg && Y.dg.e === 'x'; if (!gx){ if (Y.gm != null){ if (mu('gi', 'gv', Y.gm, 42, 7.5)) v = true; else Y.gm = null; } if (Y.om != null){ if (mu('or', 'ov', Y.om, 90, 15)) v = true; else Y.om = null; } if (Y.nm != null){ const a = Math.round(Y.n); if (mu('n', 'nv', Y.nm, Y.nk || 60, Y.nd || 13)) v = true; else { Y.nm = null; Y.nk = Y.nd = 0; } if (Math.round(Y.n) !== a) yoNoche(); } } else v = true;
+  { let d = Y.h + .5 - Y.ha; if (Math.abs(d) > .01){ Y.ha += d * Math.min(1, dt * 11); v = true; } } if (Y.sal < 1){ Y.sal = Math.min(1, Y.sal + dt * 2.4); v = true; }
+  for (const id in Y.g) if (Y.viva === +id && Y.g[id] < 1){ Y.g[id] = Math.min(1, Y.g[id] + dt / (id === '4' ? 1.5 : 1.25)); v = true; } for (const i in Y.mg) if (Y.mg[i] > .3){ Y.mg[i] *= Math.exp(-dt * 5); v = true; } else delete Y.mg[i]; if (Y.ms.some((q, i) => Math.abs(q - (i === Y.med ? 1 : 0)) > .01)) v = true;
+  if (Y.gl > -1){ Y.gl += dt * .9; if (Y.gl > 1.3) Y.gl = -1; v = true; } if (Y.fl > .01){ Y.fl *= Math.exp(-dt * 7); v = true; } if (Y.raf_.length) v = true;
+  // se mece un rato y se queda quieta: no gasta batería mientras lees
+  const am = t - Y.toq < 9000 ? 1 : 0; Y.amp += (am - Y.amp) * Math.min(1, dt * 1.6); if (Y.amp > .01) v = true; else Y.amp = 0;
+  yoPinta(t); if (v) yoYa(); else Y.t = 0;
+}
+function yoGuion(dt){ // la entrada, paso a paso
+  const I = Y.in, a = I.u; I.u += dt * (I.corta ? 3 : 1); const pasa = q => a < q && I.u >= q; [1.05, 1.35, 1.65].forEach((q, i) => { if (pasa(q)){ vib(8); const C = yoAhora(); yoLanza({s:C.s * (1.05 + i * .2), n:0, d:520, c:[Y.D.pal.p, Y.D.pal.b]}); } }); const k = yoO(I.u, .2, 1.9); if (I.e){ I.e.style.fontStretch = (50 + 100 * E_IO(k)).toFixed(0) + '%'; I.e.style.opacity = Math.min(yoO(I.u, .15, .5), 1 - yoO(I.u, 1.92, 2.02)); }
+  if (pasa(1.98)){ vib([14, 40, 30]); yoLanza({n:40, d:1250}); yoLanza({n:0, d:900, f:2}); } if (a < 2.4 && I.u >= 2.4) yoLlega(true); if (I.u >= 3.15){ Y.in = null; Y.o = 1; Y.gi = 0; if (I.e) I.e.remove(); yoToca(); Y.gl = -1 + .01; }
+}
+function yoLlega(ya){
+  const id = Y.D.sc[Math.round(Y.meta ?? Y.pos)], e = Y.es[id]; if (e.classList.contains('viva')) return; Object.values(Y.es).forEach(x => { x.inert = x !== e; }); Y.viva = id; Y.g[id] = RM ? 1 : 0; e.classList.add('viva'); e.querySelectorAll('[data-n]').forEach(yoCuenta); if (id === 5) Y.mg = {}; if (id === 4) Y.sal = 0; if (id === 2 && !Y.vis){ Y.vis = true; if (Y.D.N.length > 2 && !RM){ Y.n = Math.max(0, Y.D.best - Math.min(6, Y.D.N.length)); if (Y.n === Y.D.best) Y.n = Math.min(Y.D.N.length - 1, Y.D.best + 5); Y.nm = Y.D.best; Y.nk = 7; Y.nd = 5; } yoNoche(); } if (!ya) Y.gl = -.99; yoToca();
+  const b = Y.el.querySelector('.yo-sg'), i = Y.D.sc.indexOf(id); b.classList.toggle('fin', i === Y.D.sc.length - 1); b.setAttribute('aria-label', i === Y.D.sc.length - 1 ? 'Volver al principio' : 'Siguiente');
+}
+function yoCuenta(e){ const n = +e.dataset.n, f = e.dataset.f === 'h' ? v => fmtPts(v) : Number.isInteger(n) ? v => String(Math.round(v)) : v => fmtPts(v); if (RM){ e.textContent = f(n); return; } tween(1000, k => { if (e.isConnected) e.textContent = f(n * k); }, E_OUT); }
+async function yoVuelta(){ // del final al principio de un salto: un solo color, no todos los del camino
+  const p = Math.round(Y.pos); vib(12); holdAnim(1400); Y.sa = {de:yoAhora(), bg:Y.D.pal[YS.bg[Y.D.sc[p]]], k:0}; Object.values(Y.es).forEach(e => e.classList.remove('viva')); Y.g = {}; Y.pos = 0; Y.meta = null; Y.gi = 0; yoLanza({n:30, x:Y.sa.de.x, y:Y.sa.de.y}); setTimeout(() => yoLlega(true), 380); await tween(900, k => { if (Y.sa) Y.sa.k = k; }); Y.sa = null; yoToca();
+}
+function yoVe(i){ const n = Y.D.sc.length - 1; i = Math.max(0, Math.min(n, i)); if (!RM && Math.abs(i - Y.pos) > 1.5) return yoVuelta(); vib(7); if (RM){ Y.pos = i; yoLlega(); yoPinta(performance.now()); return; } holdAnim(1200); Y.meta = i; yoToca(); }
+
+/* ---- lo que dice cada escena ---- */
+const YO_L = {cerveza:['la cerveza', 'cervezas', 'cerveza'], copa:['la copa', 'copas', 'copa'], chupito:['el chupito', 'chupitos', 'chupito'], tinto:['el tinto', 'tintos de verano', 'tinto de verano'], vino:['el vino', 'vinos', 'vino'], otros:['lo raro', 'cosas raras', 'cosa rara'], agua:['el agua', 'vasos de agua', 'vaso de agua']};
+const yoW = t => snPal(t);
+function yoBebida(ani = true){
+  const D = Y.D, e = Y.es[1], q = Y.dr[((Math.round(Y.or) % Y.dr.length) + Y.dr.length) % Y.dr.length]; if (!e || !q || Y.bk === q.k) return; Y.bk = q.k; const b = D.beb.find(x => x.k === q.k), n = q.n, m = n / D.N.length; let s; if (q.k === 'agua') s = D.ra ? `Así ${D.isMe ? 'te levantas' : 'se levanta'} en ${fmtPts(D.ra.avg)} de 5 de resaca.` : 'De vez en cuando, por si acaso.'; else { const r = b.g ? m / b.g : 1; s = `${fmtPts(m)} por noche. ${r > 1.15 ? 'Más que' : r < .85 ? 'Menos que' : 'Igual que'} el grupo, que va a ${fmtPts(b.g)}.`; }
+  const c = e.querySelector('.yo-be'); c.innerHTML = `<b class="yo-n" data-n="${n}">${n}</b><div><h3>${yoW(YO_L[q.k][n === 1 ? 2 : 1])}</h3><p>${s}</p></div>`; if (ani){ yoCuenta(c.querySelector('[data-n]')); vib(5); } }
+function yoNoche(){
+  const D = Y.D, i = Math.max(0, Math.min(D.N.length - 1, Math.round(Y.n))), e = Y.es[2]; if (!e || Y.nk_ === i) return; Y.nk_ = i; const n = D.N[i], c = e.querySelector('.yo-no'); if (Y.dg) vib(4); const sit = n.sit.slice(0, 2).join(' y ');
+  c.innerHTML = `<b class="yo-g">${fmtPts(n.pts)}</b><h3>${esc(LEVELS[n.lv][1])}</h3><p>${fmtNightLong(n.k)}${n.last > n.first ? `, de ${fmtTime(n.first)} a ${fmtTime(n.last)}` : ''}</p><p>${n.of > 1 ? `<b>${n.pos === 1 ? 'Ganó la noche' : `${n.pos}.º de ${n.of}`}</b>`.replace('Ganó', D.isMe ? 'Ganaste' : 'Ganó') : ''}${n.of > 1 && sit ? ' · ' : ''}${esc(sit)}</p><div class="yo-mi">${DRINKS.filter(d => n.counts[d.k]).map(d => `<span><img src="bebidas/${d.k}.webp" alt="${esc(d.n)}">${n.counts[d.k]}</span>`).join('')}${n.agua ? `<span><img src="iconos/agua.webp" alt="Agua">${n.agua}</span>` : ''}</div>`; if (!RM && Y.nm == null) c.querySelector('.yo-g').animate([{fontStretch:'70%', opacity:.4}, {fontStretch:'150%'}], {duration:260, easing:'cubic-bezier(.2,1.4,.4,1)'}); }
+const yoHora = i => { const am = Y.D.am[i], h = Math.floor(i / 2) + (am ? 0 : 12); return `${pad(h)}:${i % 2 ? '30' : '00'}`; };
+function yoPonHora(i, v){ if (i === Y.h && Y.hv) return; Y.hv = true; Y.h = i; const e = Y.es[3]; if (!e) return; const n = Y.D.hor[i]; e.querySelector('.yo-ho').innerHTML = `<b class="yo-g">${yoHora(i)}</b><p>${i === Y.D.punta ? `${Y.D.isMe ? 'Tu' : 'Su'} hora punta. ` : ''}${n ? `${plural(n, 'bebida', 'bebidas')} a esa hora.` : 'A esa hora, nada de nada.'}</p>`; if (v) vib(4); }
+function yoSitio(i, v){ const D = Y.D, s = D.sit[i], e = Y.es[4]; if (!e || !s.h) return; Y.sit = i; if (v){ Y.sal = 0; vib(10); yoToca(); } e.querySelectorAll('.yo-pi button').forEach((b, j) => b.setAttribute('aria-pressed', String(j === i))); const t = s.top; e.querySelector('.yo-si').innerHTML = t.length ? t.slice(0, 3).map((q, j) => `<li style="--k:${j}"><b>${esc(q.n)}</b><span>${fmtH(q.h)}${q.nota ? ` · un ${q.nota}` : ''}</span></li>`).join('') : '<li><b>Sin nombre</b><span>pon el sitio al fichar</span></li>'; }
+function yoMedalla(i, v){ const r = Y.D.rec[i], e = Y.es[5]; if (!e) return; Y.med = i; if (v){ Y.mg[i] = 720; vib(r.ok ? 12 : 5); yoToca(); } e.querySelector('.yo-me').innerHTML = `<h3>${yoW(r.b)}</h3><p>${esc(r.s)}</p>`; }
+
+/* ---- montaje ---- */
+function yoHtml(){
+  const D = Y.D, {p, isMe, N} = D, tu = isMe ? 'Tu' : 'Su', ok = D.rec.filter(r => r.ok).length, S = (id, h, lbl) => D.sc.includes(id) ? `<section class="yo-s s${id}" data-c="${YS.bg[id]}" aria-label="${lbl}">${h}</section>` : '';
+  const gente = [...people].sort((a, b) => (a.id === me ? -1 : b.id === me ? 1 : a.name.localeCompare(b.name, 'es'))), st = [[N.length, N.length === 1 ? 'noche' : 'noches'], [D.n, D.n === 1 ? 'bebida' : 'bebidas'], [Math.round(D.pts / (N.length || 1) * 10) / 10, 'puntos por noche']];
+  return S(0, `<h2 class="yo-nm" aria-label="${esc(p.name)}">${[...p.name].map((c, i) => `<span aria-hidden="true" style="--k:${i}">${c === ' ' ? '&nbsp;' : esc(c)}</span>`).join('')}</h2><button class="yo-co" aria-label="Darle la vuelta a la ficha"></button>${isMe ? `<button class="yo-ed" aria-label="Editar mi perfil">${icoV(snI.rot)}</button>` : ''}
+      <div class="yo-lv"><h3>${yoW(N.length ? LEVELS[D.lv][1] : 'Ficha por estrenar')}</h3><p>${N.length ? `${tu} mejor noche da ficha de ${YO_M[yoMetal(D.lv)][0].toLowerCase()}` : isMe ? 'Dale al + y pide la primera. Aquí empieza todo.' : 'Aún no ha apuntado nada.'}</p></div>${N.length ? `<div class="yo-tr">${st.map(([n, t], i) => `<span style="--k:${i}"><b data-n="${n}">0</b>${t}</span>`).join('')}</div>` : ''}
+      <div class="yo-ge" role="group" aria-label="Ver la ficha de">${gente.map((o, i) => `<button data-p="${esc(o.id)}" aria-pressed="${o.id === D.pid}" aria-label="${o.id === me ? 'Yo' : esc(o.name)}" style="--k:${i};--c:${yoPal(o).p}">${av(o)}</button>`).join('')}</div>`, 'Perfil')
+    + S(1, `<h2>${yoW(isMe ? 'Lo tuyo es' : 'Lo suyo es')} <b>${yoW(YO_L[D.beb[0]?.k || 'agua'][0])}</b></h2><div class="yo-be" aria-live="polite"></div>`, 'Lo que bebe') + S(2, `<div class="yo-no" aria-live="polite"></div>`, 'Noches')
+    + S(3, `<div class="yo-ho" aria-live="polite"></div><dl class="yo-dl">${[D.lar && ['Noche<br>más larga', shortDur(D.lar.last - D.lar.first)], D.disco && ['Entrada<br>a la disco', D.disco], D.ritmo && ['Bebidas<br>por hora', fmtPts(D.ritmo)]].filter(Boolean).map(([a, b], i) => `<div style="--k:${i}"><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`, 'Horas')
+    + S(4, `<h2><b class="yo-g"><span data-n="${Math.round(D.hf / 36e4) / 10}" data-f="h">0</span> h</b>${yoW(isMe ? 'llevas fichadas por ahí' : 'lleva fichadas por ahí')}</h2><div class="yo-pi">${D.sit.map((s, i) => `<button aria-pressed="false" data-s="${i}" ${s.h ? '' : 'disabled'} style="--k:${i}"><b>${['Bares', 'Discos', 'Mesas'][i]}</b><span>${s.h ? `${fmtH(s.h)}, ${plural(s.v, 'visita', 'visitas')}` : 'ni una'}</span></button>`).join('')}</div><ul class="yo-si"></ul>`, 'Sitios')
+    + S(5, `<h2><b>${yoW('Vitrina')}</b><span>${ok} de 8 medallas</span></h2>${D.rec.map((r, i) => `<button class="yo-mb" data-m="${i}" aria-label="${esc(r.b)}">${FG.va || r.img === 'v' ? '' : `<img src="${r.img}" alt="">`}</button>`).join('')}<div class="yo-me" aria-live="polite"></div>`, 'Récords');
+}
+function yoMide(){
+  const S = Y.el, W = Y.W = S.clientWidth, H = Y.H = S.clientHeight, D = Math.min(2, devicePixelRatio || 1), u = Math.max(.62, Math.min(1.12, H / 728)); Y.dz = Math.min(1.1, W / 380, H / 640); S.dataset.baja = H < 500 ? 1 : 0; S.style.setProperty('--u', Math.min(u, Math.max(.8, W / 380)).toFixed(3)); const cv = S.querySelector('.yo-fx'); cv.width = W * D; cv.height = H * D; Y.fx = cv.getContext('2d'); Y.fx.setTransform(D, 0, 0, D, 0, 0);
+  // el nombre ocupa siempre todo el ancho: se estira o se estrecha la letra
+  const nm = S.querySelector('.yo-nm'); if (nm){ let fs = 150, px = 0; const w = W - 36; for (; fs >= 70; fs -= 10){ nm.style.cssText = `font-size:100px;font-stretch:${fs}%;width:max-content`; px = w / nm.offsetWidth * 100; if (px >= H * .092) break; } nm.style.cssText = `font-size:${Math.min(px, H * .15).toFixed(1)}px;font-stretch:${Math.max(70, fs)}%`; }
+  const P = yoPose(0), co = S.querySelector('.yo-co'), ed = S.querySelector('.yo-ed'); if (co) co.style.cssText = `left:${P.x - P.s}px;top:${P.y - P.s}px;width:${P.s * 2}px;height:${P.s * 2}px`; if (ed) ed.style.cssText = `left:${P.x + P.s * .78}px;top:${P.y + P.s * .72}px`; const R = YS.R5(); S.querySelectorAll('.yo-mb').forEach((b, i) => { const a = i / 8 * 6.28318 - Math.PI / 2, z = Math.max(44, R * .6); b.style.cssText = `left:${W / 2 + Math.cos(a) * R - z / 2}px;top:${H * .455 + Math.sin(a) * R - z / 2}px;width:${z}px;height:${z}px`; });
+}
+function yoMonta(){ // las escenas y las bebidas de esta persona
+  const S = Y.el, D = Y.D, q = D.pal; Y.rgb = {b:yoRgb(q.b), d:yoRgb(q.d), p:yoRgb(q.p), l:yoRgb(q.l)}; const r = document.documentElement.style; r.setProperty('--yb', q.b); r.setProperty('--yd', q.d); r.setProperty('--yp', q.p); r.setProperty('--yl', q.l); r.setProperty('--yn', yoMix(q.d, '#000000', .3)); S.querySelector('.yo-es').innerHTML = yoHtml(); Y.es = {}; D.sc.forEach(id => { Y.es[id] = S.querySelector('.s' + id); }); S.querySelector('.yo-pt').innerHTML = D.sc.map(() => '<i></i>').join(''); S.dataset.sola = D.sc.length < 2 ? 1 : 0;
+  S.querySelectorAll('.yo-dr').forEach(e => e.remove()); const L = [...D.beb.map(b => ({k:b.k, n:b.n})), ...(D.agua ? [{k:'agua', n:D.agua}] : [])], mx = Math.max(1, ...L.map(b => b.n)); Y.dr = D.N.length ? L.map(b => { const e = document.createElement('img'); e.className = 'yo-dr'; e.alt = ''; e.draggable = false; e.src = b.k === 'agua' ? 'iconos/agua.webp' : `bebidas/${b.k}.webp`; S.insertBefore(e, S.querySelector('.yo-es')); return {...b, el:e, f:Math.sqrt(b.n / mx), w:130}; }) : [];
+  Y.g = {}; Y.n = D.best; Y.nm = null; Y.nk_ = null; Y.vis = false; Y.or = 0; Y.om = null; Y.bk = null; Y.h = D.punta; Y.ha = D.punta + .5; Y.hv = false; Y.med = Math.max(0, D.rec.findIndex(r => r.ok)); Y.ms = []; Y.mg = {}; Y.sit = D.sit.reduce((a, s, i) => s.h > D.sit[a].h ? i : a, 0); Y.sal = 1; yoMide(); if (D.N.length){ yoBebida(false); yoNoche(); yoPonHora(D.punta); yoMedalla(Y.med); } if (D.sc.includes(4)) yoSitio(Y.sit); Y.dr.forEach(d => { d.w = d.el.offsetWidth || 130; }); yoOye();
+}
+function yoOye(){
+  const S = Y.el, q = (s, f) => S.querySelectorAll(s).forEach(b => { b.onclick = () => { if (!S.dataset.mov) f(b); }; }); q('.yo-co', () => { Y.gm = (Math.round(Y.gi / 180) + 1) * 180; vib(10); yoLanza({n:18, d:700}); yoToca(); }); q('.yo-ed', openProfile); q('[data-p]', b => yoCambia(b.dataset.p)); q('[data-s]', b => yoSitio(+b.dataset.s, true)); q('.yo-mb', b => yoMedalla(+b.dataset.m, true));
+}
+async function yoCambia(pid){ // otra persona: la ficha se cierra, gira y se abre con su cara y su color
+  if (pid === Y.pid || Y.ca || Y.in) return; statsPid = pid === me ? null : pid; Y.pid = pid; Y.sg = null; holdAnim(1600); vib(12); const D = yoDatos(pid), S = Y.el; S.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === pid))); const pos = S.querySelector('.yo-ge').scrollLeft; if (RM){ Y.D = D; await yoCaras(D); await yoSellos(D); yoMonta(); yoLlega(); yoPinta(performance.now()); return; }
+  Y.ca = {k:0}; Y.amp = 1; Y.gm = null; const g0 = Y.gi; Y.es[0].style.transition = 'opacity .2s'; Y.es[0].classList.add('sale'); yoYa(); await tween(340, k => { Y.o = 1 - k; Y.gi = g0 + 180 * k * k; }, E_IO); Y.D = D; await yoCaras(D); if (!Y.el) return; const viejo = S.style.background; yoMonta(); S.querySelector('.yo-ge').scrollLeft = pos; Y.es[0].classList.remove('viva'); vib([10, 30, 20]); yoLanza({n:34, d:1100}); setTimeout(() => yoLlega(true), 260); await tween(900, k => { Y.o = Math.min(1, k * 1.7); Y.gi = -540 * (1 - yoFin(k)); if (Y.ca) Y.ca.k = Math.min(1, k * 1.25); }); Y.gi = 0; Y.o = 1; Y.ca = null; yoToca(); yoSellos(D).then(yoYa);
+}
+function yoGestos(S){
+  S.onpointerdown = e => { if (e.button || Y.dg || Y.sa || Y.ca) return; if (Y.in){ Y.in.corta = true; return; } Y.dg = {id:e.pointerId, x:e.clientX, y:e.clientY, e:null, l:e.timeStamp, lx:e.clientX, ly:e.clientY, v:0, fila:!!e.target.closest('.yo-ge')}; yoToca(); };
+  S.onpointermove = e => { const g = Y.dg; if (!g || g.id !== e.pointerId) return; const dx = e.clientX - g.x, dy = e.clientY - g.y, id = Y.D.sc[Math.round(Y.pos)]; if (!g.e){ if (Math.hypot(dx, dy) < 8) return; g.e = Math.abs(dy) > Math.abs(dx) * .9 ? 'y' : g.fila ? 'n' : 'x'; g.x = e.clientX; g.y = e.clientY; g.p = Y.pos; g.to = Y.pos; if (g.e === 'n') return; S.dataset.mov = 1; if (g.e === 'y'){ Y.meta = null; Y.pv = 0; } g.b = {0:Y.gi, 1:Y.or, 2:Y.n, 3:0}[id] ?? 0; Y.gm = Y.om = Y.nm = null; Y.gv = Y.ov = Y.nv = 0; Y.nk = Y.nd = 0; try { S.setPointerCapture(e.pointerId); } catch(z){} yoToca(); return; }
+    const dt = Math.max(1, e.timeStamp - g.l), m = g.e === 'y' ? e.clientY - g.ly : e.clientX - g.lx; g.v = g.v * .6 + m / dt * .4; g.l = e.timeStamp; g.lx = e.clientX; g.ly = e.clientY; Y.toq = performance.now(); holdAnim(500);
+    if (g.e === 'y'){ const n = Y.D.sc.length - 1; let to = g.p - dy / (Y.H * .55); if (to < 0) to *= .18; if (to > n) to = n + (to - n) * .18; g.to = Math.max(Math.round(g.p) - 1, Math.min(Math.round(g.p) + 1, to)); } else if (id === 0) Y.gi = g.b + dx * .75; else if (id === 1 && Y.dr.length > 1){ Y.or = g.b - dx / (Y.W * .32); yoBebida(); } else if (id === 2){ Y.n = Math.max(-.3, Math.min(Y.D.N.length - .7, g.b - dx / (YS.col() * 1.17))); yoNoche(); } else if (id === 3) yoAngulo(e); };
+  const fin = e => { const g = Y.dg; if (!g || g.id !== e.pointerId) return; Y.dg = null; if (g.e) setTimeout(() => delete S.dataset.mov, 60); const id = Y.D.sc[Math.round(Y.pos)]; yoToca(); if (g.e === 'y'){ const b = Math.round(g.p), d = g.to - b; Y.pv = Math.max(-6, Math.min(6, -g.v * 1000 / (Y.H * .55))); yoVe(b + (e.type === 'pointercancel' ? 0 : Math.abs(d) > .3 || Math.abs(g.v) > .3 && Math.sign(-g.v) === Math.sign(d) ? Math.sign(d) : 0)); } else if (g.e === 'x'){ const v = g.v * 1000; if (id === 0){ Y.gv = v * .75; Y.gm = Math.round((Y.gi + v * .3) / 180) * 180; if (Math.abs(v) > 900) yoLanza({n:22, d:800}); } if (id === 1){ Y.om = Math.round(Y.or - v / (Y.W * .32) * .12); Y.ov = -v / (Y.W * .32) * .5; const f = Y.om, w = Y.or; Y.or = f; yoBebida(); Y.or = w; } if (id === 2){ Y.nm = Math.max(0, Math.min(Y.D.N.length - 1, Math.round(Y.n - v / YS.col() * .22))); } } else if (e.type === 'pointerup' && !e.target.closest('button')){ if (id === 2){ const i = Math.round(Y.n + (e.clientX - S.getBoundingClientRect().left - Y.W / 2) / (YS.col() * 1.17)); if (Y.D.N[i] && e.clientY - S.getBoundingClientRect().top > Y.H * .5){ Y.nm = i; vib(6); } } if (id === 3) yoAngulo(e); if (id === 1 && Y.dr.length > 1 && Math.abs(e.clientX - Y.W / 2) > 40){ Y.om = Math.round(Y.or) + (e.clientX > Y.W / 2 ? 1 : -1); const w = Y.or; Y.or = Y.om; yoBebida(); Y.or = w; } yoYa(); } }; S.onpointerup = S.onpointercancel = fin; S.onwheel = e => { e.preventDefault(); if (Y.meta == null && !Y.in && Math.abs(e.deltaY) > 8) yoVe(Math.round(Y.pos) + Math.sign(e.deltaY)); };
+}
+function yoAngulo(e){ const r = Y.el.getBoundingClientRect(), x = e.clientX - r.left - Y.W / 2, y = e.clientY - r.top - Y.H * .475; if (Math.hypot(x, y) > YS.R3() * 1.3 || Math.hypot(x, y) < 20) return; const i = Math.floor((Math.atan2(y, x) / 6.28318 + .25 + 1) % 1 * 24) % 24; if (i - Y.ha > 12) Y.ha += 24; else if (Y.ha - i > 12) Y.ha -= 24; yoPonHora(i, true); yoYa(); }
+document.addEventListener('keydown', e => { if (view !== 'stats' || !Y.el || Y.in || document.querySelector('.sheet-w')) return; if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); yoVe(Math.round(Y.pos) + (e.key === 'ArrowDown' ? 1 : -1)); } });
+async function renderStats(){
+  const el = $('#view'), pid = statsPid && person(statsPid) ? statsPid : me, D = yoDatos(pid); if (!D.p){ el.innerHTML = ''; return; } const firma = JSON.stringify([D.p.name, D.p.emoji, D.n, D.pts, D.agua, D.hf | 0, D.rec.map(r => r.b), people.length]);
+  if (Y.el && Y.el.isConnected && Y.pid === pid){ if (firma === Y.sg || Y.in || Y.ca || Y.sa || Y.dg) return; Y.sg = firma; const cara = Y.D.p.emoji + Y.D.p.name + Y.D.lv + Y.D.pts !== D.p.emoji + D.p.name + D.lv + D.pts; Y.D = D; Y.pos = Math.min(Math.round(Y.pos), D.sc.length - 1); Y.meta = null; if (cara) await yoCaras(D); await yoSellos(D); if (!Y.el.isConnected) return; yoMonta(); yoLlega(); yoYa(); return; }
+  cancelAnimationFrame(Y.raf); const lisa = RM || quietly; el.innerHTML = `<div class="yo" id="yo"><canvas class="yo-fx" aria-hidden="true"></canvas><div class="yo-es"></div><div class="yo-pt" aria-hidden="true"></div><button class="yo-sg" aria-label="Siguiente">${icoV('<path d="M5 9l7 7 7-7"/>', 2.6)}</button></div>`; const S = el.firstElementChild;
+  Object.assign(Y, {el:S, pid, D, sg:firma, pos:0, meta:null, pv:0, gi:0, gm:null, gv:0, o:1, in:null, ca:null, sa:null, dg:null, raf:0, t:0, toq:performance.now(), amp:lisa ? 0 : 1, gl:-1, fl:0, raf_:[], viva:null}); if (FG.monta()) S.insertBefore(FG.cv, S.querySelector('.yo-es')); else { Y.fb = document.createElement('div'); Y.fb.className = 'yo-fb'; Y.fb.innerHTML = av(D.p); S.insertBefore(Y.fb, S.querySelector('.yo-es')); }
+  yoGestos(S); S.querySelector('.yo-sg').onclick = () => { if (!Y.in && !Y.ca && !Y.sa) yoVe(Math.round(Y.pos) === Y.D.sc.length - 1 ? 0 : Math.round(Y.pos) + 1); }; yoMonta(); if (!lisa){ Y.in = {u:-1}; } S.style.background = `var(${lisa ? '--yb' : '--yd'})`;
+  await Promise.race([Promise.all([document.fonts.load('900 40px Anybody'), loadSrc('iconos/corona.webp').then(i => { Y.cor = i; }).catch(() => {})]), new Promise(r => setTimeout(r, 900))]); if (Y.el !== S || !S.isConnected) return; yoMide(); if (FG.va){ await yoCaras(D); if (Y.el !== S) return; }
+  if (lisa){ yoLlega(true); yoPinta(performance.now()); if (!RM) yoYa(); } else { const e = document.createElement('p'); e.className = 'yo-ti'; e.textContent = D.isMe ? 'Desbloqueando' : 'Desbloqueando a ' + D.p.name; e.setAttribute('aria-hidden', 'true'); S.appendChild(e); Y.in = {u:Y.visto ? 1 : 0, e}; Y.visto = true; holdAnim(3600); yoYa(); }
+  if (FG.va) yoSellos(D).then(yoYa); let w = Y.W, h = Y.H; new ResizeObserver(() => { if (Y.el !== S || !S.clientHeight || (Math.abs(S.clientHeight - h) < 2 && S.clientWidth === w) || document.querySelector('.sheet-w')) return; w = S.clientWidth; h = S.clientHeight; yoMide(); yoYa(); }).observe(S);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && view === 'stats' && Y.el){ if (FG.va && FG.cv && FG.cv.getContext('webgl').isContextLost()){ Y.el = null; render(); } else yoToca(); } });
 
 /* ================= GRUPO ================= */
 function cssVar(n){ return getComputedStyle(document.body).getPropertyValue(n).trim(); }
@@ -4928,7 +5011,6 @@ const bindParts = (el, set) => el.querySelectorAll('[data-part]').forEach(b => b
   // si ibas por abajo, el apartado nuevo empieza justo debajo de los botones
   if (p && bar){ const d = p.getBoundingClientRect().top - bar.getBoundingClientRect().bottom; if (d < 0) window.scrollBy(0, d - 8); }
   enter(p); });
-let statsPart = 'resumen';
 const periodFilter = r => { const nowK = tonightKey(); return {night: d => d.night === nowK, month: d => d.night.slice(0,7) === nowK.slice(0,7), all: () => true}[r]; };
 const LITROS = {cerveza:.25, copa:.25, chupito:.04, tinto:.3, vino:.15, otros:.2, agua:0};
 
@@ -5863,7 +5945,7 @@ const TUTO = [
   {ill:'glass',   t:'Bienvenido a La Ronda', p:'La app para contar lo que bebe tu cuadrilla. Como Strava, pero con resaca. Arriba, tu grupo: tócalo para cambiar o crear otro. Abajo, cuatro zonas: La barra, Cuadrilla, Álbum y Vicio.', joke:'Cuatro zonas. Menos que una ronda.'},
   {ill:'stepper', tab:'mine', t:'Apunta lo que bebes', p:'Gira la rueda y toca la bebida. Con prisa, el + abre la carta desde cualquier pantalla; si lo dejas pulsado, otra igual. Más fuerte, más puntos. Sin cobertura también apunta. La noche va de 17:00 a 17:00.', joke:'De "Sobrio como un juez" a 5 estrellas de búsqueda. Tú verás.'},
   {ill:'fichar',  tab:'mine', t:'Ficha al entrar', p:'Clava tu pin en el sitio donde estás, o únete a un amigo. Al salir, desfichas y le pones nota, entonces o más tarde. «Me voy a casa» avisa a los demás. ¿Se te olvidó? A las 12 h te desficha la app.', joke:'Como en el curro, pero aquí vas con ganas.'},
-  {ill:'perfil',  tab:'stats', t:'Tus stats y El Banco', p:'Tus mejores fiestas y récords, y en El Banco (en Vicio) lo que llevas fundido en euros. Toca tu careto arriba para cambiar foto, nombre o estado.', joke:'Si te pusiste un nombre absurdo, aún estás a tiempo.'},
+  {ill:'perfil',  tab:'stats', t:'Tus stats y El Banco', p:'Tu ficha se abre y te cuenta tus noches: desliza y toca todo. En El Banco (en Vicio), lo que llevas fundido en euros. El lápiz cambia tu foto, nombre o estado.', joke:'Si te pusiste un nombre absurdo, aún estás a tiempo.'},
   {ill:'podium',  tab:'group', t:'El grupo y El top', p:'En El grupo, la bandeja con lo que lleva cada uno y dónde está. En El top, los vasos dicen quién manda. La cuenta es el tique de la noche, para mandarlo al grupo.', joke:'Spoiler: el problema del grupo eres tú.'},
   {ill:'fotos',   tab:'fotos', t:'Snapmatic', p:'La red social de la cuadrilla. Desliza para pasar fotos, toca dos veces para darle me gusta y suelta tu comentario. ¿Alguien dice una barbaridad? Guárdala desde el +: se publica a las 10:00.', joke:'Lo que se sube, no se olvida.'},
   {ill:'casino',  tab:'casino', t:'Gran Casino Resaca', p:'Póker y ajedrez con la cuadrilla, tragaperras pirata, ruleta, blackjack, más o menos, dados y La Verdad con 500 preguntas picantes.', joke:'La banca siempre gana. Tú, a veces bebes.'},
