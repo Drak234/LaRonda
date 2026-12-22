@@ -4230,13 +4230,13 @@ function pkPaint(soft){
    Calculado: devuelve el 95,8 % (RTP), hay premio en el 23 % de las tiradas,
    5 cofres sale 1 entre 95.355 y, de esas, un 9,5 % son de oro: 1 entre 1.000.000 y pagan el triple. */
 const SL_SYM = {
-  loro:    {n:'Loro',           e:'🦜', pay:[1, 4, 10]},
-  ancla:   {n:'Ancla',          e:'⚓', pay:[2, 5, 12]},
+  loro:    {n:'Loro', pay:[1, 4, 10]},
+  ancla:   {n:'Ancla', pay:[2, 5, 12]},
   ron:     {n:'Ron',            pay:[2, 6, 15]},
-  brujula: {n:'Brújula',        e:'🧭', pay:[3, 8, 25]},
-  mapa:    {n:'Mapa',           e:'🗺️', pay:[4, 12, 40]},
-  calavera:{n:'Calavera',       e:'💀', pay:[5, 20, 100]},
-  wild:    {n:'Bandera pirata', e:'🏴‍☠️', pay:[10, 50, 500]},
+  brujula: {n:'Brújula', pay:[3, 8, 25]},
+  mapa:    {n:'Mapa', pay:[4, 12, 40]},
+  calavera:{n:'Calavera', pay:[5, 20, 100]},
+  wild:    {n:'Bandera pirata', pay:[10, 50, 500]},
   cofre:   {n:'Cofre',          pay:[20, 200, 1000]}
 };
 const SL_COMP = {loro:9, ancla:8, ron:7, brujula:5, mapa:4, calavera:3, wild:2, cofre:3};
@@ -4255,12 +4255,9 @@ const slRand = n => { try { const u = new Uint32Array(1); crypto.getRandomValues
 let sl = {w:null, bet:1, spinning:false, grid:null, shown:null, tip:0};
 pk.slots = {};
 
-const SL_RON = '<svg viewBox="0 0 40 48" aria-hidden="true"><rect x="16" y="2" width="8" height="6" rx="1.5" fill="#B07A45"/><path d="M15 8h10v8c0 2 6 4 6 10v16a4 4 0 0 1-4 4H13a4 4 0 0 1-4-4V26c0-6 6-8 6-10z" fill="#5A2A12"/><path d="M15 8h10v8c0 2 6 4 6 10v16a4 4 0 0 1-4 4H13a4 4 0 0 1-4-4V26c0-6 6-8 6-10z" fill="none" stroke="#2A1408" stroke-width="1.5"/><path d="M12 14c1-2 3-3 3-6" stroke="rgba(255,255,255,.35)" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="9" y="26" width="22" height="12" rx="2" fill="#F3E2B5" stroke="#B8862E" stroke-width="1.2"/><text x="20" y="35.5" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="8.5" fill="#7A1E14">RON</text></svg>';
-const slCofre = gold => `<svg viewBox="0 0 48 44" aria-hidden="true"><path d="M5 18c0-9 8-14 19-14s19 5 19 14z" fill="${gold ? '#F6C945' : '#8B4A1E'}" stroke="${gold ? '#9A6A00' : '#3E1E0A'}" stroke-width="1.6"/><rect x="5" y="18" width="38" height="22" rx="2.5" fill="${gold ? '#E8B325' : '#6E3814'}" stroke="${gold ? '#9A6A00' : '#3E1E0A'}" stroke-width="1.6"/><path d="M5 18h38" stroke="${gold ? '#FFF2A8' : '#E7C46A'}" stroke-width="3"/><path d="M13 5.5V40M35 5.5V40" stroke="${gold ? '#FFF2A8' : '#E7C46A'}" stroke-width="3"/><rect x="20" y="15" width="8" height="10" rx="1.5" fill="${gold ? '#FFF7C8' : '#E7C46A'}" stroke="${gold ? '#9A6A00' : '#7A5410'}" stroke-width="1.2"/><circle cx="24" cy="19.5" r="1.4" fill="#2A1A08"/>${gold ? '<path d="M40 4l1.4 3.2L44.6 8.6 41.4 10 40 13.2 38.6 10 35.4 8.6 38.6 7.2z" fill="#FFFBE0"/><path d="M8 26l.9 2 2 .9-2 .9L8 31.8l-.9-2-2-.9 2-.9z" fill="#FFFBE0"/>' : '<path d="M9 22l6 5M33 22l6 5" stroke="rgba(0,0,0,.25)" stroke-width="1.2"/>'}</svg>`;
-function slTile(s, gold){
-  const c = s === 'ron' ? SL_RON : s === 'cofre' ? slCofre(gold) : `<span class="e">${SL_SYM[s].e}</span>`;
-  return `<div class="sl-t s-${s}${gold ? ' gold' : ''}">${c}</div>`;
-}
+// slots/<símbolo>.webp y su versión movida (-m), que es la que se ve mientras gira el rodillo
+const slSrc = (s, gold, mov) => `slots/${gold && s === 'cofre' ? 'cofre-oro' : s}${mov ? '-m' : ''}.webp`;
+const slTile = (s, gold, mov) => `<div class="sl-t s-${s}${gold ? ' gold' : ''}"><img src="${slSrc(s, gold, mov)}" alt="" draggable="false" decoding="sync"></div>`;
 // Perla, la reina pirata: personaje original de la casa
 const SL_CAPTAIN = `<svg class="sl-capt" viewBox="0 0 120 140" aria-hidden="true">
   <defs>
@@ -4345,6 +4342,7 @@ const SL_LOSE = ['Nada. El mar da y el mar quita.', 'Ni una gaviota. Otra vez.',
 const slFmt = n => Number(n).toLocaleString('es-ES');
 function slSay(t){ const b = document.getElementById('slMsg'); if (!b) return; b.textContent = t; b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; }
 function mountSlots(){
+  Object.keys(SL_SYM).forEach(s => { new Image().src = slSrc(s, false, true); }); // las movidas, listas antes de la primera tirada
   pkSubscribe();
   const box = $('#casGame');
   if (!sl.grid) sl.grid = [0, 1, 2, 3, 4].map(r => { const st = slRand(SL_L); return [0, 1, 2].map(row => SL_STRIPS[r][(st + row) % SL_L]); });
@@ -4392,7 +4390,7 @@ function slPaintSide(){
   document.querySelectorAll('.sl-bet').forEach(b => { const v = Number(b.dataset.bet); b.setAttribute('aria-pressed', v === sl.bet); b.disabled = sl.spinning || v > chips; });
   $('#slSpin').disabled = sl.spinning || chips < sl.bet;
   const broke = !sl.spinning && w.chips < SL_BETS[0];
-  const rich = Object.values(pk.slots).filter(x => person(x.who)).map(x => x.who === me ? {...x, ...w} : x).sort((a, b) => b.chips - a.chips).slice(0, 5);
+  const rich = Object.values(pk.slots).filter(x => person(x.who)).map(x => x.who === me ? (sl.spinning && sl.antes ? {...sl.antes, who:me, chips:sl.shown} : {...x, ...w}) : x).sort((a, b) => b.chips - a.chips).slice(0, 5);
   const ex = document.getElementById('slExtra'); if (!ex) return;
   ex.innerHTML = `${broke ? `<div class="cbtns"><button class="cbtn" id="slLoan">Pedir un préstamo a la reina (+${SL_START})</button></div>` : ''}
     ${!broke && w.chips < sl.bet ? `<p class="pk-wait">No te llega para ${sl.bet}. Baja la apuesta.</p>` : ''}
@@ -4407,10 +4405,10 @@ function slSpin(){
   if (w.chips < bet){ toast('No te llegan las fichas para esa apuesta.'); return; }
   const res = slSpinResult(), win = res.mult * bet;
   const nw = {...w, chips:w.chips - bet + win, spins:(w.spins || 0) + 1, best:Math.max(w.best || 0, win), jackpots:(w.jackpots || 0) + (res.jack ? 1 : 0), golds:(w.golds || 0) + (res.gold ? 1 : 0)};
-  sl.spinning = true; sl.shown = w.chips - bet;
+  sl.spinning = true; sl.antes = w; sl.shown = w.chips - bet;
   slSave(nw);   // se guarda ya, por si cierras la app a mitad de tirada
   slPaintSide();
-  $('#slLines').innerHTML = ''; $('#slWin').innerHTML = '<span>¡Rodando…!</span>';
+  $('#slLines').innerHTML = ''; $('#slWin').innerHTML = '<span>¡Rodando…!</span>'; $('#slReels').classList.remove('gana'); document.querySelector('.sl-big')?.remove();
   const lev = $('#slLever'); lev.classList.remove('pull'); void lev.offsetWidth; lev.classList.add('pull');
   try { navigator.vibrate && navigator.vibrate(20); } catch(e){}
   slAnimate(res, () => slShow(res, win, nw));
@@ -4427,15 +4425,15 @@ function slAnimate(res, done){
     const H = reel.clientWidth;
     const slow = tens >= 2 && r >= tens && r <= 4;
     if (slow) extra += 650;
-    const N = 12 + r * 4 + (slow ? 8 : 0);
+    const dur = 1050 + r * 300 + extra, fin = slow ? 1250 : 330, seg = slow ? 8 : 2; // fin: lo que tarda en frenar; seg: cuántos símbolos pasan frenando
+    const N = Math.max(8, Math.round((dur - fin) / 1000 * 21)) + seg;
+    holdAnim(dur + 900); // que nada repinte (y corte el giro) hasta que paren
     const fill = Array.from({length:N}, () => SL_STRIPS[r][slRand(SL_L)]);
-    strip.innerHTML = [...res.grid[r], ...fill, ...sl.grid[r]].map(s => slTile(s)).join('');
-    strip.style.transition = 'none';
-    strip.style.transform = `translateY(${-(N + 3) * H}px)`;
-    void strip.offsetHeight;
-    const dur = 1000 + r * 300 + extra;
-    strip.style.transition = `transform ${dur}ms cubic-bezier(.18,.7,.28,1.04)`;
-    strip.style.transform = 'translateY(0)';
+    strip.innerHTML = [...res.grid[r], ...fill, ...sl.grid[r]].map((s, i) => slTile(s, false, i > seg + 3 && i < N + 3)).join(''); // los últimos en pasar ya van nítidos
+    strip.style.transition = 'none'; strip.style.transform = 'translateY(0)';
+    // coge impulso hacia atrás, gira a tope y se clava con un rebote
+    const y = k => ({transform:`translateY(${(-k * H).toFixed(1)}px)`}), a = N + 3;
+    if (strip.animate && !RM) strip.animate([{...y(a), easing:'ease-out'}, {...y(a + .22), offset:90 / dur, easing:'cubic-bezier(.5,0,1,1)'}, {...y(a - 1.4), offset:210 / dur, easing:'linear'}, {...y(seg), offset:1 - fin / dur, easing:slow ? 'cubic-bezier(.12,.62,.3,1)' : 'cubic-bezier(.2,.6,.4,1)'}, {...y(-.13), offset:1 - 120 / dur, easing:'ease-in-out'}, y(0)], {duration:dur});
     reel.classList.add('spin'); reel.style.setProperty('--sd', dur + 'ms');
     if (slow) setTimeout(() => reel.classList.add('tense'), Math.max(0, dur - 1100));
     setTimeout(() => {
@@ -4459,6 +4457,7 @@ function slShow(res, win, nw){
   }
   res.wins.forEach(w => SL_LINES[w.line].forEach((row, r) => { if (r < w.n) reels[r].querySelectorAll('.sl-t')[row]?.classList.add('hit'); }));
   $('#slLines').innerHTML = res.wins.map((w, k) => `<polyline style="animation-delay:${k * 160}ms" points="${SL_LINES[w.line].map((row, r) => `${50 + r * 100},${50 + row * 100}`).join(' ')}" fill="none" stroke="${SL_LCOL[w.line]}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`).join('');
+  if (res.wins.length) $('#slReels').classList.add('gana');
   const winEl = $('#slWin');
   if (win){
     winEl.innerHTML = `<b class="pop">+<span id="slCount">0</span></b><small>${res.wins.length > 1 ? `${res.wins.length} líneas` : `${res.wins[0].n} × ${SL_SYM[res.wins[0].s].n}`}</small>`;
@@ -4469,12 +4468,22 @@ function slShow(res, win, nw){
   const best = res.wins.slice().sort((a, b) => b.m - a.m)[0];
   if (res.gold){ slSay(`¡¡EL TESORO MALDITO!! Cinco cofres de oro. Esto pasa una vez entre un millón y te ha pasado a ti. +${slFmt(win)} fichas.`); slParty(win, true); }
   else if (res.jack){ slSay(`¡EL GRAN BOTÍN! Cinco cofres, ${slFmt(win)} fichas. Que nadie toque a este pirata.`); slParty(win, false); }
-  else if (res.mult >= 20){ slSay(`¡Por mis barbas! ${slFmt(win)} fichas con ${best.n} × ${SL_SYM[best.s].n}. Eso sí es navegar.`); slCoins(18); }
+  else if (res.mult >= 20){ slSay(`¡Por mis barbas! ${slFmt(win)} fichas con ${best.n} × ${SL_SYM[best.s].n}. Eso sí es navegar.`); slCoins(18); slBig(best); }
   else if (res.mult >= 5){ slSay(rand([`¡Buena pesca! +${slFmt(win)}.`, `Eso ya es un botín decente: +${slFmt(win)}.`, `El loro aplaude: +${slFmt(win)}.`])); slCoins(8); }
   else if (win){ slSay(rand([`Algo es algo: +${slFmt(win)}.`, `Unas monedas para el ron: +${slFmt(win)}.`, win === sl.bet ? 'Recuperas lo apostado. Ni pierdes ni ganas.' : `+${slFmt(win)}. Poco a poco se llena el cofre.`])); }
   else { sl.tip = (sl.tip + 1) % 7; slSay(sl.tip % 3 === 2 ? SL_IDLE[1 + (sl.tip % SL_IDLE.length) % 3] : rand(SL_LOSE)); }
   if (res.mult >= 5 || res.jack) try { navigator.vibrate && navigator.vibrate(res.jack ? [60, 40, 60, 40, 120] : [30, 30, 30]); } catch(e){}
   slPaintSide();
+}
+// premio gordo: el símbolo sale de los rodillos y se planta delante
+function slBig(w){
+  const c = document.querySelector('.sl-window'); if (!c || RM) return;
+  const o = document.createElement('div'); o.className = 'sl-big'; o.setAttribute('aria-hidden', 'true'); o.innerHTML = `<i></i><img src="${slSrc(w.s)}" alt=""><b>${w.n} × ${SL_SYM[w.s].n}</b>`; c.appendChild(o);
+  const [r, im, b] = o.children, sale = 'cubic-bezier(.5,0,.9,.5)';
+  o.animate([{opacity:0}, {opacity:1, offset:.1}, {opacity:1, offset:.86}, {opacity:0}], {duration:2300, fill:'forwards'}).onfinish = () => o.remove(); setTimeout(() => o.remove(), 2600);
+  r.animate([{transform:'scale(.2) rotate(-50deg)'}, {transform:'scale(1) rotate(0)', offset:.25}, {transform:'scale(1.05) rotate(24deg)'}], {duration:2300, easing:'ease-out'});
+  im.animate([{transform:'scale(.15) rotate(-35deg)'}, {transform:'scale(1.22) rotate(7deg)', offset:.17}, {transform:'scale(.93) rotate(-3deg)', offset:.27}, {transform:'scale(1.02)', offset:.36}, {transform:'scale(1.08) rotate(3deg)', offset:.86, easing:sale}, {transform:'scale(.4)'}], {duration:2300, easing:'ease-in-out'});
+  b.animate([{transform:'translateY(60%)', opacity:0}, {transform:'none', opacity:1}], {duration:300, delay:330, easing:EASE, fill:'backwards'});
 }
 function slCoins(n){
   const cab = document.querySelector('.sl-cab'); if (!cab) return;
@@ -4484,7 +4493,7 @@ function slCoins(n){
 }
 function slParty(win, gold){
   const o = document.createElement('div'); o.className = 'sl-jack' + (gold ? ' gold' : ''); o.setAttribute('role', 'alert');
-  o.innerHTML = `<div class="sl-jbox">${slCofre(true)}<b>${gold ? 'TESORO DE ORO' : '¡EL GRAN BOTÍN!'}</b><span>+${slFmt(win)} fichas</span><small>${gold ? '1 entre 1.000.000' : 'Cinco cofres'}</small></div>${Array.from({length:40}, () => `<i style="left:${Math.random() * 100}%;animation-delay:${Math.random() * 1600}ms;animation-duration:${1600 + Math.random() * 1400}ms">${gold ? rand(['🪙', '✨', '💰']) : '🪙'}</i>`).join('')}`;
+  o.innerHTML = `<div class="sl-jbox"><img src="slots/botin.webp" alt=""><b>${gold ? 'TESORO DE ORO' : '¡EL GRAN BOTÍN!'}</b><span>+${slFmt(win)} fichas</span><small>${gold ? '1 entre 1.000.000' : 'Cinco cofres'}</small></div>${Array.from({length:40}, () => `<i style="left:${Math.random() * 100}%;animation-delay:${Math.random() * 1600}ms;animation-duration:${1600 + Math.random() * 1400}ms">${gold ? rand(['🪙', '✨', '💰']) : '🪙'}</i>`).join('')}`;
   document.body.appendChild(o);
   const close = () => o.remove(); o.onclick = close; setTimeout(close, gold ? 7000 : 5000);
 }
