@@ -1245,7 +1245,7 @@ setTimeout(() => endSplash(true), 6000);
 const VIEWS = {
   mine:{n:'Mi barra', hub:'barra', theme:'gta', i:'<path d="M5 8h10v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M15 10h2a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-2"/><path d="M5 8a2.5 2.5 0 0 1 2.5-3 2.5 2.5 0 0 1 5 0A2.5 2.5 0 0 1 15 8"/>'},
   stats:{n:'Mis stats', hub:'barra', i:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'},
-  group:{n:'El ring', hub:'cuadrilla', theme:'ring', i:'<path d="M7 11V7.5a4 4 0 0 1 4-4h3a5 5 0 0 1 5 5V13a4 4 0 0 1-4 4H9.5A2.5 2.5 0 0 1 7 14.5z"/><path d="M7 9H6a2 2 0 0 0 0 5h4M9.5 17v3.5h7V17"/>'},
+  group:{n:'El grupo', hub:'cuadrilla', i:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'},
   top:{n:'El top', hub:'cuadrilla', theme:'tavern', i:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>'},
   fotos:{n:'Pruebas', hub:'cuadrilla', i:'<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>'},
   album:{n:'Álbum', hub:'album', theme:'album', i:'<rect x="3" y="5" width="11" height="15" rx="2"/><path d="M14 7.5l4.6 1.4a1.6 1.6 0 0 1 1.1 2l-3 9.6a1.6 1.6 0 0 1-2 1.1L11 20.6"/><path d="M6.5 15.5h4"/>'},
@@ -5139,7 +5139,7 @@ function okupasHtml(){
   </div>`;
 }
 
-let chronLimit = 12;
+let chronLimit = 25;
 function chronEvents(range){
   const ev = [];
   allDrinks().forEach(d => { if (DMAP[d.t]) ev.push({ts:d.ts, night:d.night, pid:d.pid, icon:d.t, color:DMAP[d.t].hi, txt:`pidió ${DMAP[d.t].art}`}); });
@@ -5160,72 +5160,6 @@ const bindParts = (el, set) => el.querySelectorAll('[data-part]').forEach(b => b
   // si ibas por abajo, el apartado nuevo empieza justo debajo de los botones
   if (p && bar){ const d = p.getBoundingClientRect().top - bar.getBoundingClientRect().bottom; if (d < 0) window.scrollBy(0, d - 8); }
   enter(p); });
-/* ================= EL RING ================= */
-// los dos que se pegan salen de los datos: cada bebida del periodo elegido es un golpe. El dibujo vive en js/lucha.js
-let rg = {r:null, a:null, b:null, turno:0}, rgCartel = null;
-const RG_R = {night:'Esta noche', month:'Este mes', all:'Siempre'}, RG_UN = {cerveza:['cerveza', 'cervezas'], copa:['copa', 'copas'], chupito:['chupito', 'chupitos'], tinto:['tinto', 'tintos'], vino:['vino', 'vinos'], otros:['cosa rara', 'cosas raras'], agua:['agua', 'aguas']};
-const rgCara = p => { const e = (p && p.emoji) || '🍺'; return e.startsWith('art:') ? ART[e.slice(4)]?.src : e.startsWith('img:') && isImg(e.slice(4)) ? e.slice(4) : null; };
-function luchador(pid, r){
-  const p = person(pid); if (!p) return null; const l = allDrinks().filter(d => d.pid === pid && DMAP[d.t]).filter(periodFilter(r)), src = rgCara(p);
-  const bebe = [...DRINKS.map(d => d.k), 'agua'].map(k => { const n = l.filter(d => d.t === k).length; return n && {t:k, n, pts:n * DMAP[k].pts, nombre:RG_UN[k][n > 1 ? 1 : 0]}; }).filter(Boolean);
-  return {id:pid, n:p.name, img:src ? Lucha.img(src) : null, emo:emoTxt(p), pts:Math.round(ptsOf(l) * 10) / 10, bebe};
-}
-function rgFrase(A, B){
-  const [g, p] = A.pts >= B.pts ? [A, B] : [B, A], de = l => l[hashStr(g.id + p.id + rg.r + g.pts) % l.length];
-  if (g.pts - p.pts < .01) return 'Os habéis tumbado a la vez. Ronda de desempate.';
-  if (!p.pts) return de([`${p.n} ni ha salido del vestuario`, `${p.n} venía solo a mirar`, 'Victoria por incomparecencia. Cuenta igual.']);
-  const k = g.pts / p.pts; return k >= 2 ? de([`Que alguien llame a la madre de ${p.n}`, 'Esto no ha sido un combate, ha sido un abuso', `${p.n} pide el hígado de repuesto`]) : k < 1.25 ? de(['Por los pelos. Por un chupito, vaya.', `${p.n} pide revisión del vaso`, 'Una ronda más y cambia la historia']) : de([`${p.n} dice que le dolía la rodilla`, 'Ganar, gana. Mañana hablamos.', `${p.n}, vuelve cuando hayas cenado`]);
-}
-function ringDefecto(){
-  const orden = r => people.map(p => [p.id, ptsOf(allDrinks().filter(d => d.pid === p.id).filter(periodFilter(r)))]).sort((a, b) => b[1] - a[1]);
-  if (!rg.r) rg.r = ['night', 'month', 'all'].find(r => orden(r).filter(x => x[1] > 0).length > 1) || 'all';
-  const o = orden(rg.r).map(x => x[0]); if (!person(rg.a)) rg.a = o.find(x => x !== rg.b); if (!person(rg.b) || rg.b === rg.a) rg.b = o.find(x => x !== rg.a);
-}
-function ringHtml(){
-  if (people.length < 2) return `<div class="sec rg-solo"><h2>Sin rival no hay combate</h2><p class="hint">Invita a alguien al grupo y os pegáis con lo que habéis bebido.</p></div>`;
-  ringDefecto(); const f = periodFilter(rg.r), orden = people.map(p => [p, ptsOf(allDrinks().filter(d => d.pid === p.id).filter(f))]).sort((a, b) => b[1] - a[1] || a[0].name.localeCompare(b[0].name, 'es'));
-  return `<section class="rg" aria-label="El combate">
-    <div class="rg-h"><h2>El combate</h2><div class="rg-r" role="group" aria-label="Periodo">${Object.entries(RG_R).map(([k, v]) => `<button data-rr="${k}" aria-pressed="${k === rg.r}">${v}</button>`).join('')}</div></div>
-    <div class="rg-c"><canvas id="rgCv" role="img" aria-label="${esc(person(rg.a).name)} contra ${esc(person(rg.b).name)}"></canvas><button class="rg-l" data-esq="0" aria-label="Cambiar la esquina roja"></button><button class="rg-l" data-esq="1" aria-label="Cambiar la esquina azul"></button></div>
-    <button class="rg-go" id="rgGo"><span>¡A pegarse!</span></button>
-    <p class="rg-t" id="rgT"></p>
-    <div class="rg-g">${orden.map(([p, n]) => `<button class="rg-f${p.name.length > 7 ? ' lar' : ''}" data-f="${esc(p.id)}" aria-label="${esc(p.name)}, ${fmtPts(n)} puntos"><span class="rg-av">${av(p)}</span><i class="rg-m"></i><b>${esc(p.name)}</b><small>${fmtPts(n)}</small></button>`).join('')}<button class="rg-f rg-az" id="rgAz" aria-label="Dos al azar"><span class="rg-av">?</span><b>Al azar</b></button></div>
-  </section>`;
-}
-function bindRing(el){
-  const cv = el.querySelector('#rgCv'); if (!cv || !window.Lucha) return; rgCartel = Lucha.cartel(cv, RM);
-  const marca = () => { el.querySelectorAll('.rg-f[data-f]').forEach(b => { const l = b.dataset.f === rg.a ? 0 : b.dataset.f === rg.b ? 1 : -1; b.dataset.l = l; b.querySelector('.rg-m').textContent = l < 0 ? '' : l ? 'Azul' : 'Rojo'; b.setAttribute('aria-pressed', String(l >= 0)); });
-    const t = el.querySelector('#rgT'); t.dataset.l = rg.turno; t.innerHTML = `Cada bebida, un golpe. Elige la <b>esquina ${rg.turno ? 'azul' : 'roja'}</b>`; cv.setAttribute('aria-label', `${person(rg.a).name} contra ${person(rg.b).name}`); };
-  const pon = sin => { rgCartel.pon(luchador(rg.a, rg.r), luchador(rg.b, rg.r), sin); marca(); };
-  pon(quietly);
-  el.querySelectorAll('[data-rr]').forEach(b => b.onclick = () => { if (rg.r === b.dataset.rr) return; vib(6); rg.r = b.dataset.rr; render(); });
-  el.querySelectorAll('[data-esq]').forEach(b => b.onclick = () => { vib(6); rg.turno = Number(b.dataset.esq); marca(); });
-  el.querySelectorAll('.rg-f[data-f]').forEach(b => b.onclick = () => { const f = b.dataset.f, k = rg.turno ? 'b' : 'a', o = rg.turno ? 'a' : 'b'; vib(10); holdAnim(700); if (rg[k] === f){ rg.turno = 1 - rg.turno; marca(); return; } if (rg[o] === f) rg[o] = rg[k]; rg[k] = f; rg.turno = 1 - rg.turno; pon(); });
-  el.querySelector('#rgAz').onclick = () => { // la ruleta de caras: va saltando cada vez más despacio
-    const ids = people.map(p => p.id), baja = [...ids].sort(() => Math.random() - .5), fin = () => { [rg.a, rg.b] = baja; pon(); vib([20, 40, 20]); }; if (RM || ids.length < 3) return fin(); holdAnim(1800); const cs = [...el.querySelectorAll('.rg-f[data-f]')]; let i = 0;
-    const salta = () => { cs.forEach((c, j) => c.classList.toggle('pasa', j === (i * 3) % cs.length)); vib(4); if (++i < 11) setTimeout(salta, 45 + i * i * 1.3); else { cs.forEach(c => c.classList.remove('pasa')); fin(); } }; salta(); };
-  el.querySelector('#rgGo').onclick = () => pelea(cv);
-}
-function pelea(cv){
-  const A = luchador(rg.a, rg.r), B = luchador(rg.b, rg.r); if (!A || !B) return; if (!A.pts && !B.pts){ toast('Aún no ha bebido ninguno. Así no hay quien se pegue.'); return; }
-  vib(14); holdAnim(60000); const r = cv && cv.getBoundingClientRect(), g = A.pts >= B.pts ? A : B, p = g === A ? B : A, frase = rgFrase(A, B);
-  const o = {a:A, b:B, frase, cuando:{night:'esta noche', month:'este mes', all:'desde siempre'}[rg.r], quieto:RM, vib, de:r && r.bottom > 0 && r.top < innerHeight ? {x:r.left, y:r.top, w:r.width, h:r.height} : null, resumen:A.pts === B.pts ? `Empate a ${fmtPts(A.pts)} puntos` : `Gana ${g.n}, ${fmtPts(g.pts)} a ${fmtPts(p.pts)}. ${frase}`,
-    publico:people.filter(x => x.id !== rg.a && x.id !== rg.b).map(x => { const s = rgCara(x); return {id:x.id, n:x.name, img:s ? Lucha.img(s) : null, emo:emoTxt(x)}; }),
-    cierra(){ holdUntil = 0; const b = $('#rgGo'); if (b) b.focus({preventScroll:true}); softRender(); },
-    botones(host, api){
-      host.innerHTML = `<button class="lc-b si" data-x="mandar">${svgI('share')} Mandar al grupo</button><button class="lc-b" data-x="otra">Revancha</button><button class="lc-b" data-x="cierra">Otro rival</button>`; let file = null;
-      Lucha.foto(o).then(c => new Promise(s => c.toBlob(s, 'image/jpeg', .92))).then(b => { file = new File([b], `combate-${tonightKey()}.jpg`, {type:'image/jpeg'}); }).catch(() => {});
-      host.onclick = async e => { const x = e.target.closest('[data-x]')?.dataset.x; if (!x) return; vib(8); if (x === 'cierra') return api.cierra(); if (x === 'otra'){ api.host.remove(); api.cierra = () => {}; api.para(); o.de = null; return Lucha.combate(o); }
-        if (!file) return toast('Un segundo, que se está revelando.'); if (puedeEnviar(file)){ try { await navigator.share({files:[file]}); return; } catch(z){ if (z && z.name === 'AbortError') return; } } const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); }; }};
-  Lucha.combate(o);
-}
-// la crónica, narrada desde la mesa de comentaristas
-const NARRA = {
-  cerveza:['conecta un jarrazo', 'baja otra cerveza sin pestañear', 'pide cerveza y sigue en pie'], copa:['suelta un copazo', 'se pide una copa. Esto va en serio', 'copa en mano y mirada perdida'], chupito:['lanza un chupito directo al hígado', 'chupito, y ni arruga la cara', 'arriba, abajo y para dentro'],
-  tinto:['tira de tinto de verano', 'tinto de verano, clase y elegancia'], vino:['descorcha un vino', 'se pone fino con un vino'], otros:['saca un golpe raro. Nadie sabe qué era', 'bebe algo sin nombre'], agua:['pide agua. El rincón aplaude', 'recupera vida con un agua'],
-  login:['salta al ring', 'entra en escena'], logout:['baja del ring', 'se retira a su esquina']};
-function narra(e){ const l = NARRA[e.icon]; if (!l) return e.txt; const f = l[hashStr(String(e.ts)) % l.length], m = /\(([^)]+)\)/.exec(e.txt), tras = / tras (.+)$/.exec(e.txt); return f + (m && (e.icon === 'login' || e.icon === 'logout') ? `: ${m[1]}${tras ? ', ' + tras[1] : ''}` : ''); }
-
 let groupPart = 'ahora', statsPart = 'resumen';
 function renderGroup(){
   const el = $('#view');
@@ -5244,7 +5178,7 @@ function renderGroup(){
   const fByPid = (pid, t) => fichR.filter(s => s.pid === pid && s.t === t).reduce((a,s) => a + sessDur(s), 0);
   const inside = people.map(o => [o, openSession(o.id)]).filter(x => x[1]).sort((a, b) => a[1].ts - b[1].ts), porSitio = {};
   inside.forEach(x => { const s = x[1], k = s.place ? s.t + '|' + placeKey(s.place) : x[0].id; (porSitio[k] = porSitio[k] || []).push(x); });
-  const nowHtml = `<div class="sec"><div class="sec-h"><h2>En el ring ahora</h2></div>
+  const nowHtml = `<div class="sec"><div class="sec-h"><h2>Ahora mismo</h2><span class="eyebrow">Quién está fichado</span></div>
     ${inside.length ? `<div class="now-l">${Object.values(porSitio).sort((a, b) => b.length - a.length).map(l => { const s = l[0][1], yo = l.some(x => x[0].id === me), otro = l.find(x => x[0].id !== me);
       return `<div class="now-c" style="--fc:${PLACES[s.t].hi}"><span class="now-av">${l.slice(0, 3).map(x => `<i>${av(x[0])}</i>`).join('')}</span>
         <span class="now-t"><b>${s.place ? esc(s.place) : PLACES[s.t].n}</b><small><span class="pulse-dot"></span>${esc(nombres(l.map(x => x[0].id === me ? {name:'Tú'} : x[0])))} · <em data-since-short="${s.ts}">${shortDur(Date.now() - s.ts)}</em></small></span>
@@ -5270,16 +5204,16 @@ function renderGroup(){
   const evs = chronEvents('30');
   const shown = evs.slice(0, chronLimit);
   let lastNight = null;
-  const chronHtml = `<div class="sec nr">
-      <div class="sec-h"><h2>La narración</h2></div>
-      ${shown.length ? `<div class="nr-l">${shown.map(e => { const p = person(e.pid), D = DMAP[e.icon]; const head = e.night !== lastNight ? `<div class="nr-d">${e.night === tonightKey() ? 'Esta noche' : fmtNight(e.night)}</div>` : ''; lastNight = e.night;
-        return `${head}<div class="nr-e${D ? ' g' : ''}" style="--fc:${e.color}"><span class="nr-av">${av(p)}</span><p><b>${esc(p.name)}</b> ${esc(narra(e))}<time>${fmtTime(e.ts)}</time></p><span class="nr-i">${D && e.icon !== 'agua' ? rwArt(e.icon) : icoG(e.icon)}</span></div>`; }).join('')}</div>
-        ${evs.length > shown.length ? `<button class="seg" id="chronMore">Ver ${Math.min(40, evs.length - shown.length)} más</button>` : ''}`
-      : `<p class="empty">Silencio en la sala. Aún no ha pasado nada.</p>`}
+  const chronHtml = `<div class="sec card">
+      <div class="sec-h"><h3 style="font-size:16px">La crónica</h3><span class="eyebrow">Quién hizo qué y cuándo</span></div>
+      ${shown.length ? `<div class="chron">${shown.map(e => { const p = person(e.pid); const head = e.night !== lastNight ? `<div class="chron-day">${fmtNightLong(e.night)}</div>` : ''; lastNight = e.night;
+        return `${head}<div class="ev"><time>${fmtTime(e.ts)}</time><span class="dot" style="background:${e.color}">${svgI(e.icon)}</span><span><b>${av(p)} ${esc(p.name)}</b> ${esc(e.txt)}</span></div>`; }).join('')}</div>
+        ${evs.length > shown.length ? `<button class="seg" id="chronMore" style="justify-self:start">Ver ${Math.min(40, evs.length - shown.length)} más</button>` : ''}`
+      : `<p class="empty">Aún no ha pasado nada en este periodo.</p>`}
     </div>`;
   const range = `<div class="filters" role="group" aria-label="Periodo">${Object.entries(rangeLbl).map(([k,v]) => `<button class="seg" data-r="${k}" aria-pressed="${groupRange===k}">${v}</button>`).join('')}</div>`;
   const G = groupPart;
-  el.innerHTML = partsHtml('group', G, [['ahora','Combate'],['numeros','Números'],['okupas','Okupas'],['gente','La peña']]) + `<div class="parts-body">` + (G === 'ahora' ? ringHtml() + nowHtml + chronHtml : G === 'okupas' ? okupasHtml() : G === 'gente' ? crewHtml() : `
+  el.innerHTML = partsHtml('group', G, [['ahora','Ahora'],['numeros','Números'],['okupas','Okupas'],['gente','La peña']]) + `<div class="parts-body">` + (G === 'ahora' ? nowHtml + chronHtml : G === 'okupas' ? okupasHtml() : G === 'gente' ? crewHtml() : `
     <div class="sec">
       ${range}
       <div class="kpis k4">
@@ -5315,7 +5249,6 @@ function renderGroup(){
   bindParts(el, k => { groupPart = k; });
   el.querySelectorAll('.seg[data-r]').forEach(b => b.onclick = () => { groupRange = b.dataset.r; render(); });
   el.querySelectorAll('.now-j').forEach(b => b.onclick = () => joinFriend(b.dataset.join));
-  if (G === 'ahora') bindRing(el);
   const cm = $('#chronMore'); if (cm) cm.onclick = () => { chronLimit += 40; softRender(); };
   el.querySelectorAll('.seg[data-ok]').forEach(b => b.onclick = () => { okupaRange = b.dataset.ok; render(); });
   el.querySelectorAll('.mate').forEach(b => b.onclick = () => { statsPid = b.dataset.p; setView('stats', {arriba:true}); });
@@ -6048,7 +5981,7 @@ const TUTO = [
   {ill:'stepper', tab:'mine', t:'Apunta lo que bebes', p:'Gira la rueda y toca la bebida. Con prisa, el + abre la carta desde cualquier pantalla; si lo dejas pulsado, otra igual. Más fuerte, más puntos. Sin cobertura también apunta. La noche va de 17:00 a 17:00.', joke:'De "Sobrio como un juez" a 5 estrellas de búsqueda. Tú verás.'},
   {ill:'fichar',  tab:'mine', t:'Ficha al entrar', p:'Clava tu pin en el sitio donde estás, o únete a un amigo. Al salir, desfichas y le pones nota, entonces o más tarde. «Me voy a casa» avisa a los demás. ¿Se te olvidó? A las 12 h te desficha la app.', joke:'Como en el curro, pero aquí vas con ganas.'},
   {ill:'perfil',  tab:'stats', t:'Tus stats y El Banco', p:'Tus mejores fiestas y récords, y en El Banco (en Vicio) lo que llevas fundido en euros. Toca tu careto arriba para cambiar foto, nombre o estado.', joke:'Si te pusiste un nombre absurdo, aún estás a tiempo.'},
-  {ill:'podium',  tab:'group', t:'El ring y El top', p:'En El ring, elige a dos y que se peguen: cada bebida es un golpe. Debajo, quién está fichado. En El top, el podio de barriles y La cuenta: el tique de la noche, para mandarlo al grupo.', joke:'Spoiler: el problema del grupo eres tú.'},
+  {ill:'podium',  tab:'group', t:'El grupo y El top', p:'En El grupo, quién está fichado, quién va para casa y las gráficas. En El top, el podio de barriles y La cuenta: el tique de la noche, para mandarlo al grupo.', joke:'Spoiler: el problema del grupo eres tú.'},
   {ill:'fotos',   tab:'fotos', t:'Pruebas del Delito', p:'Sube fotos con un marco de broma y dales pulgar arriba. ¿Alguien suelta una barbaridad? Guárdala desde el +: se abre a las 10:00.', joke:'Lo que se sube, no se olvida.'},
   {ill:'casino',  tab:'casino', t:'Gran Casino Resaca', p:'Póker y ajedrez con la cuadrilla, tragaperras pirata, ruleta, blackjack, más o menos, dados y La Verdad con 500 preguntas picantes.', joke:'La banca siempre gana. Tú, a veces bebes.'},
   {ill:'tabernia', tab:'album', t:'El Álbum, Tabernia y Comilonas', p:'Cada sitio es un cromo y los nuevos llegan en sobre los domingos. Los de discoteca llevan vuestra foto detrás. Bares y discotecas, en Tabernia; restaurantes, en Comilonas.', joke:'Que los dioses del vermut nos protejan.'},
