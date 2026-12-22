@@ -2667,7 +2667,7 @@ function sbOpen(pack){
       }
       card.classList.add('on');
       s.animate([{transform: s.style.transform || 'none'}, {transform: 'scale(1.08)', offset: .45}, {transform: 'none'}], {duration: 700, easing: 'ease-out'});
-      await new Promise(r => setTimeout(r, 300));
+      await new Promise(r => setTimeout(r, RM ? 30 : 400)); // que la fiesta empiece cuando ya se ve la cara, no antes
       const b = s.getBoundingClientRect(), bb = box.getBoundingClientRect(), cx = b.left + b.width / 2 - bb.left, cy = b.top + b.height / 2 - bb.top;
       const tag = s.querySelector('.sr-tag');
       tag.textContent = k === 'common' ? `NUEVA · ${c.tier.n.toUpperCase()}` : `¡${c.tier.n.toUpperCase()}!`; tag.className = `sr-tag ${k === 'common' ? '' : k} go`; tag.style.setProperty('--kc', AL[c.t].c);
