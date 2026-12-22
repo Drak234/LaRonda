@@ -481,8 +481,9 @@ async function handleInvite(){
   finally { inviteBusy = false; }
 }
 // tras cargar perfiles y grupos: comprueba que sigues siendo de tu grupo
+let genteOk = false; // hasta que no llega la lista de gente no se puede decir que no estás
 function checkPlace(){
-  if (dbState !== 'ok') return;
+  if (dbState !== 'ok' || !genteOk) return;
   handleInvite();
   if (!$('#app').hidden && me && (serverSeen || !isFB())){
     if (!allPeople.some(p => p.id === me)){ me = null; store.set('ronda_me', null); goGroups(); return; }
@@ -789,7 +790,7 @@ function subscribe(coll){
     if (live) serverSeen = true;
     if (!firstLive && allPeople.length && !snap.docChanges().length) return;
     allPeople = snap.docs.map(d => ({id:d.id, ...d.data()})).filter(p => p.name);
-    applyGroup();
+    genteOk = true; applyGroup();
     // aviso cuando alguien nuevo entra en tu grupo
     if (knownMembers && knownMembers.g === curG && me) people.filter(p => !knownMembers.ids.has(p.id) && p.id !== me)
       .forEach(p => setTimeout(() => toast(`🎉 ${emoTxt(p)} ${p.name} se ha unido a ${grpName(curG)}`), 400));
