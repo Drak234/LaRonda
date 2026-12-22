@@ -1023,7 +1023,7 @@ function flyFrom(btn, t){
   if (on && btn.classList.contains('rw-f')){ vueloRueda(r, glass.getBoundingClientRect(), t); return; }
   if (on){ const g = glass.getBoundingClientRect(); x = g.right - Math.min(142, g.width * .38) / 2 - 24; y = g.top + 60; }
   else { x = r.left + r.width / 2; y = r.top - 130; }
-  const el = document.createElement('div'); el.className = 'fly'; el.innerHTML = DART[t]; el.style.left = r.left + r.width / 2 - 26 + 'px'; el.style.top = r.top + r.height / 2 - 26 + 'px'; document.body.appendChild(el);
+  const el = document.createElement('div'); el.className = 'fly'; el.innerHTML = rwArt(t); el.style.left = r.left + r.width / 2 - 26 + 'px'; el.style.top = r.top + r.height / 2 - 26 + 'px'; document.body.appendChild(el);
   const dx = x - r.left - r.width / 2, dy = y - r.top - r.height / 2;
   el.animate(on ? [{transform:'none', opacity:1}, {transform:`translate(${dx*.5}px,${dy*.62 - 60}px) scale(1.35) rotate(-22deg)`, opacity:1, offset:.55}, {transform:`translate(${dx}px,${dy}px) scale(.6) rotate(64deg)`, opacity:0}]
     : [{transform:'scale(.4)', opacity:0}, {transform:`translateY(${dy*.7}px) scale(1.5) rotate(-10deg)`, opacity:1, offset:.45}, {transform:`translateY(${dy}px) scale(1.7) rotate(6deg)`, opacity:0}], {duration:on ? 520 : 900, easing:'cubic-bezier(.3,.7,.4,1)'}).onfinish = () => el.remove();
@@ -1398,10 +1398,10 @@ function heroHtml(pts, lv, next, progress){
    Las bebidas van de pie sobre el canto de una rueda. Arrastras, gira con inercia y la del centro manda.
    rw.pos es la posición (0 = cerveza, 1 = copa…), sin fin en los dos sentidos.
    RW_IMG: imágenes de bebidas/*.webp; la que falte usa el dibujo de siempre. */
-const RW_IMG = {};
+const RW_IMG = Object.fromEntries(['cerveza', 'copa', 'chupito', 'tinto', 'vino', 'otros'].map(k => [k, `bebidas/${k}.webp`]));
 const RW_TXT = {cerveza:['Una cerveza', 'Otra cerveza'], copa:['Una copa', 'Otra copa'], chupito:['Un chupito', 'Otro chupito'], tinto:['Un tinto', 'Otro tinto'], vino:['Un vino', 'Otro vino'], otros:['Algo raro', 'Otra cosa rara']};
 const rw = {pos:null, v:0, tgt:0, raf:0, i:-1, el:null};
-const rwArt = k => RW_IMG[k] ? `<img src="${RW_IMG[k]}" alt="" draggable="false">` : DART[k];
+const rwArt = k => RW_IMG[k] ? `<img src="${RW_IMG[k]}" alt="" draggable="false" decoding="sync">` : DART[k];
 const rwMod = i => ((Math.round(i) % DRINKS.length) + DRINKS.length) % DRINKS.length;
 // solo se dibuja el trozo de rueda que se ve: radio 380 en una franja de 400 de ancho, con una marca cada 4,5° (la gorda, una por bebida)
 const rwTicks = big => Array.from({length:27}, (_, i) => i - 13).filter(i => (i % 5 === 0) === big).map(i => { const t = i * 4.5 * Math.PI / 180, p = r => `${(200 + Math.sin(t) * r).toFixed(1)} ${(383 - Math.cos(t) * r).toFixed(1)}`; return `M${p(big ? 358 : 366)}L${p(375)}`; }).join('');
@@ -1469,7 +1469,7 @@ function ruedaPon(k){
   R.querySelector('.rw-disc').animate([{transform:'translateY(0)'}, {transform:'translateY(7px)', offset:.2}, {transform:'translateY(-2px)', offset:.55}, {transform:'none'}], {duration:480, delay:330, easing:'ease-out'});
   const n = R.querySelector('.rw-n b'); n.animate([{transform:'translateY(90%)', opacity:0}, {transform:'translateY(-18%)', opacity:1, offset:.6}, {transform:'none'}], {duration:360, easing:'ease-out'});
 }
-const drinkTile = (d, n) => `<div class="dk" style="--c:${d.hi}" data-n="${n}"><button class="dk-add" data-k="${d.k}" aria-label="Añadir ${esc(d.n)}, ${fmtPts(d.pts)} puntos. Llevas ${n}"><span class="dk-art">${DART[d.k]}</span><b>${esc(d.n)}</b><small>+${fmtPts(d.pts)}</small></button>${n ? `<span class="dk-n" data-val="${d.k}">${n}</span><button class="dk-less" data-k="${d.k}" aria-label="Quitar ${esc(d.n)}">−</button>` : ''}</div>`;
+const drinkTile = (d, n) => `<div class="dk" style="--c:${d.hi}" data-n="${n}"><button class="dk-add" data-k="${d.k}" aria-label="Añadir ${esc(d.n)}, ${fmtPts(d.pts)} puntos. Llevas ${n}"><span class="dk-art">${rwArt(d.k)}</span><b>${esc(d.n)}</b><small>+${fmtPts(d.pts)}</small></button>${n ? `<span class="dk-n" data-val="${d.k}">${n}</span><button class="dk-less" data-k="${d.k}" aria-label="Quitar ${esc(d.n)}">−</button>` : ''}</div>`;
 /* ---- El hueco del momento: UNA sola tarjeta en la portada, la que toque ahora (dueño: ideas) ---- */
 function momentoHtml(){ return momentoCard(); }
 function bindMomento(el){ bindMomentoCard(el); }
@@ -1503,7 +1503,7 @@ function renderMine(){
     <div class="sec">
       <div class="sec-h"><h2>Tus últimas</h2><button class="seg" id="toStats">Mis stats</button></div>
       <div class="card" style="padding:4px 14px"><div class="log">
-          ${recent.length ? recent.map(d => { const x = DMAP[d.t]; return `<div class="log-item"><span class="lg-art">${DART[d.t]}</span>
+          ${recent.length ? recent.map(d => { const x = DMAP[d.t]; return `<div class="log-item"><span class="lg-art">${rwArt(d.t)}</span>
             <div><div style="font-weight:700">${esc(x.n)}</div><div class="when">${d.night === key ? 'Esta noche' : fmtNight(d.night)} · ${fmtTime(d.ts)}</div></div>
             <span class="p">${x.pts ? '+' + fmtPts(x.pts) : 'agua'}</span>
             <button class="del" data-n="${d.doc}" data-ts="${d.ts}" aria-label="Quitar ${esc(x.n)} de las ${fmtTime(d.ts)}">Quitar</button></div>`; }).join('')
@@ -1545,7 +1545,7 @@ function bindFab(b){
 function openBar(){
   const l = lastDrink(), tonight = mineTonight('nights'), cnt = k => tonight.filter(i => i.t === k).length, pts = ptsOf(tonight), thirsty = dryStreak(tonight) >= 3 && pts >= 5;
   const s = sheet(`<div class="bar-sh"><div class="bar-h"><h2>${rand(ASKS)}</h2><span>${fmtPts(pts)} pts · ${esc(LEVELS[levelFor(pts)][1])}</span></div>
-    ${l ? `<button class="again" data-k="${l.t}" style="--c:${DMAP[l.t].hi}"><span>${DART[l.t]}</span><span><b>Otra igual</b><small>${esc(DMAP[l.t].n)} · la última hace ${shortDur(Date.now() - l.ts)}</small></span><em>+${fmtPts(DMAP[l.t].pts)}</em></button>` : ''}
+    ${l ? `<button class="again" data-k="${l.t}" style="--c:${DMAP[l.t].hi}"><span>${rwArt(l.t)}</span><span><b>Otra igual</b><small>${esc(DMAP[l.t].n)} · la última hace ${shortDur(Date.now() - l.ts)}</small></span><em>+${fmtPts(DMAP[l.t].pts)}</em></button>` : ''}
     <div class="dks">${DRINKS.map(d => drinkTile(d, cnt(d.k))).join('')}</div>
     <button class="again wtr ${thirsty ? 'nag' : ''}" data-k="agua" style="--c:#7CC4EE"><span>${DART.agua}</span><span><b>Un vaso de agua</b><small>${thirsty ? WATER_NAG(dryStreak(tonight)) : 'Tu yo de mañana te invita a la siguiente'}</small></span></button>
     ${barExtraHtml()}
@@ -5828,7 +5828,7 @@ function openCuenta(q){
 /* ================= TUTORIAL ================= */
 const TUTO = [
   {ill:'glass',   t:'Bienvenido a La Ronda', p:'La app para contar lo que bebe tu cuadrilla. Como Strava, pero con resaca. Arriba, tu grupo: tócalo para cambiar o crear otro. Abajo, cuatro zonas: La barra, Cuadrilla, Álbum y Vicio.', joke:'Cuatro zonas. Menos que una ronda.'},
-  {ill:'stepper', tab:'mine', t:'Apunta lo que bebes', p:'El + del centro abre la carta desde cualquier pantalla; si lo dejas pulsado, otra igual. Cuanto más fuerte, más puntos. Sin cobertura también apunta. La noche va de 17:00 a 17:00.', joke:'De "Sobrio como un juez" a 5 estrellas de búsqueda. Tú verás.'},
+  {ill:'stepper', tab:'mine', t:'Apunta lo que bebes', p:'Gira la rueda y toca la bebida. Con prisa, el + abre la carta desde cualquier pantalla; si lo dejas pulsado, otra igual. Más fuerte, más puntos. Sin cobertura también apunta. La noche va de 17:00 a 17:00.', joke:'De "Sobrio como un juez" a 5 estrellas de búsqueda. Tú verás.'},
   {ill:'fichar',  tab:'mine', t:'Ficha al entrar', p:'Toca el rótulo de la portada y di dónde estás, o únete a un amigo. Al salir, desfichas y le pones nota, entonces o más tarde. «Me voy a casa» avisa a los demás. ¿Se te olvidó? A las 12 h te desficha la app.', joke:'Como en el curro, pero aquí vas con ganas.'},
   {ill:'perfil',  tab:'stats', t:'Tus stats y El Banco', p:'Tus mejores fiestas y récords, y en El Banco (en Vicio) lo que llevas fundido en euros. Toca tu careto arriba para cambiar foto, nombre o estado.', joke:'Si te pusiste un nombre absurdo, aún estás a tiempo.'},
   {ill:'podium',  tab:'group', t:'El grupo y El top', p:'En El grupo, quién está fichado, quién va para casa y las gráficas. En El top, el podio de barriles y La cuenta: el tique de la noche, para mandarlo al grupo.', joke:'Spoiler: el problema del grupo eres tú.'},
