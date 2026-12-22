@@ -2506,3 +2506,8 @@ body.al-open:has(.cx) .tabs{visibility:visible}
 .sb-row+.shelf{--tw:min(53vw,240px,calc((100vh - 500px)*.7))}
 .bk{max-width:max(300px,min(470px,calc((100vh - 255px)*.76)))}
 .cx .cc-holo,.cx .cc-foil{transition:none}
+/* portada a sangre: la ilustración manda; quedan lomo, brillo y canto de las hojas */
+.tm-img{background:#160A2E}
+.tm-img>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;border-radius:inherit;display:block;-webkit-user-drag:none;pointer-events:none}
+.tm-img .tm-sp{width:6.5%;background:linear-gradient(90deg,rgba(0,0,0,.55),rgba(255,255,255,.22) 34%,rgba(0,0,0,.05) 62%,rgba(0,0,0,.5) 92%,rgba(255,255,255,.14))}
+.tm-img .tm-q{top:auto;bottom:2.6%;font-size:max(12px,4.4cqi);transform:translateX(-50%);background:rgba(10,4,24,.82);box-shadow:0 0 0 1px rgba(255,255,255,.22)}
