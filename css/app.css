@@ -1473,7 +1473,7 @@ body.neon .toast{background:#FFE1F2;box-shadow:0 0 24px rgba(255,60,172,.6)}
 @keyframes toastOut{to{transform:translateY(20px);opacity:0}}
 #stamp{position:fixed;inset:0;z-index:45;display:grid;place-items:center;pointer-events:none}
 #stamp div{font-family:var(--font-display);font-size:clamp(40px,12vw,84px);color:var(--amber);border:8px solid var(--amber);border-radius:24px;padding:10px 26px;
-  text-align:center;line-height:1;background:rgba(16,25,21,.85);animation:stamp 1.9s cubic-bezier(.2,1.5,.4,1) forwards;max-width:90vw}
+  text-align:center;line-height:1;background:rgba(16,25,21,.85);animation:stamp 1.5s cubic-bezier(.2,1.5,.4,1) forwards;max-width:90vw}
 #stamp div.neonst{font-family:var(--font-neon);color:#FFE1F2;border-color:var(--pink);background:rgba(12,7,20,.88);box-shadow:0 0 30px var(--pink),inset 0 0 30px rgba(255,60,172,.4);text-shadow:0 0 12px var(--pink)}
 #stamp small{display:block;font-family:var(--font-body);font-size:14px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-2);margin-bottom:6px;font-weight:800;text-shadow:none}
 @keyframes stamp{0%{transform:scale(3) rotate(-14deg);opacity:0}18%{transform:scale(1) rotate(-6deg);opacity:1}80%{transform:scale(1) rotate(-6deg);opacity:1}100%{transform:scale(.9) rotate(-6deg);opacity:0}}
@@ -1537,7 +1537,7 @@ body.gta .seg{background:rgba(23,12,52,.85)}
 .vc-title i{font:700 12px/1.2 var(--font-mono);font-style:normal;color:var(--vc-sun);text-transform:uppercase;letter-spacing:.08em;text-shadow:0 1px 4px rgba(0,0,0,.8)}
 body.gta #stamp div:not(.neonst){font-family:var(--font-gta);font-weight:400;text-transform:uppercase;border:0;border-radius:0;width:100vw;max-width:none;padding:18px 16px 22px;
   background:linear-gradient(90deg,transparent,rgba(5,2,14,.85) 16%,rgba(5,2,14,.85) 84%,transparent);color:var(--vc-sun);font-size:clamp(46px,13vw,88px);letter-spacing:.01em;
-  text-shadow:3px 3px 0 #000;animation:vcpass 1.9s ease forwards}
+  text-shadow:3px 3px 0 #000;animation:vcpass 1.5s ease forwards}
 body.gta #stamp div:not(.neonst) small{color:#fff;letter-spacing:.32em;margin-bottom:8px}
 @keyframes vcpass{0%{opacity:0;transform:scaleY(.15)}12%{opacity:1;transform:none}82%{opacity:1;transform:none}100%{opacity:0;transform:none}}
 
@@ -2297,6 +2297,15 @@ body.gta .sheet{background:#170C36}
 @keyframes sello{from{opacity:0;transform:scale(2.2) rotate(-10deg)}}
 .morph-old{position:fixed!important;z-index:8;margin:0!important;pointer-events:none;overflow:hidden}
 .morph-old::before,.morph-old *{animation:none!important}
+/* visor de cromos: entra con luz y sale encogiéndose */
+.al-view{animation:fadeIn .22s ease both}
+.sb-view .sb-pkstage{animation:sbCae .75s cubic-bezier(.2,1.25,.35,1) both}
+@keyframes sbCae{from{transform:translateY(-75vh) rotate(-16deg) scale(.8)}}
+.sb-view .sb-head,.sb-view .sb-hint,.sb-view .sb-quick{animation:entra .3s var(--ease) .38s both}
+.vc-stars>span{display:inline-block}
+/* ruleta: en el móvil, casillas de seis en seis para que quepa el dedo */
+.rl-grid button:not(.z){grid-row:var(--r);grid-column:var(--c)}
+@media (max-width:520px){.rl-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}.rl-grid .z{grid-row:auto;grid-column:1/-1;order:0;min-height:44px}.rl-grid button:not(.z){grid-row:auto;grid-column:auto;order:var(--n);min-height:44px;font-size:16px}.rl-out button{min-height:44px}}
 /* dejar el dedo puesto no selecciona texto */
 #view,.shell,.tabs{-webkit-user-select:none;user-select:none}#view :is(input,textarea){-webkit-user-select:text;user-select:text}
 
