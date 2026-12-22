@@ -511,7 +511,11 @@ function renderGroups(){
       } catch(x){ err.textContent = writeErrMsg(x); }
     };
   }
-  const nm = $('#grNotMe'); if (nm) nm.onclick = () => { me = null; store.set('ronda_me', null); toast('Elige tu grupo y luego tu posavasos.'); renderGroups(); };
+  const nm = $('#grNotMe'); if (nm) nm.onclick = () => {
+    const g = (curG && grp(curG) && curG) || mine[0];
+    if (g){ curG = g; applyGroup(); show('who'); renderWho(); return; } // ya eras del grupo: eliges otro posavasos sin volver a pedir la contraseña
+    me = null; store.set('ronda_me', null); toast('Busca tu grupo y luego elige tu posavasos.'); renderGroups();
+  };
 }
 
 /* ================= GATE ================= */
@@ -896,7 +900,7 @@ function stamp(txt, small, neon){
 }
 
 /* ================= ROUTER ================= */
-const grIdle = () => !$('#groups').hidden && !document.querySelector('#groups input:focus') && ![...document.querySelectorAll('#groups input')].some(i => i.type === 'password' && i.value);
+const grIdle = () => !$('#groups').hidden && !document.querySelector('#groups input:focus') && ![...document.querySelectorAll('#groups input')].some(i => i.id !== 'grQ' && i.value);
 // varios avisos seguidos de la base de datos = un solo repintado
 let refT = 0;
 function refresh(){ if (refT) return; refT = setTimeout(() => { refT = 0; if (!$('#who').hidden) renderWho(); if (!$('#app').hidden) softRender(); if (grIdle()) renderGroups(); fichAutoCheck(); endSplash(); }, 40); }
@@ -1765,7 +1769,7 @@ function fichAutoCheck(){
     const base = sessBase(s);
     setFields(s, {out:base + AUTO_LEN, auto:true, autoAt:base + AUTO_AFTER, asked:false});
   });
-  const box = $('#rateModal'); if (!box.hidden) return;
+  const box = $('#rateModal'); if (!box.hidden || document.querySelector('.sheet-w')) return;
   const now = Date.now();
   const s = allFich().filter(x => x.pid === me && x.auto && !x.asked && x.autoAt && now >= x.autoAt && now - x.autoAt < AUTO_ASK && !openSession(me)).sort((a, b) => b.ts - a.ts)[0];
   if (s){ askStill(s); return; }

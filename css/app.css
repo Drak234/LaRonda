@@ -2265,6 +2265,14 @@ body.gta .sheet{background:#170C36}
 
 /* ===== equipo · ux ===== */
 
+/* zona de toque de 44 px sin agrandar el dibujo */
+.del,.seg,.nota-chip{position:relative}
+.del::after,.seg::after,.nota-chip::after,.like::before{content:"";position:absolute;inset:-5px -2px}
+.nota-chip::after{inset:-7px -5px}
+.who-pick button,.rate-sugg .seg,.cr-chips .seg{min-height:44px}
+.cr-x{width:44px;height:44px}
+.eyebrow,.pick-sec>.lbl,.vc-title small,.bh .vc-title i,.al-pn,.bk-head h1 small,.bk-card .bk-top em,.bk-amt span,.bk-buy .lbl2,.bk-legal,.mate-top .pill{font-size:12px}
+
 /* ===== equipo · motion ===== */
 
 /* ===== equipo · ideas ===== */
