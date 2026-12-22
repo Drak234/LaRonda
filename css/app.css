@@ -2181,13 +2181,13 @@ body.gta .sec-dk{margin-top:14px}
 .with-btn{min-height:60px}
 
 /* apartados de una pantalla larga */
-.parts{position:sticky;top:calc(107px + env(safe-area-inset-top,0px));z-index:9;display:flex;gap:4px;margin:14px 0 0;padding:4px;border-radius:16px;background:color-mix(in srgb,var(--surface) 92%,#000);border:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.parts{position:sticky;top:var(--sh,calc(107px + env(safe-area-inset-top,0px)));z-index:9;display:flex;gap:4px;margin:14px 0 0;padding:4px;border-radius:16px;background:color-mix(in srgb,var(--surface) 92%,#000);border:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
 .parts button{flex:1 0 auto;min-height:40px;padding:0 13px;border-radius:12px;font-weight:700;font-size:14px;color:var(--ink-2);transition:background .2s,color .2s}
 .parts button[aria-selected="true"]{background:var(--acc);color:var(--on-acc)}
 .parts-body>.sec:first-child{margin-top:20px}
 
 /* ---- hojas y ventanas ---- */
-.sheet-w,.gst{position:fixed;inset:0;z-index:78;display:grid;align-items:end;justify-items:center;background:rgba(4,2,12,.66);animation:fadeIn .22s ease both}
+.sheet-w,.gst{position:fixed;inset:0;z-index:78;display:grid;align-items:end;justify-items:center}
 .sheet{width:min(560px,100%);max-height:88svh;overflow:auto;overscroll-behavior:contain;background:color-mix(in srgb,var(--surface) 30%,#160B34);border-radius:28px 28px 0 0;padding:8px 16px calc(20px + env(safe-area-inset-bottom,0px));box-shadow:0 -1px 0 rgba(255,255,255,.14),0 -24px 60px rgba(0,0,0,.5);animation:shUp .4s cubic-bezier(.16,1,.3,1) both;touch-action:pan-x}
 body:not(.gta) .sheet{background:#160E22}
 .sheet:focus{outline:none}
@@ -2204,9 +2204,8 @@ body:not(.gta) .sheet{background:#160E22}
 .again em{font:400 26px/1 'Anton',sans-serif;color:var(--c)}
 .again.wtr{background:rgba(61,180,242,.1);box-shadow:inset 0 0 0 1.5px rgba(108,203,245,.35)}.again.wtr>span:first-child{width:38px;height:38px}.again.wtr b{font-size:15.5px}
 .bar-tip{margin:0;text-align:center;font-size:13px;color:var(--ink-2)}
-.gst{animation:none}
 @media (max-width:600px){
-  #tuto,#avModal,#cropModal,#fotoModal,#rateModal{padding:0;align-items:end;-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(4,2,12,.72)}
+  #tuto,#avModal,#cropModal,#fotoModal,#rateModal{padding:0;align-items:end;-webkit-backdrop-filter:none;backdrop-filter:none;background:none;animation:none}
   :is(#tuto,#avModal,#cropModal,#fotoModal,#rateModal,.gst)>.tcard{width:100%;max-height:calc(100svh - 34px - env(safe-area-inset-top,0px));border-radius:28px 28px 0 0;border-bottom:0;padding-bottom:env(safe-area-inset-bottom,0px);animation:shUp .4s cubic-bezier(.16,1,.3,1) both;overscroll-behavior:contain}
   .gst>.tcard{animation:none!important}
   .ttop{position:relative;padding-top:24px;touch-action:none}
@@ -2232,7 +2231,7 @@ html[data-vt] #view{view-transition-name:page}html[data-vt] .shell{view-transiti
 ::view-transition-old(page){animation:vtOut .22s ease-in both}
 ::view-transition-new(page){animation:vtIn .36s var(--ease) both}
 html[data-vt="fwd"]{--vx:1}html[data-vt="back"]{--vx:-1}
-@keyframes vtOut{to{opacity:0;transform:translateX(calc(var(--vx,1)*-44px))}}
+@keyframes vtOut{from{transform:translateY(var(--vy,0px))}to{opacity:0;transform:translate(calc(var(--vx,1)*-44px),var(--vy,0px))}}
 @keyframes vtIn{from{opacity:0;transform:translateX(calc(var(--vx,1)*64px))}}
 .view{animation:viewIn .3s var(--ease) both}
 
@@ -2252,7 +2251,7 @@ body.gta .eyebrow{color:#FF8CC0}
 .sec-h h2{font-size:25px}body.gta .sec-h h2{font-size:28px}
 .kpi b{font-size:22px}
 #view .chart-card,#view .records,#view .crew,#view .plaques,#view .parroquia{content-visibility:auto;contain-intrinsic-size:auto 320px}
-@media (min-width:761px){.bh,.shell{margin-inline:0}.bh{border-radius:0 0 28px 28px}.parts{top:107px}}
+@media (min-width:761px){.bh,.shell{margin-inline:0}.bh{border-radius:0 0 28px 28px}}
 @media (hover:none){.coaster:hover{transform:none}.drink:hover .ic{transform:none}}
 body.gta .tcard{background:#170C36}
 body.gta .sheet{background:#170C36}
@@ -2272,5 +2271,33 @@ body.gta .sheet{background:#170C36}
 /* ===== equipo · ux ===== */
 
 /* ===== equipo · motion ===== */
+/* el fondo oscuro es una capa aparte: así la hoja sube y baja opaca */
+.sheet-w::before,.gst::before{content:"";position:fixed;inset:0;z-index:-1;background:rgba(4,2,12,.7)}
+.sheet-w,.gst{isolation:isolate;padding-bottom:var(--kb,0px);transition:padding .24s var(--ease)}
+.sheet-w::before{animation:fadeIn .22s ease both}
+.sheet-w.relevo::before{animation:none}.sheet-w.relevo .sheet{animation-delay:.14s}
+.cede::before{opacity:0!important}
+.sheet{max-height:calc(88svh - var(--kb,0px))}
+@media (max-width:600px){
+  #tuto,#avModal,#cropModal,#fotoModal,#rateModal{isolation:isolate;padding-bottom:var(--kb,0px);transition:padding .24s var(--ease)}
+  :is(#tuto,#avModal,#cropModal,#fotoModal,#rateModal)::before{content:"";position:fixed;inset:0;z-index:-1;background:rgba(4,2,12,.7);animation:fadeIn .22s ease both}
+  :is(#tuto,#avModal,#cropModal,#fotoModal,#rateModal,.gst)>.tcard{max-height:calc(100svh - 34px - env(safe-area-inset-top,0px) - var(--kb,0px))}
+}
+/* avisos: arriba, sin tapar tu foto de perfil */
+#toasts{padding-inline:10px 68px;justify-items:stretch;gap:6px}
+.toast{touch-action:none;-webkit-user-select:none;user-select:none;max-width:none;cursor:grab}
+.toast span{flex:1}
+.toast.act{order:-1}
+.toast.out{animation:toastOut .22s ease-in forwards;pointer-events:none}
+@keyframes toastOut{from{transform:translateY(var(--from,0px))}to{transform:translateY(-110px);opacity:0}}
+/* piezas para todo el equipo */
+.entra{animation:entra .24s var(--ease) both}
+@keyframes entra{from{opacity:0;transform:translateY(12px)}}
+.sello{animation:sello .36s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes sello{from{opacity:0;transform:scale(2.2) rotate(-10deg)}}
+.morph-old{position:fixed!important;z-index:8;margin:0!important;pointer-events:none;overflow:hidden}
+.morph-old::before,.morph-old *{animation:none!important}
+/* dejar el dedo puesto no selecciona texto */
+#view,.shell,.tabs{-webkit-user-select:none;user-select:none}#view :is(input,textarea){-webkit-user-select:text;user-select:text}
 
 /* ===== equipo · ideas ===== */
