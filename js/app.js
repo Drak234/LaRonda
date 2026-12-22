@@ -874,7 +874,7 @@ function addDrink(t, from){
   const up = lvAfter > lvBefore && after > 0.5, scene = up && !RM && view === 'mine' && heroSeen();
   if (scene) levelUp = {from:lvBefore, to:lvAfter};
   repaint(); bumpVal(t);
-  if (up && !scene) setTimeout(() => { stamp(LEVELS[lvAfter][1], 'Nuevo nivel'); party(lvAfter); }, 700);
+  if (up && !scene) setTimeout(() => nivelUp(lvAfter), 600);
   toast(t === 'agua' ? rand(WATER_CHEERS) : `${rand(CHEERS)} +${fmtPts(DMAP[t].pts)} pts`, {label:'Deshacer', fn:() => undoAdd('nights', id, item.ts)});
 }
 function addBurdel(t, extra={}){
@@ -1355,6 +1355,50 @@ function countTo(el, from, to, ms = 700){
   const t0 = performance.now(); (function f(t){ const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = fmtPts(k === 1 ? to : Math.round((from + (to - from) * e) * 2) / 2); if (k < 1 && el.isConnected) requestAnimationFrame(f); })(t0);
 }
 const CHEV = '<svg class="chv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+/* ================= SUBIR DE NIVEL =================
+   La Jarra entra en escena según lo que lleve encima, el nombre cae letra a letra y al acabar se va a su sitio en la portada.
+   niveles/<n>.webp, uno por cada LEVELS. Un toque la cierra. */
+const NV_C = ['#9FB3C8', '#FFB547', '#FFD25E', '#FF8A3D', '#FF4FA3', '#B57BFF', '#42E8FF', '#FFD65A'];
+const NV_L = ['', 'La noche es joven. Tú, menos.', 'Ya te ríes de cosas que no tienen gracia.', 'Empiezas a querer a todo el mundo.', 'Vas a contar lo de tu ex. Otra vez.', 'Pide agua. Ahora. Y suelta la farola.', 'Mañana habrá testigos. Bebe agua.', 'Tienes placa en la barra. Y un vaso de agua esperando.'];
+const nvImg = lv => `<img src="niveles/${lv}.webp" alt="" draggable="false">`;
+// cómo entra cada una y el gesto que se le queda
+const NV_IN = {
+  def:[{transform:'translateY(115%) scale(.8,1.15)', opacity:1}, {transform:'translateY(-17%) scale(.95,1.07)', offset:.48, easing:'cubic-bezier(.5,0,.9,.5)'}, {transform:'translateY(0) scale(1.16,.82)', offset:.72, easing:'ease-out'}, {transform:'translateY(-4%) scale(.97,1.04)', offset:.86}, {transform:'none', opacity:1}],
+  5:[{transform:'translateX(-120%) rotate(-24deg)'}, {transform:'translateX(-52%) rotate(17deg)', offset:.34, easing:'ease-in-out'}, {transform:'translateX(13%) rotate(-19deg)', offset:.66, easing:'ease-in-out'}, {transform:'translateX(-4%) rotate(8deg)', offset:.85, easing:'ease-in-out'}, {transform:'none'}],
+  6:[{transform:'translate(6%,-34%) rotate(88deg)', opacity:0}, {transform:'translate(5%,-30%) rotate(82deg)', opacity:1, offset:.14, easing:'ease-in-out'}, {transform:'translate(4%,-28%) rotate(96deg)', offset:.36, easing:'cubic-bezier(.7,0,1,.6)'}, {transform:'translateY(0) rotate(-7deg) scale(1.08,.9)', offset:.68, easing:'ease-out'}, {transform:'translateY(-5%) rotate(3deg)', offset:.83}, {transform:'none', opacity:1}],
+  7:[{transform:'translateY(-150%) scale(.9)'}, {transform:'translateY(0) scale(1.12,.86)', offset:.55, easing:'ease-out'}, {transform:'translateY(-5%) scale(.97,1.04)', offset:.75}, {transform:'none'}]
+};
+const NV_LOOP = {1:[0, -7, 0, 7, 0], 2:[0, -10, 0, 10, 0], 3:[0, -5, 0, 5, 0], 4:[0, 11, -4, 9, 0], 5:[0, 8, -3, 6, 0], 6:[0, 1.5, 0, -1, 0], 7:[0, -2, 0, 2, 0]};
+function nivelUp(lv){
+  document.querySelector('.nv')?.remove();
+  if (document.querySelector('.yendo') && !RM){ setTimeout(() => nivelUp(lv), 230); return; }
+  const c = NV_C[lv], words = LEVELS[lv][1].toUpperCase().split(' '), max = Math.max(...words.map(w => w.length), 6), n = VC_WANTED[lv] ?? 5, w = document.createElement('div'); w.className = 'nv nv-' + lv; w.style.setProperty('--c', c); w.setAttribute('role', 'status');
+  w.innerHTML = `<i class="nv-bg"></i><div class="nv-in"><div class="nv-m"><i class="nv-ray"></i><i class="nv-on"></i><i class="nv-sh"></i><span class="nv-a"><span class="nv-b">${nvImg(lv)}</span></span></div>
+    <small>Nuevo nivel</small><div class="nv-t" style="--n:${max}" aria-label="${esc(LEVELS[lv][1])}">${words.map(x => `<span aria-hidden="true">${[...x].map(l => `<b>${esc(l)}</b>`).join('')}</span>`).join('')}</div>
+    <div class="nv-s" aria-hidden="true">${Array.from({length:5}, (_, i) => `<i class="${i < n ? 'on' : ''}">${VC_STAR}</i>`).join('')}</div><p>${NV_L[lv]}</p></div>`;
+  document.body.appendChild(w); let done = false; const q = s => w.querySelector(s), T = [], later = (f, ms) => T.push(setTimeout(() => { if (!done) f(); }, ms));
+  const bye = () => { if (done) return; done = true; T.forEach(clearTimeout); w.style.pointerEvents = 'none'; if (RM){ w.remove(); return; }
+    const m = q('.nv-b'), h = document.querySelector('.bh-mas'), r = m.getBoundingClientRect(), z = h && h.getBoundingClientRect(), va = z && z.top > 40 && z.bottom < innerHeight;
+    [...w.querySelectorAll('.nv-bg,.nv-ray,.nv-sh,.nv-on,small,.nv-t,.nv-s,p')].forEach(e => e.animate([{opacity:getComputedStyle(e).opacity}, {opacity:0}], {duration:230, easing:'ease-in', fill:'forwards'}));
+    q('.nv-a').getAnimations().forEach(a => a.cancel()); if (va) h.style.opacity = 0;
+    const a = m.animate(va ? [{transform:'none', easing:'cubic-bezier(.5,0,.6,1)'}, {transform:`translate(${(z.left + z.width / 2 - r.left - r.width / 2).toFixed(1)}px,${(z.top + z.height / 2 - r.top - r.height / 2).toFixed(1)}px) scale(${(z.width / r.width).toFixed(3)})`}] : [{transform:'none', opacity:1}, {transform:'translateY(-30%) scale(.5)', opacity:0}], {duration:va ? 460 : 280, fill:'forwards'});
+    const fin = () => { w.remove(); if (va){ h.style.opacity = ''; h.animate([{transform:'scale(1.16,.86)'}, {transform:'scale(.95,1.06)', offset:.5}, {transform:'none'}], {duration:300, easing:'ease-out'}); } }; a.onfinish = fin; setTimeout(fin, 700); };
+  w.onclick = bye; if (RM){ later(bye, 2200); return; }
+  holdAnim(1200); const an = (s, k, o) => (typeof s === 'string' ? [...w.querySelectorAll(s)] : [s]).map((e, i) => e.animate(k, {fill:'backwards', easing:EASE, ...o, delay:(o.delay || 0) + i * (o.st || 0)}));
+  const din = {5:1050, 6:1000, 7:620}[lv] || 680, hit = Math.round(din * ({5:.66, 6:.68, 7:.55}[lv] || .72)), big = lv >= 6;
+  an('.nv-bg', [{opacity:0}, {opacity:1}], {duration:220}); an('.nv-ray', [{opacity:0, transform:'scale(.2) rotate(-40deg)'}, {opacity:1, transform:'none'}], {duration:620, delay:hit - 60});
+  an('.nv-a', NV_IN[lv] || NV_IN.def, {duration:din, easing:lv === 7 ? 'cubic-bezier(.6,0,.9,.7)' : 'cubic-bezier(.2,.7,.4,1)'}); an('.nv-sh', [{transform:'scale(.2)', opacity:0}, {transform:'none', opacity:1}], {duration:240, delay:hit - 120});
+  later(() => { // golpe contra el suelo: onda, temblor y confeti
+    an('.nv-on', [{transform:'scale(.15)', opacity:1}, {transform:'scale(1)', opacity:0}], {duration:640, easing:'cubic-bezier(.15,.7,.3,1)', fill:'none'}); const d = big ? 9 : 4;
+    q('.nv-in').animate([0, 1, -.7, .5, -.3, 0].map((k, i) => ({transform:`translate(${(i % 2 ? 1 : -1) * k * d * .5}px,${k * d}px)`})), {duration:big ? 420 : 280, easing:'linear'}); party(lv); vib(big ? [40, 30, 70] : [25, 20, 30]); }, hit);
+  const L = [...w.querySelectorAll('.nv-t b')], t0 = hit - 60, st = Math.min(46, 460 / L.length);
+  an('small', [{transform:'translateY(14px)', opacity:0, letterSpacing:'.7em'}, {transform:'none', opacity:1}], {duration:380, delay:t0 - 60});
+  L.forEach((b, i) => b.animate([{transform:`translateY(-170%) rotate(${i % 2 ? 24 : -24}deg)`, opacity:0}, {transform:'translateY(9%) scale(1.1,.84)', opacity:1, offset:.6, easing:'ease-out'}, {transform:'translateY(-7%) scale(.97,1.05)', offset:.8}, {transform:'none', opacity:1}], {duration:470, delay:t0 + i * st, easing:'cubic-bezier(.5,0,.9,.6)', fill:'backwards'}));
+  const t1 = t0 + L.length * st + 240; an('.nv-s i', [{transform:'scale(2.8) rotate(-60deg)', opacity:0}, {transform:'scale(.82) rotate(8deg)', opacity:1, offset:.62}, {transform:'none', opacity:1}], {duration:340, delay:t1, st:70}); an('p', [{transform:'translateY(12px)', opacity:0}, {transform:'none', opacity:1}], {duration:360, delay:t1 + 300});
+  // gesto propio mientras se lee
+  later(() => { const g = NV_LOOP[lv] || NV_LOOP[2], hop = lv === 3 || lv === 1 || lv === 2; q('.nv-b').animate(g.map((a, i) => ({transform:`rotate(${a}deg)${hop && i % 2 ? ' translateY(-5%)' : ''}`, easing:'ease-in-out'})), {duration:lv >= 5 ? 2100 : 1050, iterations:Infinity}); }, din);
+  later(bye, t1 + (big ? 2300 : 1900));
+}
 // la barra de nivel sale siempre de donde estaba. Al subir de nivel hay escena: se llena, cae la estrella y entonces se anuncia
 let levelUp = null, lastBar = null;
 const heroSeen = () => { const g = $('#glass'); return !!g && g.getBoundingClientRect().bottom > 160; };
@@ -1377,7 +1421,7 @@ function playBar(lv, progress){
     }
     await wait(fresh.length ? 300 : 120);
     if (live()){ nm.textContent = name; nm.animate([{transform:'skewX(-6deg) translateY(12px) scale(1.25)', opacity:0}, {transform:'skewX(-6deg)', opacity:1}], {duration:320, easing:'cubic-bezier(.2,1.4,.4,1)'}); }
-    stamp(name, 'Nuevo nivel'); party(L.to);
+    nivelUp(L.to);
     if (live()){ bar.getAnimations().forEach(a => a.cancel()); goal.innerHTML = goalHtml; barRun(bar, 0, progress, 600, {delay:120}); }
   })();
 }
@@ -1391,7 +1435,7 @@ function heroHtml(pts, lv, next, progress){
       <div class="bh-pts"><b id="bhPts">${fmtPts(pts)}</b><small>puntos<br>de pedo</small></div>
       <div class="bh-lv${LEVELS[lv][1].length > 14 ? ' long' : ''}">${esc(LEVELS[lv][1])}</div>
       <div class="vc-stars${lv >= LEVELS.length - 1 ? ' max' : ''}" role="img" aria-label="Nivel de búsqueda: ${n} de 5 estrellas">${Array.from({length:5}, (_, i) => `<span class="${i < n ? 'on' : 'off'}">${VC_STAR}</span>`).join('')}</div>
-    </div>
+    </div><span class="bh-mas" aria-hidden="true">${nvImg(lv)}</span>
     <div class="bh-prog"><div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(progress * 100)}"><i style="transform:scaleX(${progress.toFixed(3)})"></i></div>
       <span>${next ? `<b>${fmtPts(next[0] - pts)}</b> pts para <b>${esc(next[1])}</b>` : 'Nivel máximo. Leyenda viva del bar.'}</span></div></section>`;
 }
