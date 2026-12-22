@@ -1218,9 +1218,15 @@ body.bank .kpi b{color:#F3EEE2}
 .ef-total b{color:var(--amber);font-family:var(--font-mono)}
 /* tragaperras pirata */
 .sl-wrap{gap:12px;background:radial-gradient(circle,rgba(255,255,255,.07) 1px,transparent 1.6px) 0 0/22px 22px,radial-gradient(ellipse at 50% 15%,#2C3480,#151A4A 58%,#0A0C26)}
-.sl-capbox{align-items:end}
-.sl-capt{width:92px;height:107px;flex:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45))}
-.sl-capbox .pk-bubble{align-self:center}
+/* Perla va detrás de la máquina: la base queda tapada por el mueble */
+.pk-croupier.sl-capbox{grid-template-columns:minmax(0,60%) minmax(0,1fr);gap:4px;align-items:start;max-width:440px;width:100%;margin:0 auto -46px}
+.sl-capt{position:relative;display:block;max-width:200px;justify-self:end;width:100%}.sl-capt>span,.sl-capt img{display:block;width:100%;transform-origin:50% 100%}
+.sl-capt i{position:absolute;left:14.5%;top:30%;width:15%;aspect-ratio:1;background:radial-gradient(closest-side,#fff,rgba(255,240,190,.85) 14%,transparent 30%),linear-gradient(transparent 47%,#fff 49% 51%,transparent 53%),linear-gradient(90deg,transparent 47%,#fff 49% 51%,transparent 53%);-webkit-mask:radial-gradient(closest-side,#000 20%,transparent);mask:radial-gradient(closest-side,#000 20%,transparent);opacity:0}
+.sl-capt{align-self:end}.sl-capbox .pk-bubble{align-self:start;margin:20px 0 54px;font-size:clamp(12.5px,3.6vw,14.5px);line-height:1.32;padding:9px 11px}.sl-capbox .pk-bubble::before{top:30px}
+.sl-machine{z-index:2}
+@media (prefers-reduced-motion:no-preference){.sl-capt img{animation:slRespira 4.6s ease-in-out infinite}.sl-capt i{animation:slBrillo 5.2s ease-in-out infinite}}
+@keyframes slRespira{50%{transform:scale(1.008,1.018)}}
+@keyframes slBrillo{0%,78%,100%{opacity:0;transform:scale(.2) rotate(0)}88%{opacity:1;transform:scale(1.25) rotate(50deg)}}
 .sl-machine{position:relative;padding-right:22px;max-width:440px;width:100%;margin:0 auto}
 .sl-cab{position:relative;overflow:hidden;border-radius:22px;padding:12px 10px 12px;display:grid;gap:9px;
   background:linear-gradient(160deg,#2346B0,#12226A 55%,#1C3590);box-shadow:inset 0 0 0 3px #E2B84E,inset 0 0 0 5px #F4F1EA,inset 0 0 0 7px #0C1850,0 16px 34px rgba(0,0,0,.6),0 0 40px rgba(120,150,255,.18)}
@@ -2616,3 +2622,7 @@ body.al-open #toasts{z-index:210}
 .sl-big>*{grid-area:1/1}.sl-big i{position:absolute;left:-25%;top:50%;width:150%;aspect-ratio:1;margin-top:-75%;background:repeating-conic-gradient(rgba(255,214,90,.42) 0 10deg,transparent 10deg 26deg);-webkit-mask:radial-gradient(closest-side,#000 10%,transparent 90%);mask:radial-gradient(closest-side,#000 10%,transparent 90%)}
 .sl-big img{position:relative;width:min(44%,170px);margin-bottom:24px}
 .sl-big b{position:relative;align-self:end;margin-bottom:10px;font-family:'Rye',Georgia,serif;font-weight:400;font-size:24px;color:#FFE27A;text-shadow:0 2px 0 #4A2408,0 0 14px rgba(255,190,50,.8)}
+/* la mesa de la tragaperras no se sale de la pantalla */
+.sl-wrap,.sl-cab,.sl-machine{min-width:0}.sl-wrap{grid-template-columns:minmax(0,1fr)}.sl-cab{grid-template-columns:minmax(0,1fr)}
+.sl-panel{gap:6px;grid-template-columns:auto minmax(0,1fr) auto}.sl-bets{gap:clamp(2px,1vw,5px)}.sl-bet{width:clamp(26px,8.4vw,36px);height:clamp(26px,8.4vw,36px);flex:none}.sl-stat{min-width:clamp(50px,14.5vw,62px);padding-inline:4px}.sl-stat small{letter-spacing:.08em}
+.sl-title b{font-size:clamp(23px,7.4vw,30px)}

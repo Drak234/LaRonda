@@ -4252,43 +4252,15 @@ pk.slots = {};
 // slots/<símbolo>.webp y su versión movida (-m), que es la que se ve mientras gira el rodillo
 const slSrc = (s, gold, mov) => `slots/${gold && s === 'cofre' ? 'cofre-oro' : s}${mov ? '-m' : ''}.webp`;
 const slTile = (s, gold, mov) => `<div class="sl-t s-${s}${gold ? ' gold' : ''}"><img src="${slSrc(s, gold, mov)}" alt="" draggable="false" decoding="sync"></div>`;
-// Perla, la reina pirata: personaje original de la casa
-const SL_CAPTAIN = `<svg class="sl-capt" viewBox="0 0 120 140" aria-hidden="true">
-  <defs>
-    <linearGradient id="slqHair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7F4FB"/><stop offset="1" stop-color="#BDB3D1"/></linearGradient>
-    <linearGradient id="slqCoat" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2B4FB8"/><stop offset="1" stop-color="#14256B"/></linearGradient>
-    <linearGradient id="slqGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF0B8"/><stop offset=".5" stop-color="#E7B94A"/><stop offset="1" stop-color="#A9761C"/></linearGradient>
-  </defs>
-  <path d="M42 56c-12 6-16 18-12 28-6 8-6 18 0 24-4 8-2 16 6 20 6 2 10-2 10-6-6-4-6-10-2-14-4-6-4-12 0-16-4-6-2-12 2-16z" fill="url(#slqHair)"/><path d="M78 56c12 6 16 18 12 28 6 8 6 18 0 24 4 8 2 16-6 20-6 2-10-2-10-6 6-4 6-10 2-14 4-6 4-12 0-16 4-6 2-12-2-16z" fill="url(#slqHair)"/><path d="M34 86c3 2 6 2 9 0M33 108c3 2 6 2 9 0M86 86c-3 2-6 2-9 0M87 108c-3 2-6 2-9 0" stroke="#A89EC2" stroke-width="1.2" fill="none" stroke-linecap="round"/>
-  <path d="M10 140c3-22 15-34 33-38h34c18 4 30 16 33 38z" fill="url(#slqCoat)"/>
-  <path d="M43 102c-6 4-9 12-9 20M77 102c6 4 9 12 9 20" stroke="url(#slqGold)" stroke-width="3" fill="none" stroke-linecap="round"/>
-  <path d="M40 101l8-9 12 16 12-16 8 9-8 14-12-8-12 8z" fill="#1A2E80" stroke="url(#slqGold)" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M52 112c-2 8-1 18 2 26M68 112c2 8 1 18-2 26" stroke="url(#slqGold)" stroke-width="1.6" fill="none" stroke-dasharray="2 3"/>
-  <rect x="52.5" y="80" width="15" height="21" rx="7" fill="#D9A483"/>
-  <path d="M46 98c4 6 9 9 14 9s10-3 14-9" fill="none" stroke="#F4F1EA" stroke-width="3.2" stroke-dasharray="0.1 4.2" stroke-linecap="round"/>
-  <circle cx="60" cy="108" r="3.4" fill="#F7F4EE" stroke="#C9C2B4" stroke-width=".8"/>
-  <ellipse cx="60" cy="65" rx="18" ry="21" fill="#E6B392"/>
-  <path d="M41 70c-4-17 6-29 20-29 13 0 21 9 19 22-3-6-8-10-14-11-5 5-12 9-17 12-4 2-6 4-8 6z" fill="url(#slqHair)"/>
-  <path d="M44 58c5-7 11-11 19-12" stroke="#FFFFFF" stroke-width="1.6" fill="none" opacity=".7" stroke-linecap="round"/>
-  <path d="M46 61c2.8-2.6 6.4-3 9.4-1.6M64.6 59.4c3-1.4 6.6-1 9.4 1.6" stroke="#7A6A8A" stroke-width="1.4" fill="none" stroke-linecap="round"/>
-  <path d="M46 67.5c2.2-2.6 6.4-2.8 8.8 0-2.6 1.8-6.2 1.8-8.8 0z" fill="#fff"/><path d="M65 67.5c2.4-2.8 6.6-2.6 8.8 0-2.6 1.8-6.2 1.8-8.8 0z" fill="#fff"/>
-  <circle cx="50.6" cy="67.4" r="2.2" fill="#2449C8"/><circle cx="69.4" cy="67.4" r="2.2" fill="#2449C8"/>
-  <circle cx="50.6" cy="67.4" r="1" fill="#0B1440"/><circle cx="69.4" cy="67.4" r="1" fill="#0B1440"/>
-  <circle cx="51.3" cy="66.6" r=".6" fill="#fff"/><circle cx="70.1" cy="66.6" r=".6" fill="#fff"/>
-  <path d="M55 67.4c-2.6-3.4-7-3.4-9.4-.2l-2.2-1.4M65 67.4c2.6-3.4 7-3.4 9.4-.2l2.2-1.4" stroke="#1E1424" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <ellipse cx="46" cy="75" rx="4" ry="2.2" fill="#F08C8C" opacity=".35"/><ellipse cx="74" cy="75" rx="4" ry="2.2" fill="#F08C8C" opacity=".35"/>
-  <path d="M60 69l-1.6 6.2h3.2" stroke="#B97E62" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M53.6 78.4c3.6 3.6 9.2 3.6 12.8 0-1.6 4.4-11.2 4.4-12.8 0z" fill="#A8324F"/><path d="M53 78c2.2.6 4.4.6 7 0 2.6.6 4.8.6 7-.4" stroke="#7A1E38" stroke-width="1.1" fill="none" stroke-linecap="round"/><path d="M57.5 81.6c1.6.6 3.4.6 5 0" stroke="#fff" stroke-width=".8" opacity=".5" fill="none"/>
-  <circle cx="42" cy="73" r="1.4" fill="url(#slqGold)"/><circle cx="42" cy="78.5" r="3" fill="#F7F4EE" stroke="#C9C2B4" stroke-width=".7"/><circle cx="41.2" cy="77.6" r=".8" fill="#fff"/>
-  <circle cx="78" cy="73" r="1.4" fill="url(#slqGold)"/><circle cx="78" cy="78.5" r="3" fill="#F7F4EE" stroke="#C9C2B4" stroke-width=".7"/><circle cx="77.2" cy="77.6" r=".8" fill="#fff"/>
-  <path d="M37 42c2-16 11-25 23-25s21 9 23 25z" fill="#121E52"/>
-  <path d="M8 47c14-17 34-13 52-7 18-6 38-10 52 7-14-4-32-3-52 6-20-9-38-10-52-6z" fill="#18276A" stroke="url(#slqGold)" stroke-width="2.4" stroke-linejoin="round"/>
-  <path d="M52 34l3-6 5 4 5-4 3 6-2 5H54z" fill="url(#slqGold)" stroke="#8A5E10" stroke-width=".8" stroke-linejoin="round"/>
-  <circle cx="55" cy="28" r="1.3" fill="#F7F4EE"/><circle cx="60" cy="31.6" r="1.3" fill="#F7F4EE"/><circle cx="65" cy="28" r="1.3" fill="#F7F4EE"/>
-  <path d="M80 36c4-14 16-22 30-20-8 2-12 8-15 14 4-1 8 0 11 2-8 1-14 4-26 4z" fill="#F7F4FB" stroke="#C9C2D6" stroke-width="1"/>
-  <path d="M83 34c7-8 15-13 24-16" stroke="#C9C2D6" stroke-width="1" fill="none"/>
-  <g fill="#FFF3C4"><path d="M14 92l1.3 3 3 1.3-3 1.3L14 101l-1.3-3.4-3-1.3 3-1.3z"/><path d="M106 84l1 2.4 2.4 1-2.4 1L106 91l-1-2.6-2.4-1 2.4-1z"/><path d="M100 56l.8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8z"/></g>
-</svg>`;
+// Perla, la reina del barco. Asoma por detrás de la máquina y reacciona a cada tirada
+const SL_CAPTAIN = '<span class="sl-capt" aria-hidden="true"><span><img src="slots/perla.webp" alt="" draggable="false"></span><i></i></span>';
+function slPerla(que){
+  const e = document.querySelector('.sl-capt>span'); if (!e || RM || !e.animate) return; e.getAnimations().forEach(a => a.cancel());
+  const K = {gira:[[{transform:'none'}, {transform:'rotate(-3deg) translateX(-2%)', offset:.3}, {transform:'rotate(-2deg)', offset:.75}, {transform:'none'}], 1500],
+    gana:[[{transform:'none'}, {transform:'translateY(3%) scale(1.03,.96)', offset:.14}, {transform:'translateY(-8%) scale(.98,1.04) rotate(2deg)', offset:.36}, {transform:'translateY(1%) scale(1.02,.98)', offset:.56}, {transform:'translateY(-3%) rotate(-1.5deg)', offset:.74}, {transform:'none'}], 900],
+    pierde:[[{transform:'none'}, {transform:'rotate(2.5deg)', offset:.25}, {transform:'rotate(-2.5deg)', offset:.5}, {transform:'rotate(1.5deg)', offset:.75}, {transform:'none'}], 720]}[que];
+  e.animate(K[0], {duration:K[1], easing:'ease-in-out'});
+}
 
 /* lógica pura de la máquina */
 function slLine(c){
@@ -4327,7 +4299,7 @@ function slSave(w){
 
 /* interfaz */
 const SL_IDLE = [
-  '¡Bienvenido a mi barco, grumete! Soy Perla, la reina de estos mares. Elige cuántas fichas apuestas y dale a tirar. Cobras con 3 o más iguales seguidos desde la izquierda en cualquiera de las 5 líneas.',
+  '¡A bordo, grumete! Soy Perla. Elige apuesta y tira.',
   'La bandera pirata vale por cualquier símbolo menos por el cofre.',
   '5 cofres es el gran botín: 1000 veces lo que apuestes. Y si salen de oro, el triple. Pasa 1 vez entre un millón.',
   'Esta máquina devuelve 96 de cada 100 fichas… a la larga. A la corta, que te lo cuente la suerte.'
@@ -4405,7 +4377,7 @@ function slSpin(){
   $('#slLines').innerHTML = ''; $('#slWin').innerHTML = '<span>¡Rodando…!</span>'; $('#slReels').classList.remove('gana'); document.querySelector('.sl-big')?.remove();
   const lev = $('#slLever'); lev.classList.remove('pull'); void lev.offsetWidth; lev.classList.add('pull');
   try { navigator.vibrate && navigator.vibrate(20); } catch(e){}
-  slAnimate(res, () => slShow(res, win, nw));
+  slPerla('gira'); slAnimate(res, () => slShow(res, win, nw));
 }
 function slTension(grid){
   // cuántos cofres seguidos desde la izquierda en la mejor línea (para alargar los últimos rodillos)
@@ -4452,6 +4424,7 @@ function slShow(res, win, nw){
   res.wins.forEach(w => SL_LINES[w.line].forEach((row, r) => { if (r < w.n) reels[r].querySelectorAll('.sl-t')[row]?.classList.add('hit'); }));
   $('#slLines').innerHTML = res.wins.map((w, k) => `<polyline style="animation-delay:${k * 160}ms" points="${SL_LINES[w.line].map((row, r) => `${50 + r * 100},${50 + row * 100}`).join(' ')}" fill="none" stroke="${SL_LCOL[w.line]}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`).join('');
   if (res.wins.length) $('#slReels').classList.add('gana');
+  slPerla(win ? 'gana' : 'pierde');
   const winEl = $('#slWin');
   if (win){
     winEl.innerHTML = `<b class="pop">+<span id="slCount">0</span></b><small>${res.wins.length > 1 ? `${res.wins.length} líneas` : `${res.wins[0].n} × ${SL_SYM[res.wins[0].s].n}`}</small>`;
@@ -4462,7 +4435,7 @@ function slShow(res, win, nw){
   const best = res.wins.slice().sort((a, b) => b.m - a.m)[0];
   if (res.gold){ slSay(`¡¡EL TESORO MALDITO!! Cinco cofres de oro. Esto pasa una vez entre un millón y te ha pasado a ti. +${slFmt(win)} fichas.`); slParty(win, true); }
   else if (res.jack){ slSay(`¡EL GRAN BOTÍN! Cinco cofres, ${slFmt(win)} fichas. Que nadie toque a este pirata.`); slParty(win, false); }
-  else if (res.mult >= 20){ slSay(`¡Por mis barbas! ${slFmt(win)} fichas con ${best.n} × ${SL_SYM[best.s].n}. Eso sí es navegar.`); slCoins(18); slBig(best); }
+  else if (res.mult >= 20){ slSay(`¡Por mis tacones! ${slFmt(win)} fichas con ${best.n} × ${SL_SYM[best.s].n}. Eso sí es navegar.`); slCoins(18); slBig(best); }
   else if (res.mult >= 5){ slSay(rand([`¡Buena pesca! +${slFmt(win)}.`, `Eso ya es un botín decente: +${slFmt(win)}.`, `El loro aplaude: +${slFmt(win)}.`])); slCoins(8); }
   else if (win){ slSay(rand([`Algo es algo: +${slFmt(win)}.`, `Unas monedas para el ron: +${slFmt(win)}.`, win === sl.bet ? 'Recuperas lo apostado. Ni pierdes ni ganas.' : `+${slFmt(win)}. Poco a poco se llena el cofre.`])); }
   else { sl.tip = (sl.tip + 1) % 7; slSay(sl.tip % 3 === 2 ? SL_IDLE[1 + (sl.tip % SL_IDLE.length) % 3] : rand(SL_LOSE)); }
