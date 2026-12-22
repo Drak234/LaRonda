@@ -2274,7 +2274,7 @@ body.gta .sheet{background:#170C36}
 .eyebrow,.pick-sec>.lbl,.vc-title small,.bh .vc-title i,.al-pn,.bk-head h1 small,.bk-card .bk-top em,.bk-amt span,.bk-buy .lbl2,.bk-legal,.mate-top .pill{font-size:12px}
 
 /* rótulo de la portada: es el botón de fichar */
-.bh .vc-title{text-align:left;justify-items:start;color:inherit;position:relative;inset:auto}
+.bh .vc-title{text-align:left;justify-items:start;color:inherit;position:relative;inset:auto;padding:0}
 .bh .vc-title small{letter-spacing:.14em;white-space:nowrap}
 @media (max-height:720px){.bh-l{top:12px;gap:5px}body.gta .bh-pts b,.bh-pts b{font-size:70px}.bh-lv{font-size:22px}}
 .fich-row .btn{padding-inline:14px;flex:1 0 auto}
@@ -2303,6 +2303,24 @@ body.gta .sheet{background:#170C36}
 .dn-it{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;text-align:left;min-height:56px;padding:6px 4px;border-radius:14px;transition:transform .15s}
 .dn-it:active{transform:scale(.97);background:rgba(255,255,255,.07)}
 .dn-it b{display:block;font-size:16px;line-height:1.25}.dn-it small{font-size:13px;color:var(--ink-2)}
+
+/* Tabernia: puntuar y fichar desde la ficha */
+.pl-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:4px 14px 14px;font-size:14px;color:#6A5230;font-style:italic}
+.pl-acts button{min-height:44px;padding:0 18px;border-radius:6px;background:#5A3A16;color:#F6E8C6;font:700 14.5px 'Cinzel Decorative',Georgia,serif;box-shadow:inset 0 0 0 1px #8A6A35,inset 0 0 0 3px #5A3A16,inset 0 0 0 4px rgba(241,226,188,.35)}
+.pl-acts button+button{background:#8A2418;box-shadow:inset 0 0 0 1px #5A1A10,inset 0 0 0 3px #8A2418,inset 0 0 0 4px rgba(241,226,188,.35)}
+.pl-acts button:active{transform:scale(.96)}
+/* corregir fichaje */
+.ef-stay{grid-template-columns:1fr 1fr;width:100%}.ef-stay button{background:var(--surface-2)}.ef-grid.una{grid-template-columns:1fr}
+/* El grupo · Ahora mismo */
+.now-l{display:grid;gap:8px}
+.now-c{display:flex;align-items:center;gap:10px;min-height:64px;padding:9px 10px 9px 12px;border-radius:18px;background:var(--surface);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--fc) 60%,transparent)}
+.now-av{display:flex;flex:none}.now-av i{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;overflow:hidden;font-style:normal;font-size:24px;background:var(--surface-2);box-shadow:0 0 0 2px var(--surface)}.now-av i+i{margin-left:-14px}.now-av .avx{font-size:33px}
+.now-t{flex:1;min-width:0}.now-t b{display:block;font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+.now-t small{display:block;font-size:13px;line-height:1.35;color:var(--ink-2)}.now-t em{font-style:normal;font-family:var(--font-mono);white-space:nowrap}
+.now-t .pulse-dot{display:inline-block;position:relative;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--fc)}
+.now-m{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;color:var(--ink-2);background:var(--surface-2)}.now-m svg{width:20px;height:20px}
+body.offline .now-m{display:none}
+.now-j{flex:none;min-height:44px;padding:0 15px;border-radius:99px;font-weight:800;font-size:14px;background:var(--fc);color:#14100A}.now-j:active{transform:scale(.95)}
 
 /* ===== equipo · motion ===== */
 

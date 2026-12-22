@@ -1212,8 +1212,11 @@ const vueltaHtml = () => '';              // ideas: botón «Me voy a casa» / �
 const casaHtml = () => '';                // ideas: línea de quién va de camino, quién ha llegado y de quién no hay noticias
 const barExtraHtml = () => '';            // ideas: una única línea de 44 px al final de la hoja del +
 function bindBarExtra(sh){}               // ideas
-const faltaPuntuar = () => null;          // ux: mi última visita cerrada (7 días) a un sitio sin nota mía, o null
-function noPuntuar(s){}                   // ux: «Ahora no»: esa visita no vuelve a salir
+// ux: mi última visita cerrada (7 días) a un sitio sin nota mía, o null
+const noNota = () => { try { return JSON.parse(store.get('ronda_nonota_' + me) || '[]'); } catch(e){ return []; } };
+const faltaPuntuar = () => { const no = noNota(); return allFich().filter(s => s.pid === me && s.out && s.place && Date.now() - s.ts < 7 * 86400e3 && !no.includes(s.ts) && !myNota(s.t, s.place)).pop() || null; };
+// ux: «Ahora no»: esa visita no vuelve a salir
+function noPuntuar(s){ if (s) store.set('ronda_nonota_' + me, JSON.stringify([...noNota(), s.ts].slice(-40))); }
 function morph(sel, fn){ fn(); return Promise.resolve(); }              // motion: repinta con fn y anima el cambio de alto; promesa al terminar
 function abrirSobre(pack){ setView('album'); if (pack) setTimeout(() => sbOpen(pack), RM ? 0 : 450); } // motion
 function renderMine(){
@@ -1331,42 +1334,54 @@ function openEditFich(){
       <div class="rate-ico" style="--fc:${P.hi}">${svgI(s.t)}</div>
       <h2>${esc(s.place || P.n)}</h2>
       <label class="ef-f ef-name"><span>Nombre del sitio</span><input class="txt" id="efName" maxlength="40" value="${esc(s.place || '')}" placeholder="¿Cómo se llama?"></label>
-      <div class="hint">${s.out ? 'Ajusta las horas a lo que estuviste de verdad.' : 'Sigues fichado. Pon a qué hora saliste y queda desfichado.'}</div>
+      ${s.out ? '<div class="hint">Ajusta las horas a lo que estuviste de verdad.</div>' : `<div class="dn-tipos ef-stay" role="group" aria-label="¿Sigues dentro?"><button type="button" data-stay="1" style="--fc:${P.hi}">Sigo dentro</button><button type="button" data-stay="0" style="--fc:${P.hi}">Ya me fui</button></div>`}
       <div class="ef-grid">
         <label class="ef-f"><span>Entré a las</span><input type="time" id="efIn" value="${hm(s.ts)}"></label>
-        <label class="ef-f"><span>Salí a las</span><input type="time" id="efOut" value="${hm(outGuess)}"></label>
+        <label class="ef-f" data-salida><span>Salí a las</span><input type="time" id="efOut" value="${hm(outGuess)}"></label>
       </div>
-      <div class="ef-quick" role="group" aria-label="Duración rápida"><span class="lbl">O dime cuánto estuviste</span>
+      <div class="ef-quick" data-salida role="group" aria-label="Duración rápida"><span class="lbl">O dime cuánto estuviste</span>
         <div class="row" style="justify-content:center;gap:6px">${[1,2,3,4,5,6].map(h => `<button type="button" class="seg" data-h="${h}">${h} h</button>`).join('')}</div></div>
       <div class="ef-total" id="efTot"></div>
       <div class="err" id="efErr" role="alert"></div>
       <div class="row" style="justify-content:center"><button class="btn sm" id="efSave">Guardar</button>${s.out ? '<button class="btn sm ghost" id="efOpen">Sigo dentro</button>' : ''}</div>
     </div></div>`;
   const close = () => { shut(box); };
+  let stay = !s.out;
   const calc = () => {
     const [ih, im] = $('#efIn').value.split(':').map(Number), [oh, om] = $('#efOut').value.split(':').map(Number);
-    if ([ih, im, oh, om].some(isNaN)) return null;
-    const a = new Date(s.ts); a.setHours(ih, im, 0, 0);
+    if ([ih, im].some(isNaN) || (!stay && [oh, om].some(isNaN))) return null;
+    const a = new Date(s.ts); if ($('#efIn').value !== hm(s.ts)) a.setHours(ih, im, 0, 0); // si no la tocas, se queda con sus segundos
     if (a.getTime() - s.ts > 12 * 3600e3) a.setDate(a.getDate() - 1);
     if (s.ts - a.getTime() > 12 * 3600e3) a.setDate(a.getDate() + 1);
+    if (stay) return [a.getTime(), null];
     const b = new Date(a); b.setHours(oh, om, 0, 0); if (b <= a) b.setDate(b.getDate() + 1);
     return [a.getTime(), b.getTime()];
   };
   const paint = () => { const r = calc(); const t = $('#efTot'); const e = $('#efErr'); e.textContent = '';
+    box.querySelectorAll('[data-salida]').forEach(x => { x.hidden = stay; });
+    box.querySelectorAll('[data-stay]').forEach(x => x.setAttribute('aria-pressed', String((x.dataset.stay === '1') === stay)));
+    box.querySelector('.ef-grid').classList.toggle('una', stay);
     if (!r) { t.textContent = ''; return; }
+    if (stay){ const l = Date.now() - r[0]; t.innerHTML = l >= 0 ? `Llevas <b>${fmtDur(l)}</b> dentro` : ''; if (l < 0) e.textContent = 'Esa hora aún no ha llegado.'; return; }
     t.innerHTML = `Total: <b>${fmtDur(r[1] - r[0])}</b> · de ${fmtTime(r[0])} a ${fmtTime(r[1])}`;
     if (r[1] > Date.now() + 60000) e.textContent = 'La hora de salida aún no ha llegado.'; };
   $('#efIn').oninput = $('#efOut').oninput = paint;
+  box.querySelectorAll('[data-stay]').forEach(b => b.onclick = () => { stay = b.dataset.stay === '1'; if (!stay && !$('#efOut').dataset.ya){ $('#efOut').dataset.ya = 1; $('#efOut').value = hm(Date.now()); } paint(); });
   box.querySelectorAll('[data-h]').forEach(b => b.onclick = () => { const r = calc(); if (!r) return; $('#efOut').value = hm(Math.min(Date.now(), r[0] + Number(b.dataset.h) * 3600e3)); paint(); });
   box.querySelector('[data-x]').onclick = close;
   box.onclick = e => { if (e.target === box) close(); };
   $('#efSave').onclick = () => {
-    const r = calc(); if (!r) return;
+    const r = calc(); if (!r){ $('#efErr').textContent = 'Falta poner la hora.'; return; }
+    const nm = $('#efName').value.trim().replace(/\s+/g, ' ').slice(0, 40);
+    if (stay){
+      if (r[0] > Date.now()){ $('#efErr').textContent = 'Esa hora aún no ha llegado.'; return; }
+      if (!canWrite()) return;
+      setFields(s, {ts:r[0], ...(nm ? {place:nm} : {})}); close(); render(); toast('Corregido. Sigues dentro.'); return;
+    }
     if (r[1] > Date.now() + 60000){ $('#efErr').textContent = 'La hora de salida aún no ha llegado.'; return; }
     if (r[1] - r[0] < 60000){ $('#efErr').textContent = 'Tienes que haber estado al menos un minuto.'; return; }
     if (r[1] - r[0] > 20 * 3600e3){ $('#efErr').textContent = 'Más de 20 horas seguidas no cuela. Revisa las horas.'; return; }
     if (!canWrite()) return;
-    const nm = $('#efName').value.trim().replace(/\s+/g, ' ').slice(0, 40);
     setFields(s, {ts:r[0], out:r[1], edited:true, ...(nm ? {place:nm} : {})}); close(); render();
     toast(`Fichaje corregido: ${fmtDur(r[1] - r[0])} ${P.en}`);
   };
@@ -1871,7 +1886,7 @@ function askRating(s){
   if (s.t === 'resto') return askRestoRating(s);
   rateOf = s.ts;
   const P = PLACES[s.t]; const box = $('#rateModal'); box.hidden = false;
-  const sugg = knownPlaces(s.t).slice(0, 8);
+  const sugg = knownPlaces(s.t).slice(0, 8), antes = myNota(s.t, s.place)?.nota;
   box.innerHTML = `<div class="tcard rate-card">
     <div class="ttop"><span class="tstep">${P.rate} visitada</span><button class="tskip" data-x>Ahora no</button></div>
     <div class="tbody">
@@ -1879,9 +1894,9 @@ function askRating(s){
       <h2>¿Qué nota le das ${s.place ? 'a ' + esc(s.place) : 'al sitio'}?</h2>
       ${s.place ? '' : `<input class="txt" id="rateName" maxlength="40" placeholder="¿Cómo se llama el sitio?" aria-label="Nombre del sitio">
         ${sugg.length ? `<div class="rate-sugg">${sugg.map(n => `<button type="button" class="seg" data-name="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}`}
-      <div class="rate-grid">${Array.from({length:10}, (_, i) => `<button type="button" data-n="${i+1}" style="--nc:${notaColor(i+1)}" aria-label="Nota ${i+1}">${i+1}</button>`).join('')}</div>
+      <div class="rate-grid">${Array.from({length:10}, (_, i) => `<button type="button" data-n="${i+1}" aria-pressed="${antes === i + 1}" style="--nc:${notaColor(i+1)}" aria-label="Nota ${i+1}">${i+1}</button>`).join('')}</div>
       <div class="err" id="rateErr" role="alert"></div>
-      <div class="hint">${s.out ? fmtDur(Math.max(0, sessEnd(s) - s.ts)) + ' ' + P.en + '. ' : ''}Un toque y listo.</div>
+      <div class="hint">${antes ? `Ahora tiene un ${antes} tuyo. ` : s.out ? fmtDur(Math.max(0, sessEnd(s) - s.ts)) + ' ' + P.en + '. ' : ''}Un toque y listo.</div>
     </div></div>`;
   const close = () => { shut(box); };
   box.querySelector('[data-x]').onclick = close;
@@ -1915,7 +1930,8 @@ function realm(t){
 const COMPASS = '<svg class="compass" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="none" stroke="#7A5A28" stroke-width="2"/><circle cx="32" cy="32" r="22" fill="none" stroke="#7A5A28" stroke-width="1" stroke-dasharray="2 3"/><path d="M32 4l5 28-5 28-5-28z" fill="#8A2418"/><path d="M32 4l5 28h-10z" fill="#B5382A"/><path d="M4 32l28-5 28 5-28 5z" fill="#5A4220"/><circle cx="32" cy="32" r="3" fill="#F1E2BC" stroke="#5A4220"/></svg>';
 function placeCard(p, i){
   const r = p.avg != null ? rankFor(p.avg) : null;
-  return `<details class="place" style="animation-delay:${Math.min(i, 10) * 50}ms;--rk:${r ? r[2] : '#8C7A55'};--rkd:${r ? r[3] : '#6A5230'}">
+  const t = p.visits[0].t, k = placeKey(p.name), mia = p.notas.find(s => s.pid === me), aqui = openSession(me);
+  return `<details class="place" data-pk="${esc(t + '|' + k)}" style="animation-delay:${Math.min(i, 10) * 50}ms;--rk:${r ? r[2] : '#8C7A55'};--rkd:${r ? r[3] : '#6A5230'}">
     <summary>
       <span class="seal ${r ? '' : 'none'}"><b>${p.avg != null ? fmtPts(p.avg) : '?'}</b></span>
       <span class="pl-body"><span class="pl-name">${esc(p.name)}</span>
@@ -1926,10 +1942,11 @@ function placeCard(p, i){
     </summary>
     <div class="pl-votes">${p.notas.length ? p.notas.map(s => `<div class="pl-vote">${av(person(s.pid))}<span>${esc(person(s.pid)?.name || '¿?')} <small>· ${fmtNight(s.night)}</small></span><span class="n">${s.nota}</span></div>`).join('')
       : '<div class="pl-vote"><span></span><span><small>Nadie le ha puesto nota todavía.</small></span><span></span></div>'}</div>
+    <div class="pl-acts">${p.who.includes(me) ? `<button type="button" data-plrate>${mia ? 'Cambiar mi nota' : 'Ponerle nota'}</button>` : ''}${aqui && aqui.t === t && placeKey(aqui.place) === k ? '<span>Estás aquí ahora mismo</span>' : '<button type="button" data-plin>Fichar aquí</button>'}</div>
   </details>`;
 }
 function renderTabernia(){
-  const el = $('#view');
+  const el = $('#view'), abiertos = [...el.querySelectorAll('.place[open]')].map(d => d.dataset.pk);
   const bars = realm('bar'), discos = realm('disco');
   const nNotas = [...bars, ...discos].reduce((a, p) => a + p.notas.length, 0);
   const section = (list, title, sub, empty) => `<div class="sec"><div class="sec-h"><h2>${title}</h2><span class="eyebrow">${plural(list.length, 'sitio', 'sitios')}</span></div>
@@ -1947,7 +1964,13 @@ function renderTabernia(){
     ${section(discos, 'Las Mazmorras del Baile', 'Entras con dignidad, sales sin ella.', 'Ninguna mazmorra explorada. Ficha en una discoteca y puntúala al desfichar.')}
     <div class="sec card"><div class="sec-h"><h3 style="font-family:'Cinzel Decorative',Georgia,serif;font-size:16px">Escala de los sabios</h3></div>
       <div class="ranks">${RANKS.map(r => `<span style="--rk:${r[2]}"><i></i>${r[1]} · ${r[0] ? fmtPts(r[0]) + '+' : 'menos de 4,5'}</span>`).join('')}</div>
-      <div class="hint" style="margin-top:8px">La nota de cada sitio es la media de la cuadrilla: cada uno lo puntúa una vez (si lo cambias, vale la última). Toca un sitio para ver quién le puso qué.</div></div>`;
+      <div class="hint" style="margin-top:8px">La nota de cada sitio es la media de la cuadrilla: cada uno lo puntúa una vez (si lo cambias, vale la última). Toca un sitio para ver quién le puso qué, puntuarlo o fichar allí.</div></div>`;
+  el.querySelectorAll('.place').forEach(d => {
+    if (abiertos.includes(d.dataset.pk)) d.open = true;
+    const [t, k] = d.dataset.pk.split('|'), es = s => s.t === t && placeKey(s.place) === k;
+    const r = d.querySelector('[data-plrate]'); if (r) r.onclick = () => askRating(allFich().filter(s => s.pid === me && es(s)).pop());
+    const f = d.querySelector('[data-plin]'); if (f) f.onclick = () => checkIn(t, null, allFich().filter(es).pop()?.place);
+  });
 }
 
 /* ================= COMILONAS (restaurantes) ================= */
@@ -4455,9 +4478,14 @@ function renderGroup(){
   const fPids = [...new Set(fichR.map(s => s.pid))].filter(person)
     .map(pid => [pid, fichR.filter(s => s.pid === pid).reduce((a,s) => a + sessDur(s), 0)]).sort((a,b) => b[1]-a[1]).map(x => x[0]);
   const fByPid = (pid, t) => fichR.filter(s => s.pid === pid && s.t === t).reduce((a,s) => a + sessDur(s), 0);
-  const inside = people.map(o => [o, openSession(o.id)]).filter(x => x[1]);
+  const inside = people.map(o => [o, openSession(o.id)]).filter(x => x[1]).sort((a, b) => a[1].ts - b[1].ts), porSitio = {};
+  inside.forEach(x => { const s = x[1], k = s.place ? s.t + '|' + placeKey(s.place) : x[0].id; (porSitio[k] = porSitio[k] || []).push(x); });
   const nowHtml = `<div class="sec"><div class="sec-h"><h2>Ahora mismo</h2><span class="eyebrow">Quién está fichado</span></div>
-    ${inside.length ? `<div class="inside">${inside.map(([o,s]) => `<div class="in-chip" style="--fc:${PLACES[s.t].hi}"><span class="pulse-dot"></span>${av(o)} ${esc(o.name)} · ${s.place ? esc(s.place) : PLACES[s.t].n.toLowerCase()} <em data-since-short="${s.ts}">${shortDur(Date.now() - s.ts)}</em></div>`).join('')}</div>`
+    ${inside.length ? `<div class="now-l">${Object.values(porSitio).sort((a, b) => b.length - a.length).map(l => { const s = l[0][1], yo = l.some(x => x[0].id === me), otro = l.find(x => x[0].id !== me);
+      return `<div class="now-c" style="--fc:${PLACES[s.t].hi}"><span class="now-av">${l.slice(0, 3).map(x => `<i>${av(x[0])}</i>`).join('')}</span>
+        <span class="now-t"><b>${s.place ? esc(s.place) : PLACES[s.t].n}</b><small><span class="pulse-dot"></span>${esc(nombres(l.map(x => x[0].id === me ? {name:'Tú'} : x[0])))} · <em data-since-short="${s.ts}">${shortDur(Date.now() - s.ts)}</em></small></span>
+        ${s.place ? `<a class="now-m" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.place)}" target="_blank" rel="noopener" aria-label="Cómo llegar a ${esc(s.place)}">${icoV(HUBS.sitios.i)}</a>` : ''}
+        ${yo || !otro ? '' : `<button class="now-j" data-join="${esc(otro[0].id)}">Me uno</button>`}</div>`; }).join('')}</div>`
       : `<p class="hint">Nadie está fichado ahora mismo. O están en casa, o se les ha olvidado fichar.</p>`}${casaHtml()}</div>`;
   const hasR = fcnt('resto') > 0;
   const timeHtml = fichR.length ? `
@@ -4522,6 +4550,7 @@ function renderGroup(){
     ${timeHtml}`) + '</div>';
   bindParts(el, k => { groupPart = k; });
   el.querySelectorAll('.seg[data-r]').forEach(b => b.onclick = () => { groupRange = b.dataset.r; render(); });
+  el.querySelectorAll('.now-j').forEach(b => b.onclick = () => joinFriend(b.dataset.join));
   const cm = $('#chronMore'); if (cm) cm.onclick = () => { chronLimit += 40; softRender(); };
   el.querySelectorAll('.seg[data-ok]').forEach(b => b.onclick = () => { okupaRange = b.dataset.ok; render(); });
   el.querySelectorAll('.mate').forEach(b => b.onclick = () => { statsPid = b.dataset.p; setView('stats'); });
