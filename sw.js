@@ -1,9 +1,9 @@
 // La Ronda · la app se guarda entera en el móvil: abre al momento y funciona sin cobertura.
 // VERSION la pone scripts/version.mjs cada vez que cambia algo.
-const VERSION = 'c2447a8e67';
+const VERSION = '78cd492dcc';
 const SHELL = 'ronda-app-' + VERSION, MEDIA = 'ronda-media-v1';
 const CORE = ['./', 'css/app.css?v=' + VERSION, 'js/app.js?v=' + VERSION, 'config.js', 'vendor/firebase-app-compat.js', 'vendor/firebase-firestore-compat.js', 'manifest.webmanifest', 'icon-192.png'];
-const FONTS = ['anton', 'bricolage', 'bagel', 'jet5', 'jet7', 'caveat', 'rye'].map(f => `fonts/${f}.woff2`).concat('portadas/bar.webp', 'portadas/disco.webp', 'portadas/resto.webp', 'portadas/bar-m.webp', 'portadas/disco-m.webp', ...['cerveza', 'copa', 'chupito', 'tinto', 'vino', 'otros'].map(k => `bebidas/${k}.webp`), ...['jarras', 'chupitin', 'tinta', 'cubata', 'resaca', 'limon', 'pulpo', 'cubito', 'botellin', 'muerto', 'domingo', 'tintin'].map(k => `caretos/${k}.webp`), ...[0, 1, 2, 3, 4, 5, 6, 7].map(n => `niveles/${n}.webp`), ...['agua', 'bar', 'disco', 'resto', 'casa', 'corona', 'luna', 'reloj'].map(k => `iconos/${k}.webp`));
+const FONTS = ['anton', 'bricolage', 'bagel', 'jet5', 'jet7', 'caveat', 'gloock'].map(f => `fonts/${f}.woff2`).concat('portadas/bar.webp', 'portadas/disco.webp', 'portadas/resto.webp', 'portadas/bar-m.webp', 'portadas/disco-m.webp', ...['cerveza', 'copa', 'chupito', 'tinto', 'vino', 'otros'].map(k => `bebidas/${k}.webp`), ...['jarras', 'chupitin', 'tinta', 'cubata', 'resaca', 'limon', 'pulpo', 'cubito', 'botellin', 'muerto', 'domingo', 'tintin'].map(k => `caretos/${k}.webp`), ...[0, 1, 2, 3, 4, 5, 6, 7].map(n => `niveles/${n}.webp`), ...['agua', 'bar', 'disco', 'resto', 'casa', 'corona', 'luna', 'reloj'].map(k => `iconos/${k}.webp`));
 
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(SHELL);

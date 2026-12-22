@@ -340,7 +340,7 @@ const chains = {};
 const first = {nights:true, burdel:true, fichajes:true};
 const seenTs = {nights:{}, burdel:{}, fichajes:{}};
 let me = store.get('ronda_me');
-let view = 'mine', groupRange = '30', topRange = 'night', burdelRange = 'month', statsPid = null;
+let view = 'mine', burdelRange = 'month', statsPid = null;
 let charts = [];
 
 function docsOf(coll){
@@ -1245,9 +1245,9 @@ setTimeout(() => endSplash(true), 6000);
 const VIEWS = {
   mine:{n:'Mi barra', hub:'barra', theme:'gta', i:'<path d="M5 8h10v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M15 10h2a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-2"/><path d="M5 8a2.5 2.5 0 0 1 2.5-3 2.5 2.5 0 0 1 5 0A2.5 2.5 0 0 1 15 8"/>'},
   stats:{n:'Mis stats', hub:'barra', i:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'},
-  group:{n:'El grupo', hub:'cuadrilla', i:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'},
-  top:{n:'El top', hub:'cuadrilla', theme:'tavern', i:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>'},
-  fotos:{n:'Pruebas', hub:'cuadrilla', i:'<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>'},
+  group:{n:'El grupo', hub:'cuadrilla', theme:'mesa', i:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'},
+  top:{n:'El top', hub:'cuadrilla', theme:'mesa', i:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>'},
+  fotos:{n:'Pruebas', hub:'cuadrilla', theme:'mesa', i:'<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>'},
   album:{n:'Álbum', hub:'album', theme:'album', i:'<rect x="3" y="5" width="11" height="15" rx="2"/><path d="M14 7.5l4.6 1.4a1.6 1.6 0 0 1 1.1 2l-3 9.6a1.6 1.6 0 0 1-2 1.1L11 20.6"/><path d="M6.5 15.5h4"/>'},
   tabernia:{n:'Tabernia', hub:'album', theme:'fantasy', i:'<path d="M4 21V9l2-1V4h2v2h2V4h4v2h2V4h2v4l2 1v12z"/><path d="M10 21v-4a2 2 0 0 1 4 0v4"/>'},
   comer:{n:'Comilonas', hub:'album', theme:'gastro', i:'<path d="M5 3v5a2.5 2.5 0 0 0 5 0V3M7.5 3v18"/><path d="M18 21V3c-2.4 1.3-3.8 3.9-3.8 7v4.2H18"/>'},
@@ -2044,7 +2044,7 @@ const ROMAN = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XI
 const SUITS4 = ['♥','♦','♠','♣'], RANKS4 = ['A','K','Q','J','10','7'];
 const CAP_IDEAS = ['Esto no pasó.','Nadie se acuerda de nada.','Pruebas irrefutables.','El momento exacto en que todo se torció.','Sin comentarios.','Mañana lo negará.','Aquí empezó todo.','Hubo testigos.'];
 const BURSTS = ['¡PILLADO!','¡TOMA YA!','¡ESCÁNDALO!','¡LO NIEGA!'];
-let fotos = {}, likes = {}, fotosFirst = true, fotoSort = 'new';
+let fotos = {}, likes = {}, fotosFirst = true;
 const imgCache = {}; let imgQueue = [], imgActive = 0;
 const likeCount = id => Object.values(likes).filter(l => l.photo === id).length;
 const iLiked = id => !!likes[`${id}__${me}`];
@@ -2053,11 +2053,11 @@ function subscribeFotos(){
   db.collection('fotos').onSnapshot(snap => {
     const next = {}; snap.docs.forEach(d => { const v = d.data(); if (v && v.pid) next[d.id] = {id:d.id, ...v}; });
     if (!fotosFirst) snap.docChanges().forEach(ch => { if (ch.type !== 'added') return; const v = ch.doc.data(); if (!v || v.pid === me || (v.g || MIB) !== curG || Date.now() - v.ts > 180000) return; const p = person(v.pid); if (p) toast(v.k ? `📸 ${emoTxt(p)} ${p.name} ha subido una foto de ${v.place || 'un sitio'}` : `📸 ${emoTxt(p)} ${p.name} ha aportado una prueba`); });
-    fotosFirst = false; fotos = next; if (view === 'fotos' || view === 'comer') render(); else if (view === 'album') softRender();
+    fotosFirst = false; fotos = next; if (view === 'comer') render(); else if (view === 'album' || view === 'fotos') softRender();
   }, () => {});
   db.collection('likes').onSnapshot(snap => {
     const next = {}; snap.docs.forEach(d => { const v = d.data(); if (v && v.photo) next[d.id] = v; });
-    likes = next; if (view === 'fotos') render();
+    likes = next; if (view === 'fotos') softRender();
   }, () => {});
 }
 function needImg(id){
@@ -2121,51 +2121,18 @@ function frameHtml(f, opts = {}){
 }
 const THUMB = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v11H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z"/><path d="M7 10l4-7a2.5 2.5 0 0 1 2.5 3L13 10h6a2 2 0 0 1 2 2.3l-1.3 7A2 2 0 0 1 17.7 21H7"/></svg>';
 const likeBtn = f => `<button class="like" data-like="${f.id}" aria-pressed="${iLiked(f.id)}" aria-label="Pulgar arriba, ${likeCount(f.id)}">${THUMB}<span>${likeCount(f.id)}</span></button>`;
-function renderFotos(){
-  const el = $('#view');
-  const list = fotoList();
-  const ranked = [...list].map(f => ({...f, likes:likeCount(f.id)})).sort((a,b) => b.likes - a.likes || a.ts - b.ts);
-  const podium = ranked.filter(f => f.likes > 0).slice(0, 3);
-  const shown = fotoSort === 'top' ? ranked : [...list].sort((a, b) => (b.ts || 0) - (a.ts || 0));
-  el.innerHTML = `
-    <div class="sec" style="margin-top:8px">
-      <div class="ev-hero">
-        <div class="ev-tape" aria-hidden="true"><span>${'NO PASAR · ESCENA DEL CRIMEN · '.repeat(6)}</span></div>
-        <h2>Pruebas<br>del Delito</h2>
-        <p>Todo lo que pasa por la noche acaba aquí. Para siempre. Lo sentimos mucho.</p>
-        <div class="ev-up">
-          <label class="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg> Aportar una prueba<input type="file" accept="image/*" capture="environment" hidden data-upfoto></label>
-          <label class="btn ghost">Subir de la galería<input type="file" accept="image/*" hidden data-upfoto></label>
-        </div>
-      </div>
-    </div>
-    ${podium.length ? `<div class="sec"><div class="sec-h"><h2>El podio de la vergüenza</h2><span class="eyebrow">Por pulgares</span></div>
-      <div class="podio-f">${podium.map((f, i) => `<div class="pf p${i+1}"><span class="pf-place">${i === 0 ? '<svg viewBox="0 0 24 24"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z" fill="#F2B33D" stroke="#7A5005" stroke-width="1.2" stroke-linejoin="round"/></svg>' : ''}${i+1}.º</span>${frameHtml(f)}${likeBtn(f)}</div>`).join('')}</div></div>` : ''}
-    <div class="sec">
-      <div class="sec-h"><h2>Archivo de pruebas</h2>
-        <div class="filters" role="group" aria-label="Ordenar"><button class="seg" data-fs="new" aria-pressed="${fotoSort === 'new'}">Recientes</button><button class="seg" data-fs="top" aria-pressed="${fotoSort === 'top'}">Más pulgares</button></div></div>
-      ${shown.length ? `<div class="fgrid">${shown.map((f, i) => `<div class="fcell" style="animation-delay:${Math.min(i, 12) * 50}ms">${frameHtml(f)}
-          <div class="fmeta"><span class="fwho">${av(person(f.pid))}<span>${esc(person(f.pid).name)}</span></span>${likeBtn(f)}</div></div>`).join('')}</div>`
-      : `<div class="card"><p class="empty">${dbState === 'connecting' ? 'Abriendo el archivo…' : 'Aún no hay pruebas. Sospechoso. Sube la primera y que empiece el juicio.'}</p></div>`}
-    </div>${declaraciones()}`;
-  bindDeclaraciones(el);
-  list.forEach(f => needImg(f.id));
-  el.querySelectorAll('input[data-upfoto]').forEach(inp => inp.onchange = () => { const f = inp.files && inp.files[0]; inp.value = ''; if (f) startUpload(f); });
-  el.querySelectorAll('[data-like]').forEach(b => b.onclick = e => { e.stopPropagation(); toggleLike(b.dataset.like, b); });
-  el.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openFoto(b.dataset.open));
-  el.querySelectorAll('.seg[data-fs]').forEach(b => b.onclick = () => { fotoSort = b.dataset.fs; render(); });
-}
 function toggleLike(id, btn){
   const f = fotos[id]; if (!f) return;
   if (f.pid === me){ toast(rand(['No vale votarte a ti mismo, tramposo.','Autovotarse es delito. Y aquí de delitos sabemos.','Buen intento.'])); return; }
   if (!canWrite()) return;
   const key = `${id}__${me}`; const ref = db.collection('likes').doc(key);
-  if (likes[key]){ delete likes[key]; render(); ref.delete().catch(e => toast(writeErrMsg(e))); }
+  const pinta = () => view === 'fotos' ? quiet() : render();
+  if (likes[key]){ delete likes[key]; pinta(); ref.delete().catch(e => toast(writeErrMsg(e))); }
   else {
-    likes[key] = {photo:id, pid:me, ts:Date.now()}; render();
+    likes[key] = {photo:id, pid:me, ts:Date.now()}; pinta();
     const nb = document.querySelector(`[data-like="${id}"]`); if (nb){ nb.classList.add('boom'); }
     try { navigator.vibrate && navigator.vibrate(20); } catch(e){}
-    ref.set({photo:id, pid:me, ts:Date.now()}).catch(e => { delete likes[key]; render(); toast(writeErrMsg(e)); });
+    ref.set({photo:id, pid:me, ts:Date.now()}).catch(e => { delete likes[key]; pinta(); toast(writeErrMsg(e)); });
   }
 }
 function compressPhoto(img){
@@ -2220,7 +2187,7 @@ async function startUpload(file){
     try {
       const r = await guardaFoto(url, {pid:me, g:curG || MIB, ts:Date.now(), night:tonightKey(), frame, caption});
       if (r === 'cola') toast(EN_COLA);
-      close(); fotoSort = 'new'; render(); stamp('Archivada', rand(['Prueba nº ' + String(fotoList().length).padStart(3,'0'),'Caso abierto','Ya no hay vuelta atrás']));
+      close(); ms.modo = 'new'; ms.de = 0; ms.foto = null; render(); stamp('Archivada', rand(['Prueba nº ' + String(fotoList().length).padStart(3,'0'),'Caso abierto','Ya no hay vuelta atrás']));
     } catch(e){ btn.disabled = false; btn.textContent = 'Archivar prueba'; $('#upErr').textContent = writeErrMsg(e); }
   };
 }
@@ -5083,63 +5050,6 @@ function frasesAsignadas(){
   });
   return out;
 }
-function crewHtml(){
-  if (!people.length) return '';
-  const fr = frasesAsignadas();
-  const drinks = allDrinks().filter(d => d.t !== 'agua');
-  const list = [...people].sort((a,b) => (a.createdAt || 0) - (b.createdAt || 0) || a.name.localeCompare(b.name, 'es'));
-  return `<div class="sec">
-    <div class="sec-h"><h2>${esc(grpName(curG))}</h2><span class="eyebrow">${plural(list.length, 'integrante', 'integrantes')}</span></div>
-    <button class="invite-btn" id="inviteBtn">${svgI('share')}<span><b>Invitar a alguien a ${esc(grpName(curG))}</b><small>Le mandas el enlace y entra directo, sin contraseña</small></span></button>
-    <div class="crew">${list.map((p, i) => {
-      const mine = drinks.filter(d => d.pid === p.id);
-      const nights = new Set(mine.map(d => d.night)).size;
-      const fav = DRINKS.map(d => [d, mine.filter(x => x.t === d.k).length]).sort((a,b) => b[1]-a[1])[0];
-      const open = openSession(p.id);
-      const since = p.createdAt ? fmtNightLong(nightKey(p.createdAt + NIGHT_CUTOFF_H*3600e3)) : null;
-      const facts = [plural(nights, 'noche', 'noches'), fav && fav[1] ? `favorita: ${fav[0].n.toLowerCase()}` : null, since ? `desde el ${since}` : null].filter(Boolean).join(' · ');
-      return `<button class="mate ${p.id === me ? 'me' : ''}" data-p="${esc(p.id)}" style="animation-delay:${i*60}ms" aria-label="Ver las estadísticas de ${esc(p.name)}">
-        <span class="mate-av">${av(p)}${open ? `<i class="mate-live" style="--fc:${PLACES[open.t].hi}" title="Ahora ${PLACES[open.t].en}"></i>` : ''}</span>
-        <span class="mate-body">
-          <span class="mate-top"><b>${esc(p.name)}</b>${p.id === me ? '<span class="pill">tú</span>' : ''}<span class="pill">${p.status === 'pareja' ? 'en pareja' : p.status === 'soltero' ? 'soltero/a' : '¿?'}</span></span>
-          <span class="mate-frase">«${esc(fr[p.id])}»</span>
-          <span class="mate-facts">${esc(facts)}</span>
-        </span></button>`; }).join('')}</div>
-  </div>`;
-}
-
-/* ================= LOS OKUPAS (top de tiempo) ================= */
-let okupaRange = 'year';
-function fmtLong(ms){
-  const m = Math.floor(ms / 60000), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mi = m % 60;
-  const p = (n, a, b) => `${n} ${n === 1 ? a : b}`;
-  if (d) return h ? `${p(d,'día','días')} y ${p(h,'hora','horas')}` : p(d,'día','días');
-  if (h) return mi ? `${p(h,'hora','horas')} y ${mi} min` : p(h,'hora','horas');
-  return `${mi} min`;
-}
-function okupasHtml(){
-  const year = tonightKey().slice(0, 4);
-  const fs = allFich().filter(s => okupaRange === 'all' || s.night.slice(0, 4) === year);
-  const top = t => people.map(p => [p, fs.filter(s => s.pid === p.id && s.t === t).reduce((a, s) => a + sessDur(s), 0)])
-    .filter(x => x[1] > 0).sort((a,b) => b[1] - a[1]).slice(0, 5);
-  const when = okupaRange === 'all' ? 'desde siempre' : `en ${year}`;
-  const block = (t, title, quip) => {
-    const list = top(t); const P = PLACES[t]; const max = list[0]?.[1] || 1;
-    return `<div class="card okupa" style="--fc:${P.hi}">
-      <div class="ok-head"><span class="ok-ico">${icoG(t)}</span><div><h3>${title}</h3><span class="hint">Horas fichadas ${t === 'bar' ? 'en bares' : 'en discotecas'}</span></div></div>
-      ${list.length ? `<div class="ok-hero"><span class="ok-av">${av(list[0][0])}</span><div><b>${esc(list[0][0].name)}</b> ha pasado <b class="ok-big">${fmtLong(list[0][1])}</b> ${t === 'bar' ? 'en bares' : 'en discotecas'} ${when}.<div class="ok-quip">${quip}</div></div></div>
-      <ol class="ok-list">${list.map(([p, ms], i) => `<li class="${p.id === me ? 'me' : ''}"><span class="ok-pos">${i + 1}</span><span class="ok-av2">${av(p)}</span><span class="ok-name"><b>${esc(p.name)}</b><span class="ok-bar"><i style="width:${Math.max(4, Math.round(ms / max * 100))}%"></i></span></span><span class="ok-t">${fmtLong(ms)}</span></li>`).join('')}</ol>`
-      : `<p class="empty" style="padding:8px 0">Nadie ha fichado ${t === 'bar' ? 'en un bar' : 'en una discoteca'} ${when}. Sospechoso.</p>`}
-    </div>`;
-  };
-  return `<div class="sec">
-    <div class="sec-h"><h2>Los okupas</h2>
-      <div class="filters" role="group" aria-label="Periodo de los okupas"><button class="seg" data-ok="year" aria-pressed="${okupaRange === 'year'}">Este año</button><button class="seg" data-ok="all" aria-pressed="${okupaRange === 'all'}">Siempre</button></div></div>
-    <div class="two">${block('bar', 'Top 5 en bares', 'Ya le cobran alquiler.')}${block('disco', 'Top 5 en discotecas', 'Vive en la pista. El DJ le llama por su nombre.')}</div>
-  </div>`;
-}
-
-let chronLimit = 25;
 function chronEvents(range){
   const ev = [];
   allDrinks().forEach(d => { if (DMAP[d.t]) ev.push({ts:d.ts, night:d.night, pid:d.pid, icon:d.t, color:DMAP[d.t].hi, txt:`pidió ${DMAP[d.t].art}`}); });
@@ -5160,225 +5070,166 @@ const bindParts = (el, set) => el.querySelectorAll('[data-part]').forEach(b => b
   // si ibas por abajo, el apartado nuevo empieza justo debajo de los botones
   if (p && bar){ const d = p.getBoundingClientRect().top - bar.getBoundingClientRect().bottom; if (d < 0) window.scrollBy(0, d - 8); }
   enter(p); });
-let groupPart = 'ahora', statsPart = 'resumen';
-function renderGroup(){
-  const el = $('#view');
-  const drinks = allDrinks().filter(d => inRange(d.night, groupRange));
-  const alc = drinks.filter(d => d.t !== 'agua');
-  const nightsK = [...new Set(alc.map(d => d.night))].sort();
-  const byType = DRINKS.map(d => [d, alc.filter(x => x.t === d.k).length]).sort((a,b) => b[1]-a[1]);
-  const star = byType[0] && byType[0][1] ? byType[0][0].n : '–';
-  const pids = [...new Set(drinks.map(d => d.pid))].filter(person);
-  const rangeLbl = {7:'7 días', 30:'30 días', 90:'3 meses', all:'Todo'};
-  const fichR = allFich().filter(s => inRange(s.night, groupRange));
-  const fsum = t => fichR.filter(s => s.t === t).reduce((a,s) => a + sessDur(s), 0);
-  const fcnt = t => fichR.filter(s => s.t === t).length;
-  const fPids = [...new Set(fichR.map(s => s.pid))].filter(person)
-    .map(pid => [pid, fichR.filter(s => s.pid === pid).reduce((a,s) => a + sessDur(s), 0)]).sort((a,b) => b[1]-a[1]).map(x => x[0]);
-  const fByPid = (pid, t) => fichR.filter(s => s.pid === pid && s.t === t).reduce((a,s) => a + sessDur(s), 0);
-  const inside = people.map(o => [o, openSession(o.id)]).filter(x => x[1]).sort((a, b) => a[1].ts - b[1].ts), porSitio = {};
-  inside.forEach(x => { const s = x[1], k = s.place ? s.t + '|' + placeKey(s.place) : x[0].id; (porSitio[k] = porSitio[k] || []).push(x); });
-  const nowHtml = `<div class="sec"><div class="sec-h"><h2>Ahora mismo</h2><span class="eyebrow">Quién está fichado</span></div>
-    ${inside.length ? `<div class="now-l">${Object.values(porSitio).sort((a, b) => b.length - a.length).map(l => { const s = l[0][1], yo = l.some(x => x[0].id === me), otro = l.find(x => x[0].id !== me);
-      return `<div class="now-c" style="--fc:${PLACES[s.t].hi}"><span class="now-av">${l.slice(0, 3).map(x => `<i>${av(x[0])}</i>`).join('')}</span>
-        <span class="now-t"><b>${s.place ? esc(s.place) : PLACES[s.t].n}</b><small><span class="pulse-dot"></span>${esc(nombres(l.map(x => x[0].id === me ? {name:'Tú'} : x[0])))} · <em data-since-short="${s.ts}">${shortDur(Date.now() - s.ts)}</em></small></span>
-        ${s.place ? `<a class="now-m" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.place)}" target="_blank" rel="noopener" aria-label="Cómo llegar a ${esc(s.place)}">${icoV(PIN_P)}</a>` : ''}
-        ${yo || !otro ? '' : `<button class="now-j" data-join="${esc(otro[0].id)}">Me uno</button>`}</div>`; }).join('')}</div>`
-      : `<p class="hint">Nadie está fichado ahora mismo. O están en casa, o se les ha olvidado fichar.</p>`}${casaHtml()}</div>`;
-  const hasR = fcnt('resto') > 0;
-  const timeHtml = fichR.length ? `
-    <div class="sec">
-      <div class="sec-h"><h2>Tiempo de fiesta</h2><span class="eyebrow">${rangeLbl[groupRange]}</span></div>
-      <div class="kpis ${hasR ? '' : 'k4'}">
-        <div class="kpi" style="border-color:${PLACES.bar.c}"><span>Horas en bares</span><b>${fmtH(fsum('bar'))}</b><em>${plural(fcnt('bar'),'visita','visitas')}</em></div>
-        <div class="kpi" style="border-color:${PLACES.disco.c}"><span>Horas en discotecas</span><b>${fmtH(fsum('disco'))}</b><em>${plural(fcnt('disco'),'visita','visitas')}</em></div>
-        ${hasR ? `<div class="kpi" style="border-color:${PLACES.resto.c}"><span>Horas en restaurantes</span><b>${fmtH(fsum('resto'))}</b><em>${plural(fcnt('resto'),'visita','visitas')}</em></div>` : ''}
-        <div class="kpi"><span>Media por bar</span><b>${fcnt('bar') ? shortDur(fsum('bar') / fcnt('bar')) : '–'}</b></div>
-        <div class="kpi"><span>Media por discoteca</span><b>${fcnt('disco') ? shortDur(fsum('disco') / fcnt('disco')) : '–'}</b></div>
-        ${hasR ? `<div class="kpi"><span>Media por restaurante</span><b>${shortDur(fsum('resto') / fcnt('resto'))}</b></div>` : ''}
-      </div>
-      <div class="card chart-card"><h3>Horas por persona</h3><p>Tiempo fichado en bares, discotecas${hasR ? ' y restaurantes' : ''}.</p>
-        <div class="legend"><span><i style="background:${PLACES.bar.c}"></i>Bar</span><span><i style="background:${PLACES.disco.c}"></i>Discoteca</span>${hasR ? `<span><i style="background:${PLACES.resto.c}"></i>Restaurante</span>` : ''}</div>
-        <div class="chart-box" style="height:${Math.max(140, fPids.length*44 + 50)}px"><canvas id="cTime"></canvas></div></div>
-    </div>` : '';
-  const evs = chronEvents('30');
-  const shown = evs.slice(0, chronLimit);
-  let lastNight = null;
-  const chronHtml = `<div class="sec card">
-      <div class="sec-h"><h3 style="font-size:16px">La crónica</h3><span class="eyebrow">Quién hizo qué y cuándo</span></div>
-      ${shown.length ? `<div class="chron">${shown.map(e => { const p = person(e.pid); const head = e.night !== lastNight ? `<div class="chron-day">${fmtNightLong(e.night)}</div>` : ''; lastNight = e.night;
-        return `${head}<div class="ev"><time>${fmtTime(e.ts)}</time><span class="dot" style="background:${e.color}">${svgI(e.icon)}</span><span><b>${av(p)} ${esc(p.name)}</b> ${esc(e.txt)}</span></div>`; }).join('')}</div>
-        ${evs.length > shown.length ? `<button class="seg" id="chronMore" style="justify-self:start">Ver ${Math.min(40, evs.length - shown.length)} más</button>` : ''}`
-      : `<p class="empty">Aún no ha pasado nada en este periodo.</p>`}
-    </div>`;
-  const range = `<div class="filters" role="group" aria-label="Periodo">${Object.entries(rangeLbl).map(([k,v]) => `<button class="seg" data-r="${k}" aria-pressed="${groupRange===k}">${v}</button>`).join('')}</div>`;
-  const G = groupPart;
-  el.innerHTML = partsHtml('group', G, [['ahora','Ahora'],['numeros','Números'],['okupas','Okupas'],['gente','La peña']]) + `<div class="parts-body">` + (G === 'ahora' ? nowHtml + chronHtml : G === 'okupas' ? okupasHtml() : G === 'gente' ? crewHtml() : `
-    <div class="sec">
-      ${range}
-      <div class="kpis k4">
-        <div class="kpi"><span>Bebidas</span><b>${alc.length}</b></div>
-        <div class="kpi"><span>Puntos de pedo</span><b>${fmtPts(ptsOf(alc))}</b></div>
-        <div class="kpi"><span>Noches de fiesta</span><b>${nightsK.length}</b></div>
-        <div class="kpi"><span>Bebida estrella</span><b style="font-family:var(--font-body);font-weight:800">${esc(star)}</b></div>
-      </div>
-    </div>
-    ${alc.length ? `
-    <div class="sec card chart-card">
-      <h3>Puntos por noche</h3><p>Cada barra es una noche; los colores, lo que se bebió.</p>
-      <div class="legend">${CHART_ORDER.map(k => `<span><i style="background:${DMAP[k].c}"></i>${DMAP[k].n}</span>`).join('')}</div>
-      <div class="chart-box"><canvas id="cNights"></canvas></div>
-    </div>
-    <div class="sec card chart-card">
-      <h3>Quién bebe qué</h3><p>Número de bebidas por persona.</p>
-      <div class="legend">${CHART_ORDER.map(k => `<span><i style="background:${DMAP[k].c}"></i>${DMAP[k].n}</span>`).join('')}</div>
-      <div class="chart-box" style="height:${Math.max(160, pids.length*44 + 50)}px"><canvas id="cPeople"></canvas></div>
-    </div>
-    <div class="two sec">
-      <div class="card chart-card"><h3>A qué hora cae</h3><p>Bebidas por hora.</p><div class="chart-box" style="height:220px"><canvas id="cHours"></canvas></div></div>
-      <div class="card chart-card"><h3>Qué noche sale más</h3><p>Bebidas por día de la noche.</p><div class="chart-box" style="height:220px"><canvas id="cDays"></canvas></div></div>
-    </div>
-    <div class="sec card">
-      <div class="sec-h"><h3 style="font-size:16px">La tabla completa</h3><span class="eyebrow">${rangeLbl[groupRange]}</span></div>
-      <div class="tbl-wrap"><table>
-        <thead><tr><th>Persona</th>${DRINKS.map(d => `<th>${esc(d.n)}</th>`).join('')}<th>Agua</th><th>Bar</th><th>Disco</th><th>Puntos</th></tr></thead>
-        <tbody>${pids.map(pid => { const l = drinks.filter(d => d.pid === pid); return [pid, l, ptsOf(l)]; }).sort((a,b) => b[2]-a[2]).map(([pid,l,pts]) => `<tr class="${pid===me?'me':''}"><td>${av(person(pid))} ${esc(person(pid).name)}</td>${DRINKS.map(d => `<td>${l.filter(x => x.t===d.k).length}</td>`).join('')}<td>${l.filter(x => x.t==='agua').length}</td><td>${fByPid(pid,'bar') ? fmtH(fByPid(pid,'bar')) : '–'}</td><td>${fByPid(pid,'disco') ? fmtH(fByPid(pid,'disco')) : '–'}</td><td>${fmtPts(pts)}</td></tr>`).join('')}</tbody>
-      </table></div>
-    </div>` : `<div class="sec card"><p class="empty">${dbState === 'connecting' ? 'Cargando la barra…' : 'Nadie ha apuntado nada en este periodo. Las gráficas aparecerán en cuanto caiga la primera.'}</p></div>`}
-    ${timeHtml}`) + '</div>';
-  bindParts(el, k => { groupPart = k; });
-  el.querySelectorAll('.seg[data-r]').forEach(b => b.onclick = () => { groupRange = b.dataset.r; render(); });
-  el.querySelectorAll('.now-j').forEach(b => b.onclick = () => joinFriend(b.dataset.join));
-  const cm = $('#chronMore'); if (cm) cm.onclick = () => { chronLimit += 40; softRender(); };
-  el.querySelectorAll('.seg[data-ok]').forEach(b => b.onclick = () => { okupaRange = b.dataset.ok; render(); });
-  el.querySelectorAll('.mate').forEach(b => b.onclick = () => { statsPid = b.dataset.p; setView('stats', {arriba:true}); });
-  const ib = $('#inviteBtn'); if (ib) ib.onclick = () => shareGroup(curG);
-  if (G !== 'numeros') return;
-  if (!window.Chart){ needChart(); return; }
-  const T = chartTheme();
-  if (fichR.length) charts.push(new Chart($('#cTime'), {type:'bar',
-    data:{labels:fPids.map(pid => `${emoTxt(person(pid))} ${person(pid).name}`), datasets:['bar','disco','resto'].filter(t => t !== 'resto' || fichR.some(s => s.t === 'resto')).map(t => ({label:PLACES[t].n, backgroundColor:PLACES[t].c, borderColor:T.surf, borderWidth:{right:2}, borderRadius:4, borderSkipped:'left',
-      data:fPids.map(pid => Math.round(fByPid(pid, t) / 360000) / 10)}))},
-    options:{indexAxis:'y', maintainAspectRatio:false, interaction:{mode:'index', intersect:false}, plugins:{legend:{display:false}, tooltip:{...T.tip, filter:i => i.raw > 0,
-      callbacks:{label:c => ` ${c.dataset.label}: ${fmtPts(c.raw)} h`, footer:items => 'Total: ' + fmtPts(items.reduce((s,i) => s + i.raw, 0)) + ' h'}}},
-      scales:{x:T.axis(true,{beginAtZero:true, title:{display:true, text:'horas', color:T.muted}}), y:T.axis(true,{grid:{display:false}, ticks:{color:T.ink2, font:{weight:'600', size:13}}})}}}));
-  if (!alc.length) return;
-  const nightsShown = nightsK.slice(-30);
-  charts.push(new Chart($('#cNights'), {type:'bar',
-    data:{labels:nightsShown.map(fmtNight), datasets:CHART_ORDER.map(k => ({label:DMAP[k].n, backgroundColor:DMAP[k].c, borderColor:T.surf, borderWidth:{top:2}, borderRadius:4, borderSkipped:'bottom',
-      data:nightsShown.map(n => alc.filter(d => d.night===n && d.t===k).length * DMAP[k].pts)}))},
-    options:{maintainAspectRatio:false, interaction:{mode:'index', intersect:false}, plugins:{legend:{display:false}, tooltip:{...T.tip, filter:i => i.raw > 0,
-      callbacks:{label:c => ` ${c.dataset.label}: ${fmtPts(c.raw)} pts`, footer:items => 'Total: ' + fmtPts(items.reduce((s,i) => s + i.raw, 0)) + ' pts'}}},
-      scales:{x:T.axis(true,{grid:{display:false}, ticks:{color:T.muted, maxRotation:0, autoSkipPadding:12}}), y:T.axis(true,{beginAtZero:true, title:{display:true, text:'puntos', color:T.muted}})}}}));
-  const pidsSorted = pids.map(pid => [pid, alc.filter(d => d.pid===pid).length]).sort((a,b) => b[1]-a[1]).map(x => x[0]);
-  charts.push(new Chart($('#cPeople'), {type:'bar',
-    data:{labels:pidsSorted.map(pid => `${emoTxt(person(pid))} ${person(pid).name}`), datasets:CHART_ORDER.map(k => ({label:DMAP[k].n, backgroundColor:DMAP[k].c, borderColor:T.surf, borderWidth:{right:2}, borderRadius:4, borderSkipped:'left',
-      data:pidsSorted.map(pid => alc.filter(d => d.pid===pid && d.t===k).length)}))},
-    options:{indexAxis:'y', maintainAspectRatio:false, interaction:{mode:'index', intersect:false}, plugins:{legend:{display:false}, tooltip:{...T.tip, filter:i => i.raw > 0,
-      callbacks:{footer:items => 'Total: ' + items.reduce((s,i) => s + i.raw, 0) + ' bebidas'}}},
-      scales:{x:T.axis(true,{beginAtZero:true, ticks:{color:T.muted, precision:0}}), y:T.axis(true,{grid:{display:false}, ticks:{color:T.ink2, font:{weight:'600', size:13}}})}}}));
-  const hours = [...Array.from({length:7},(_,i)=>17+i), ...Array.from({length:9},(_,i)=>i)];
-  const otherHours = alc.filter(d => !hours.includes(new Date(d.ts).getHours())).length;
-  const hLabels = hours.map(h => pad(h)+'h'); const hData = hours.map(h => alc.filter(d => new Date(d.ts).getHours() === h).length);
-  if (otherHours){ hLabels.push('resto'); hData.push(otherHours); }
-  charts.push(new Chart($('#cHours'), {type:'bar', data:{labels:hLabels, datasets:[{label:'Bebidas', data:hData, backgroundColor:T.amber, borderRadius:4, maxBarThickness:22}]},
-    options:{maintainAspectRatio:false, plugins:{legend:{display:false}, tooltip:{...T.tip, callbacks:{label:c => ` ${c.raw} bebidas`}}},
-      scales:{x:T.axis(false,{grid:{display:false}, ticks:{color:T.muted, maxRotation:0, autoSkipPadding:6}}), y:T.axis(false,{beginAtZero:true, ticks:{color:T.muted, precision:0}})}}}));
-  const order = [1,2,3,4,5,6,0];
-  charts.push(new Chart($('#cDays'), {type:'bar', data:{labels:order.map(i => DAYS[i]), datasets:[{label:'Bebidas', data:order.map(i => alc.filter(d => keyDate(d.night).getDay()===i).length), backgroundColor:T.amber, borderRadius:4, maxBarThickness:30}]},
-    options:{maintainAspectRatio:false, plugins:{legend:{display:false}, tooltip:{...T.tip, callbacks:{label:c => ` ${c.raw} bebidas`}}},
-      scales:{x:T.axis(false,{grid:{display:false}}), y:T.axis(false,{beginAtZero:true, ticks:{color:T.muted, precision:0}})}}}));
-}
-
-/* ================= TOP ================= */
-const CROWN = '<img class="crown" src="iconos/corona.webp" alt="">';
+let statsPart = 'resumen';
 const periodFilter = r => { const nowK = tonightKey(); return {night: d => d.night === nowK, month: d => d.night.slice(0,7) === nowK.slice(0,7), all: () => true}[r]; };
-function renderTop(){
-  const el = $('#view');
-  const nowK = tonightKey();
-  const drinks = allDrinks().filter(periodFilter(topRange));
-  const pids = people.map(p => p.id);
-  const rows = pids.map(pid => { const l = drinks.filter(d => d.pid === pid); const alc = l.filter(d => d.t !== 'agua');
-    const perNight = {}; alc.forEach(d => perNight[d.night] = (perNight[d.night]||0) + DMAP[d.t].pts);
-    return {pid, p:person(pid), pts:ptsOf(l), n:alc.length, bestN:Math.max(0, ...Object.values(perNight))}; })
-    .filter(r => r.n > 0).sort((a,b) => b.pts - a.pts || b.n - a.n);
-  const rangeLbl = {night:'Esta noche', month:'Este mes', all:'Siempre'};
-  const titleFor = r => topRange === 'night' ? LEVELS[levelFor(r.pts)][1] : LEVELS[levelFor(r.bestN)][1] + ' (su mejor noche)';
-  const awards = [];
-  const leader = (k, title, why) => { const c = pids.map(pid => [pid, drinks.filter(d => d.pid===pid && d.t===k).length]).sort((a,b) => b[1]-a[1]);
-    if (c[0] && c[0][1] > 0) awards.push({title, who:person(c[0][0]), why:why.replace('#', c[0][1]).replace(/\{(.*?)\|(.*?)\}/, c[0][1] === 1 ? '$1' : '$2'), k}); };
-  leader('cerveza','Barril humano','# {cerveza|cervezas}. Respeto.');
-  leader('chupito','Rey del chupito','# {chupito|chupitos} para dentro.');
-  leader('copa','Mixólogo de barra','# {copa|copas}. Hielo y fe.');
-  leader('tinto','Embajador del tinto','# {tinto|tintos} de verano.');
-  leader('vino','Sumiller de bareto','# {vino catado|vinos catados}.');
-  leader('otros','Explorador','# {bebida rara|bebidas raras}. Valiente.');
-  leader('agua','Aquaman','# {vaso|vasos} de agua. Más cabeza que nadie.');
-  const fT = allFich().filter(periodFilter(topRange));
-  [['bar','Okupa del bar','dentro de bares. Ya le cobran alquiler.'],['disco','Rey de la pista','en discotecas. No sale ni con agua caliente.'],['resto','Sibarita oficial','en restaurantes. Siempre pide postre.']].forEach(([t, title, why]) => {
-    const c = pids.map(pid => [pid, fT.filter(s => s.pid === pid && s.t === t).reduce((a,s) => a + sessDur(s), 0)]).sort((a,b) => b[1]-a[1])[0];
-    if (c && c[1] > 0) awards.push({title, who:person(c[0]), why:`${shortDur(c[1])} ${why}`, k:t});
-  });
-  const nightRows = {}; drinks.filter(d => d.t !== 'agua').forEach(d => { const k = d.pid+'|'+d.night; nightRows[k] = (nightRows[k]||0) + DMAP[d.t].pts; });
-  const legend = Object.entries(nightRows).sort((a,b) => b[1]-a[1])[0];
-  if (legend){ const [pid, n] = legend[0].split('|'); if (person(pid)) awards.unshift({title:'Noche legendaria', who:person(pid), why:`${fmtPts(legend[1])} pts el ${fmtNight(n)}.`, k:'moon'}); }
-  const late = drinks.filter(d => d.t !== 'agua').map(d => { const dt = new Date(d.ts); return [d, ((dt.getHours() - NIGHT_CUTOFF_H + 24) % 24) * 60 + dt.getMinutes()]; }).sort((a,b) => b[1]-a[1])[0];
-  if (late && person(late[0].pid)) awards.push({title:'Cierra bares', who:person(late[0].pid), why:`Pidió a las ${fmtTime(late[0].ts)}. Nadie más aguantó.`, k:'clock'});
-  const T = tavernTop(rows, drinks);
-  const sub = topRange === 'night' ? 'Noche del ' + fmtNight(nowK) : topRange === 'month' ? 'Mes de ' + ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][Number(nowK.slice(5,7))-1] : 'Desde que abrió la taberna';
-  el.innerHTML = `
-    <div class="sec" style="margin-top:2px">
-      <div class="tav-sign-wrap"><div class="tav-chains" aria-hidden="true"><i></i><i></i></div>
-        <div class="tav-sign"><h2>El Top<br>de la Taberna</h2><small>${esc(sub)}</small></div></div>
-      <div class="tav-filters" role="group" aria-label="Periodo">${Object.entries(rangeLbl).map(([k,v]) => `<button class="seg" data-r="${k}" aria-pressed="${topRange===k}">${v}</button>`).join('')}</div>
-      ${rows.length ? T.barrels + T.sayings : `<div class="board" style="margin-top:14px"><p class="empty" style="font-family:var(--font-chalk);font-size:22px">${topRange === 'night' ? 'La taberna acaba de abrir. Aún no ha bebido nadie.' : 'Barriles vacíos. Que empiece la ronda.'}</p></div>`}
-    </div>
-    ${T.plaques}${T.parroquia}${T.bill}
-    ${nochesG().length && !(topRange === 'night' && rows.length) ? '<div class="sec"><button class="seg ct-abre" data-cuenta="todas">Ver las cuentas, noche a noche</button></div>' : ''}
-    ${anoCuenta() ? `<div class="sec"><button class="seg ct-abre" data-cuenta="ano">La cuenta de ${anoCuenta()}</button></div>` : ''}
-    ${awards.length ? `<div class="sec"><div class="sec-h"><h2>Premios</h2><span class="eyebrow">${esc(rangeLbl[topRange])}</span></div>
-      <div class="awards">${awards.map(a => { const d = DMAP[a.k] || PLACES[a.k]; return `<div class="award"><span class="medal" style="background:${d ? d.hi : '#F2B33D'}">${icoG(a.k)}</span><h3>${esc(a.title)}</h3><div class="w">${av(a.who)} ${esc(a.who.name)}</div><div class="why">${esc(a.why)}</div></div>`; }).join('')}</div></div>` : ''}
-    <div class="sec board" style="padding-block:18px 22px">
-      <h2 style="font-size:32px">Así puntúa el bar</h2>
-      <div class="sub">Cuanto más fuerte, más puntos de pedo</div>
-      <div class="scale">${[...DRINKS].sort((a,b) => b.pts - a.pts).map(d => `<div><span>${esc(d.n)}</span><b>${fmtPts(d.pts)}</b></div>`).join('')}<div><span>Agua</span><b>0</b></div></div>
-      <div class="levels">${LEVELS.map(l => `<span>${l[0]}+ ${esc(l[1])}</span>`).join(' · ')}</div>
-      <div class="sub" style="margin-top:14px">Cada noche va de las ${NIGHT_CUTOFF_H}:00 a las ${NIGHT_CUTOFF_H}:00 del día siguiente. Lo de las 4 de la mañana cuenta para la noche de antes.</div>
-    </div>`;
-  el.querySelectorAll('.seg[data-r]').forEach(b => b.onclick = () => { topRange = b.dataset.r; render(); });
-  el.querySelectorAll('[data-cuenta]').forEach(b => b.onclick = () => openCuenta(b.dataset.cuenta === 'ano' ? {y:anoCuenta()} : b.dataset.cuenta ? {} : {k:tonightKey()}));
+const LITROS = {cerveza:.25, copa:.25, chupito:.04, tinto:.3, vino:.15, otros:.2, agua:0};
+
+/* ================= CUADRILLA: El grupo, El top y Pruebas =================
+   Las tres pantallas comparten plantilla: un selector, un objeto protagonista y una sola ficha de color con lo importante. */
+const MS_C = ['#C8412B', '#1F5B43', '#24509C', '#7A2B52', '#A35A12', '#146B70', '#4B3A8C', '#8A3324'], MS_R = {night:'Esta noche', month:'Este mes', all:'Siempre'};
+const msColor = pid => MS_C[Math.max(0, [...people].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0) || a.id.localeCompare(b.id)).findIndex(p => p.id === pid)) % MS_C.length];
+const MS_UN = {cerveza:['cerveza', 'cervezas'], copa:['copa', 'copas'], chupito:['chupito', 'chupitos'], tinto:['tinto', 'tintos'], vino:['vino', 'vinos'], otros:['rara', 'raras'], agua:['agua', 'aguas']};
+const msI = {casa:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', camino:'<path d="M5 12h13M13 6l6 6-6 6"/>', luna:'<path d="M20 14.500A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.500z"/>', mas:'<path d="M12 5v14M5 12h14"/>', todos:VIEWS.group.i, pulgar:'<path d="M7 11v9H4v-9zM7 11l4-7a2.2 2.2 0 0 1 2.5 2.500L13 10h5.500a2 2 0 0 1 2 2.400l-1.2 6A2 2 0 0 1 17.3 20H7"/>', foto:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', galeria:'<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M5 17l5-5 3 3 2-2 4 4"/>', cita:'<path d="M9 7H5v5h4v-1c0 2-1 3-3 4M19 7h-4v5h4v-1c0 2-1 3-3 4"/>'};
+// la ficha: arriba a la izquierda lleva una muesca con una etiqueta negra
+const msFicha = o => `<div class="ms-f" style="--k:${o.color}"><div class="ms-n"><span class="ms-e">${o.etq}</span></div><div class="ms-d">${o.dcha || ''}</div><div class="ms-b">
+    <div class="ms-t"><h2>${o.tit}</h2><strong>${o.val || ''}</strong></div>${o.txt ? `<p>${o.txt}</p>` : ''}${o.chips && o.chips.length ? `<div class="ms-c">${o.chips.map(c => `<span>${c}</span>`).join('')}</div>` : ''}${o.medio || ''}${o.cta || ''}</div></div>`;
+const msPeriodo = r => `<div class="ms-s" role="group" aria-label="Periodo">${Object.entries(MS_R).map(([k, v]) => `<button data-mr="${k}" aria-pressed="${k === r}">${v}</button>`).join('')}</div>`;
+const msCta = (id, ico, txt, dcha) => `<button class="ms-x" id="${id}">${icoV(ico)}<b>${txt}</b><span>${dcha || ''}</span></button>`;
+let ms = {r:null, quien:null, cat:'puntos', foto:null, modo:'new', de:0}, msViejo = {};
+const msBebe = (r, pid) => { const f = periodFilter(r); return allDrinks().filter(d => DMAP[d.t] && person(d.pid) && (!pid || d.pid === pid) && f(d)); };
+const msCuenta = l => Object.fromEntries([...DRINKS.map(d => d.k), 'agua'].map(k => [k, l.filter(d => d.t === k).length]));
+function msRango(){ if (!ms.r) ms.r = ['night', 'month', 'all'].find(r => msBebe(r).some(d => d.t !== 'agua')) || 'night'; return ms.r; }
+// deslizar el protagonista a los lados: lo sigue el dedo y, si pasa de un punto, cambia
+function msDesliza(el, capa, pasa){
+  let x0 = null, y0 = 0, dx = 0, on = false, t0 = 0; const C = () => typeof capa === 'function' ? capa() : capa;
+  el.onpointerdown = e => { if (e.button || e.target.closest('label,[data-like]')) return; x0 = e.clientX; y0 = e.clientY; dx = 0; on = false; t0 = performance.now(); };
+  el.onpointermove = e => { if (x0 == null) return; dx = e.clientX - x0; if (!on){ if (Math.abs(dx) < 7) return; if (Math.abs(e.clientY - y0) > Math.abs(dx)){ x0 = null; return; } on = true; try { el.setPointerCapture(e.pointerId); } catch(z){} } holdAnim(600); const c = C(); c.style.transition = 'none'; c.style.transform = `translateX(${dx}px) rotate(${dx * .02}deg)`; };
+  const fin = e => { if (x0 == null) return; x0 = null; if (!on) return; el.dataset.movido = 1; setTimeout(() => delete el.dataset.movido, 60); const v = Math.abs(dx) / Math.max(1, performance.now() - t0), c = C(), ok = e.type === 'pointerup' && (Math.abs(dx) > 70 || (Math.abs(dx) > 24 && v > .45)); if (ok && pasa(dx < 0 ? 1 : -1, dx) !== false) return; c.style.transition = 'transform .45s cubic-bezier(.2,1.4,.4,1)'; c.style.transform = ''; };
+  el.onpointerup = el.onpointercancel = fin;
+}
+// el texto de la ficha cambia por piezas, de arriba abajo, sin repintar la página
+function msCambia(host, html, dir = 1){
+  const v = host.querySelector('.ms-f'), t = document.createElement('div'); t.innerHTML = html; const n = t.firstElementChild; if (!v || RM){ v ? v.replaceWith(n) : host.append(n); return n; }
+  const h0 = v.offsetHeight, k0 = getComputedStyle(v).backgroundColor; v.replaceWith(n); const h1 = n.offsetHeight; holdAnim(700);
+  n.animate([{backgroundColor:k0}, {backgroundColor:getComputedStyle(n).backgroundColor}], {duration:380, easing:'ease-out'}); if (Math.abs(h1 - h0) > 2){ n.style.overflow = 'clip'; n.animate([{height:h0 + 'px'}, {height:h1 + 'px'}], {duration:340, easing:EASE}).onfinish = () => { n.style.overflow = ''; }; }
+  n.querySelectorAll('.ms-e,.ms-d,.ms-t h2,.ms-t strong,.ms-b>p,.ms-c>span').forEach((e, i) => e.animate([{opacity:0, transform:`translateX(${dir * 16}px)`, filter:'blur(5px)'}, {opacity:1, transform:'none', filter:'blur(0)'}], {duration:360, delay:i * 32, easing:EASE, fill:'backwards'})); return n;
+}
+const msEntra = el => { if (quietly || RM) return; el.classList.add('entra'); holdAnim(1300); setTimeout(() => el.classList.remove('entra'), 1300); };
+
+/* ---------- El grupo: la bandeja ---------- */
+const BJ_F = {1:[1], 2:[2], 3:[1, 2], 4:[2, 2], 5:[2, 3], 6:[3, 3], 7:[3, 4], 8:[4, 4], 9:[2, 3, 4], 10:[3, 3, 4], 11:[3, 4, 4], 12:[4, 4, 4]};
+// hasta doce vasos en la bandeja; si hay más, se reparten en proporción (el total exacto va en la ficha)
+function bjVasos(l){
+  const c = msCuenta(l), ks = DRINKS.map(d => d.k).filter(k => c[k]), tot = ks.reduce((a, k) => a + c[k], 0); let q = Object.fromEntries(ks.map(k => [k, c[k]]));
+  if (tot > 12){ q = Object.fromEntries(ks.map(k => [k, Math.max(1, Math.floor(c[k] / tot * 12))])); while (ks.reduce((a, k) => a + q[k], 0) > 12) q[ks.reduce((a, k) => q[k] > q[a] ? k : a, ks[0])]--; }
+  const v = []; let hay = true, i = 0; while (hay){ hay = false; ks.forEach(k => { if (i < q[k]){ v.push({k}); hay = true; } }); i++; } return v;
+}
+function bjSitios(n){ const f = BJ_F[n] || [], S = n < 3 ? 150 : n < 5 ? 128 : n < 7 ? 112 : n < 9 ? 100 : 92, out = []; f.forEach((m, r) => { const y = (r - (f.length - 1) / 2) * (f.length > 2 ? 27 : 38), an = Math.min(S * .74, 250 / m) * (1 - Math.abs(y) * .0016); for (let i = 0; i < m; i++) out.push({x:(i - (m - 1) / 2) * an, y, s:S * (1 + y * .0022)}); }); return out; }
+function bjPinta(capa, l, modo){ // modo: 'cae' (todas de nuevo), 'suma' (solo las que faltan) o nada
+  const v = bjVasos(l), p = bjSitios(v.length), antes = capa.childElementCount; capa.innerHTML = v.map((b, i) => `<span class="bj-v" style="--x:${p[i].x.toFixed(1)}px;--y:${p[i].y.toFixed(1)}px;--s:${p[i].s.toFixed(0)}px"><i></i>${rwArt(b.k)}</span>`).join('') + (v.length ? '' : `<b class="bj-0">${l.length ? 'Solo agua. Bien.' : 'Ni una. De momento.'}</b>`);
+  if (RM || !modo) return; const ns = [...capa.children].slice(modo === 'suma' ? antes : 0), b = capa.previousElementSibling; holdAnim(500 + ns.length * 75);
+  ns.forEach((e, i) => { const d = 120 + i * 70, g = e.querySelector('svg,img'); if (!g) return; g.animate([{transform:'translateY(-300px) rotate(-16deg)', opacity:0}, {opacity:1, offset:.18}, {transform:'translateY(0) rotate(0) scale(1.08,.88)', offset:.56, easing:'ease-out'}, {transform:'translateY(-13px) rotate(3deg) scale(.98,1.03)', offset:.74, easing:'ease-in'}, {transform:'none'}], {duration:560, delay:d, easing:'cubic-bezier(.5,0,.9,.6)', fill:'backwards'}); e.firstElementChild.animate([{opacity:0, transform:'scale(.3)'}, {opacity:1, transform:'none'}], {duration:310, delay:d, fill:'backwards'}); });
+  if (ns.length && b) b.animate([0, 1, -.8, .5, -.3, 0].map(q => ({transform:`rotate(${q}deg)`})), {duration:900, delay:430, easing:'ease-out'});
+}
+function msDonde(pid){ // en una etiqueta: dónde anda
+  const s = openSession(pid); if (s) return {on:true, s, etq:`<i class="on"></i>${esc(s.place || PLACES[s.t].n)}`, dcha:`<em data-since-short="${s.ts}">${shortDur(Date.now() - s.ts)}</em> dentro`};
+  const u = vuelta(pid); return u ? u.t === 'casa' ? {etq:`${icoV(msI.casa)}En casa`} : {etq:`${icoV(msI.camino)}De camino a casa`} : {etq:`${icoV(msI.luna)}Sin fichar`};
+}
+function grFicha(){
+  const r = msRango(), pid = ms.quien, p = pid && person(pid), l = msBebe(r, pid), c = msCuenta(l), chips = Object.entries(c).filter(x => x[1]).map(([k, n]) => `${n} ${MS_UN[k][n > 1 ? 1 : 0]}`), alc = l.filter(d => d.t !== 'agua'), orden = people.map(q => [q.id, ptsOf(msBebe(r, q.id))]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
+  if (!p){ const dentro = people.filter(q => openSession(q.id)), lit = alc.reduce((a, d) => a + (LITROS[d.t] || 0), 0);
+    return msFicha({color:'#241A16', etq:dentro.length ? `<i class="on"></i>${dentro.length} ${dentro.length > 1 ? 'fuera' : 'fuera'} ahora` : `${icoV(msI.luna)}Nadie fuera`, dcha:orden.length ? `${orden.length} de ${people.length} ${r === 'night' ? 'bebiendo' : 'han bebido'}` : '', tit:'La cuadrilla', val:`${fmtPts(ptsOf(alc))} pts`,
+      txt:alc.length ? `${fmtPts(lit)} litros entre todos. ${orden[0] ? `${esc(person(orden[0][0]).name)} lleva ${orden.length > 1 ? 'la delantera' : 'toda la culpa'}.` : ''}` : 'Bandeja limpia. Alguien tiene que empezar.', chips, medio:msPeriodo(r), cta:nochesG().length ? msCta('msCuenta', '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', 'Ver la cuenta', r === 'night' ? 'de la noche' : 'noche a noche') : ''}); }
+  const d = msDonde(pid), pos = orden.findIndex(x => x[0] === pid), yo = pid === me, mio = openSession(me), junto = d.on && !yo && !(mio && mio.t === d.s.t && placeKey(mio.place) === placeKey(d.s.place));
+  return msFicha({color:msColor(pid), etq:d.etq, dcha:d.dcha || (pos >= 0 ? `${pos + 1}.º de ${orden.length}` : ''), tit:esc(p.name), val:`${fmtPts(ptsOf(l))} pts`, txt:`«${esc(frasesAsignadas()[pid])}»`, chips, medio:msPeriodo(r),
+    cta:junto ? msCta('msUne', PIN_P, 'Me uno', esc(d.s.place || PLACES[d.s.t].en)) : msCta('msVer', VIEWS.stats.i, yo ? 'Ver mis números' : 'Ver sus números', '')});
+}
+function renderGroup(){
+  const el = $('#view'), r = msRango(); if (ms.quien && !person(ms.quien)) ms.quien = null;
+  const gente = [...people].map(p => [p, !!openSession(p.id), ptsOf(msBebe('night', p.id))]).sort((a, b) => b[1] - a[1] || b[2] - a[2] || a[0].name.localeCompare(b[0].name, 'es')).map(x => x[0]), ids = [null, ...gente.map(p => p.id)];
+  el.innerHTML = `<section class="ms" id="ms"><div class="ms-g" role="tablist" aria-label="De quién es la bandeja"><button role="tab" data-q="" aria-selected="${!ms.quien}"><span class="ms-o">${icoV(HUBS.cuadrilla.i)}</span><small>Todos</small></button>${gente.map(p => `<button role="tab" data-q="${esc(p.id)}" aria-selected="${ms.quien === p.id}"><span class="ms-o">${av(p)}</span>${openSession(p.id) ? '<i class="on"></i>' : ''}<small>${esc(p.name)}</small></button>`).join('')}<button data-inv><span class="ms-o">${icoV(msI.mas)}</span><small>Invitar</small></button></div>
+    <div class="ms-h bj" id="bj"><div class="bj-b" aria-hidden="true"><i></i></div><div class="bj-c" id="bjC"></div></div>${grFicha()}
+    <button class="ms-l" id="msCro">Todo lo que ha pasado</button></section>`;
+  const S = el.querySelector('#ms'), capa = el.querySelector('#bjC'), firma = l => l.length; const l0 = msBebe(r, ms.quien), clave = `${r}|${ms.quien}`;
+  capa.innerHTML = '<span></span>'.repeat(quietly && msViejo.bj === clave ? Math.min(12, msViejo.n) : 0); bjPinta(capa, l0, quietly ? msViejo.bj === clave && msViejo.n < bjVasos(l0).length ? 'suma' : '' : 'cae'); msViejo.bj = clave; msViejo.n = bjVasos(l0).length; msEntra(S);
+  const liga = () => {
+    S.querySelectorAll('[data-mr]').forEach(b => b.onclick = () => { if (ms.r === b.dataset.mr) return; vib(6); ms.r = b.dataset.mr; va(ms.quien, 1, true); });
+    const q = i => S.querySelector(i), u = q('#msUne'), v = q('#msVer'), k = q('#msCuenta'); if (u) u.onclick = () => joinFriend(ms.quien); if (v) v.onclick = () => { statsPid = ms.quien; setView('stats', {arriba:true}); }; if (k) k.onclick = () => openCuenta(ms.r === 'night' ? {k:tonightKey()} : {});
+  };
+  const va = (id, dir, mismo, dx = 0) => { if (id === ms.quien && !mismo) return; ms.quien = id; vib(6); S.querySelectorAll('[data-q]').forEach(b => { const s = b.dataset.q === (id || ''); b.setAttribute('aria-selected', String(s)); if (s) b.parentElement.scrollTo({left:b.offsetLeft - b.parentElement.clientWidth / 2 + b.offsetWidth / 2, behavior:RM ? 'auto' : 'smooth'}); });
+    const l = msBebe(ms.r, id), pon = () => { capa.style.transition = 'none'; capa.style.transform = ''; bjPinta(capa, l, 'cae'); }; msViejo.bj = `${ms.r}|${id}`; msViejo.n = bjVasos(l).length;
+    if (RM || !capa.animate) pon(); else { holdAnim(900); const a = capa.animate([{transform:`translateX(${dx}px)`, opacity:1}, {transform:`translateX(${-dir * 420}px) rotate(${-dir * 5}deg)`, opacity:0}], {duration:190, easing:'cubic-bezier(.4,0,1,.6)'}); a.onfinish = pon; } msCambia(S, grFicha(), dir); S.append(S.querySelector('#msCro')); liga(); };
+  S.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { const id = b.dataset.q || null; va(id, Math.sign(ids.indexOf(id) - ids.indexOf(ms.quien)) || 1); });
+  S.querySelector('[data-inv]').onclick = () => shareGroup(curG); S.querySelector('#msCro').onclick = openCronica;
+  msDesliza(S.querySelector('#bj'), capa, (d, dx) => { va(ids[(ids.indexOf(ms.quien) + d + ids.length) % ids.length], d, false, dx); }); liga();
+}
+function openCronica(){
+  const evs = chronEvents('30').slice(0, 60); let u = null;
+  sheet(`<div class="bar-sh"><div class="bar-h"><h2>Todo lo que ha pasado</h2></div>${evs.length ? `<div class="cr-l">${evs.map(e => { const p = person(e.pid), h = e.night !== u ? `<h3>${e.night === tonightKey() ? 'Esta noche' : fmtNightLong(e.night)}</h3>` : ''; u = e.night; return `${h}<div class="cr-e"><time>${fmtTime(e.ts)}</time><span>${av(p)}</span><p><b>${esc(p.name)}</b> ${esc(e.txt)}</p></div>`; }).join('')}</div>` : '<p class="hint">Todavía nada. Qué raro.</p>'}</div>`, {label:'Todo lo que ha pasado'}).el.firstElementChild.style.touchAction = 'pan-y';
 }
 
-const TAV_TITLES = ['Rey de la Barra','Escudero del Grifo','Aprendiz de Borracho','Calientabancos','Sobrio de Guardia'];
-const TAV_QUIPS = [
-  ['El tabernero ya le guarda taburete.','Su hígado ha pedido la baja voluntaria.','Tiene más cuenta abierta que el bar.','Le llaman el Grifo Humano.','Los camareros le saludan por su nombre.'],
-  ['A una ronda de la corona.','Bebe con ambición, pero le falta fe.','Plata en la barra, oro en la resaca.','Siempre el segundo. Como el pan.'],
-  ['Bronce, que también brilla.','Promete. Su madre no está orgullosa.','Va bien, pero se toma su tiempo.','Último del podio, primero en pedir kebab.'],
-  ['Ni podio ni vergüenza. Tibio.','Se pide agua entre ronda y ronda. Sospechoso.','Casi, pero no.'],
-  ['Alguien tiene que conducir.','Bebe para socializar. Qué aburrido.','Viene por el ambiente, dice.']
-];
-const LITROS = {cerveza:.25, copa:.25, chupito:.04, tinto:.3, vino:.15, otros:.2, agua:0};
-const tavQuip = (pid, i) => { const q = TAV_QUIPS[i]; return q[(hashStr(pid + topRange) + i) % q.length]; };
-const FOAM_SVG = '<svg class="foam" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h10v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" fill="#F2B33D" stroke="#3A2603" stroke-width="1.4"/><path d="M15 10h2a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-2" fill="none" stroke="#3A2603" stroke-width="1.6"/><path d="M4.5 8.5a2.5 2.5 0 0 1 3-3.4 2.6 2.6 0 0 1 5 0 2.4 2.4 0 0 1 3 3.4z" fill="#FFF6E0" stroke="#3A2603" stroke-width="1.2"/></svg>';
-function tavernTop(rows, drinks){
-  const favOf = pid => { const f = DRINKS.map(d => [d, drinks.filter(x => x.pid === pid && x.t === d.k).length]).sort((a,b) => b[1]-a[1])[0]; return f && f[1] ? f[0].n.toLowerCase() : null; };
-  const top3 = rows.slice(0, 3), next = rows.slice(3, 5), rest = rows.slice(5);
-  const barrels = `<div class="tav-stage"><div class="barrels">${[0,1,2].map(i => { const r = top3[i]; if (!r) return `<div class="bslot b${i+1}"></div>`;
-      return `<div class="bslot b${i+1}"><div class="bav">${i === 0 ? CROWN : ''}${av(r.p)}${i === 0 ? FOAM_SVG : ''}</div>
-        <div class="btitle">${TAV_TITLES[i]}</div><div class="bname">${esc(r.p.name)}</div>
-        <div class="barrel">${i === 0 ? '<span class="drip"></span>' : ''}<b>${i+1}</b><span class="bpts">${fmtPts(r.pts)} pts</span></div></div>`; }).join('')}</div><div class="tav-floor"></div></div>`;
-  const sayings = `<div class="sayings">${top3.map((r, i) => { const f = favOf(r.pid);
-      return `<div class="saying" style="animation-delay:${i*90}ms"><span class="sp g${i+1}">${i+1}</span><span class="st"><b>${esc(r.p.name)}, ${TAV_TITLES[i]}</b><i>«${esc(tavQuip(r.pid, i))}»</i><span>${fmtPts(r.pts)} pts · ${plural(r.n,'bebida','bebidas')}${f ? ' · lo suyo: ' + esc(f) : ''}</span></span><span class="sav">${av(r.p)}</span></div>`; }).join('')}</div>`;
-  const plaques = next.length ? `<div class="sec"><div class="sec-h"><h2>Placas de honor (más o menos)</h2></div><div class="plaques">${next.map((r, j) => { const i = j + 3;
-      return `<div class="plaque" style="animation-delay:${j*90}ms"><span class="pp">${i+1}.º · ${TAV_TITLES[i]}</span><span class="pav">${av(r.p)}</span><b>${esc(r.p.name)}</b><i>«${esc(tavQuip(r.pid, i))}»</i><small>${fmtPts(r.pts)} pts</small></div>`; }).join('')}</div></div>` : '';
-  const parroquia = rest.length ? `<div class="sec"><div class="sec-h"><h2>Y el resto de la parroquia</h2></div><div class="parroquia">${rest.map((r, j) => `<span>${av(r.p)}${esc(r.p.name)} <em>${j+6}.º · ${fmtPts(r.pts)}</em></span>`).join('')}</div></div>` : '';
-  const lit = drinks.reduce((a, d) => a + (LITROS[d.t] || 0), 0), nDr = drinks.filter(d => d.t !== 'agua').length;
-  const bill = nDr ? `<div class="sec"><div class="tab-bill"><h3>La cuenta del tabernero</h3>
-      ${DRINKS.map(d => [d, drinks.filter(x => x.t === d.k).length]).filter(x => x[1]).map(([d, n]) => `<div class="ln"><span>${n} × ${esc(d.n)}</span><span>${fmtPts(n * d.pts)} pts</span></div>`).join('')}
-      <div class="ln tot"><span>TOTAL</span><span>${fmtPts(ptsOf(drinks))} pts</span></div>
-      <div class="fn">Unos ${fmtPts(lit)} litros entre todos${lit >= 1.5 ? `: ${fmtPts(lit / 1.5)} botellas de agua de las grandes, pero sin agua` : ''}. Gracias por su visita.</div></div>${topRange === 'night' ? '<button class="btn ct-abre" data-cuenta>Compartir la cuenta</button>' : ''}</div>` : '';
-  return {barrels, sayings, plaques, parroquia, bill};
+/* ---------- El top: los vasos ---------- */
+const TP = {
+  puntos:{n:'El más pedo', k:'#C8412B', liq:['#FFC94A', '#EE9A16'], et:'Rey de la barra', un:v => `${fmtPts(v)} pts`, q:['Los camareros le saludan por su nombre.', 'Tiene más cuenta abierta que el bar.', 'Su hígado ha pedido la baja voluntaria.', 'Le llaman el Grifo Humano.']},
+  cerveza:{n:'Cervezas', k:'#96600B', et:'Barril humano', q:['Respeto. Y mucho baño.', 'Si le cortas, sale espuma.']}, copa:{n:'Copas', k:'#1F5C9E', et:'Mixólogo de barra', q:['Hielo, fe y poca memoria.', '«La última y nos vamos», dice.']}, chupito:{n:'Chupitos', k:'#B02A6B', et:'Rey del chupito', q:['Para dentro y sin pestañear.', 'Arriba, abajo y adiós.']},
+  tinto:{n:'Tintos', k:'#B5362C', et:'Embajador del tinto', q:['Para él siempre es agosto.', 'Con limón, que es más sano.']}, vino:{n:'Vinos', k:'#6B2748', et:'Sumiller de bareto', q:['Le nota matices a madera. De la barra.', 'Lo huele, lo gira y se lo bebe igual.']}, otros:{n:'Raras', k:'#2F6B3A', et:'Explorador', q:['Pide lo que nadie sabe pronunciar.']},
+  agua:{n:'Agua', k:'#146B8C', et:'Aquaman', liq:['#8FE3FF', '#2C9BD6'], q:['Más cabeza que nadie. Mañana se ríe él.', 'El único que se acordará de todo.']},
+  bar:{n:'Horas de bar', k:'#1F5B43', liq:['#8AD6A4', '#2F8F63'], et:'Okupa del bar', un:v => shortDur(v), q:['Ya le cobran alquiler.', 'Tiene llave.']}, disco:{n:'Horas de disco', k:'#4B3A8C', liq:['#C4A8FF', '#7A55D6'], et:'Rey de la pista', un:v => shortDur(v), q:['No sale ni con agua caliente.', 'El DJ le llama por su nombre.']}};
+function tpFilas(cat, r){
+  const f = periodFilter(r), v = cat === 'bar' || cat === 'disco' ? pid => allFich().filter(s => s.pid === pid && s.t === cat).filter(f).reduce((a, s) => a + sessDur(s), 0) : cat === 'puntos' ? pid => ptsOf(msBebe(r, pid)) : pid => msBebe(r, pid).filter(d => d.t === cat).length;
+  return people.map(p => ({p, v:v(p.id)})).filter(x => x.v > 0).sort((a, b) => b.v - a.v || a.p.name.localeCompare(b.p.name, 'es'));
 }
+const tpUn = (cat, v) => TP[cat].un ? TP[cat].un(v) : `${v} ${MS_UN[cat][v > 1 ? 1 : 0]}`, tpCorto = (cat, v) => cat === 'puntos' ? fmtPts(v < 100 ? v : Math.round(v)) : cat === 'bar' || cat === 'disco' ? shortDur(v).replace(/ (\d+)( min)?$/, '') : String(v);
+function tpFicha(){
+  const c = TP[ms.cat], f = tpFilas(ms.cat, ms.r), g = f[0], resto = f.slice(5); if (!g) return msFicha({color:'#241A16', etq:c.et, tit:'Vacante', val:'', txt:'Aquí no ha bebido nadie todavía. El puesto está libre.', medio:msPeriodo(ms.r)});
+  const s = f[1], emp = f.filter(x => x.v === g.v); return msFicha({color:c.k, etq:c.et, dcha:s && emp.length < 2 ? `saca ${tpUn(ms.cat, Math.round((g.v - s.v) * 10) / 10)} a ${esc(s.p.name)}` : '', tit:emp.length > 1 ? 'Empate' : esc(g.p.name), val:tpUn(ms.cat, g.v), txt:emp.length > 1 ? `${esc(nombres(emp.map(x => x.p)))}, a la vez. Hace falta otra ronda.` : c.q[hashStr(g.p.id + ms.cat + ms.r) % c.q.length],
+    medio:(resto.length ? `<div class="ms-m"><span><b>Los demás</b><small>también cuentan</small></span>${resto.slice(0, 4).map(x => `<span class="ms-q"><i>${av(x.p)}</i>${tpCorto(ms.cat, x.v)}</span>`).join('')}</div>` : '') + msPeriodo(ms.r), cta:nochesG().length ? msCta('tpC', '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', anoCuenta() && ms.r === 'all' ? `La cuenta de ${anoCuenta()}` : 'Ver la cuenta', ms.r === 'night' ? 'de la noche' : '') : ''});
+}
+const VS_D = 'M5 7L14 188Q15 197 24 197H48Q57 197 58 188L67 7', VS_I = 'M7 6L15.5 183Q16 189 22 189H50Q56 189 56.5 183L65 6Z';
+let tpM = {}; // por persona: nivel y oleaje de su vaso
+function tpVasos(host, anima){
+  const c = TP[ms.cat], f = tpFilas(ms.cat, ms.r).slice(0, 5), max = f[0] ? f[0].v : 1, W = host.clientWidth || 360, n = Math.max(3, f.length), an = Math.min(92, W / n), liq = c.liq || LIQ[ms.cat], viejos = Object.fromEntries([...host.querySelectorAll('.vs:not(.fuera)')].map(e => [e.dataset.p, e]));
+  const G = host.parentElement.style; G.setProperty('--a', liq[0]); G.setProperty('--b', liq[1]); const espuma = ms.cat === 'puntos' || ms.cat === 'cerveza';
+  f.forEach((x, i) => { let e = viejos[x.p.id]; const px = (i - (f.length - 1) / 2) * an + W / 2; delete viejos[x.p.id];
+    if (!e){ e = document.createElement('button'); e.className = 'vs'; e.dataset.p = x.p.id; e.innerHTML = `<svg viewBox="0 0 72 200" aria-hidden="true"><path class="vs-f" d="${VS_D}Z"/><g clip-path="url(#vsC)"><path class="vs-l"/><path class="vs-e"/><g class="vs-b">${[0, 1, 2, 3].map(j => `<circle cx="${20 + j * 10}" cy="0" r="${1.6 + j % 2}"/>`).join('')}</g></g><path class="vs-r" d="${VS_D}"/><ellipse class="vs-o" cx="36" cy="7" rx="31" ry="4.5"/><path class="vs-z" d="M15 22L21.5 168"/></svg><span class="vs-c"><i></i>${av(x.p)}</span><b></b><small></small>`; host.append(e); if (anima && !RM) e.animate([{opacity:0, translate:'0 40px'}, {opacity:1, translate:'0 0'}], {duration:420, delay:80 + i * 70, easing:EASE, fill:'backwards'}); else tpM[x.p.id] = null; e.style.transition = 'none'; e.style.transform = `translateX(${px - 36}px)`; void e.offsetWidth; e.style.transition = ''; }
+    e.style.transform = `translateX(${px - 36}px)`; e.classList.toggle('uno', !i); e.setAttribute('aria-label', `${i + 1}. ${x.p.name}, ${tpUn(ms.cat, x.v)}`); e.querySelector('b').textContent = tpCorto(ms.cat, x.v); e.querySelector('small').textContent = x.p.name; e.onclick = () => { ms.quien = x.p.id; setView('group', {arriba:true}); };
+    const m = tpM[x.p.id] = tpM[x.p.id] || {y:anima && !RM ? 0 : null, v:0, o:0, w:0}; m.to = .1 + .74 * x.v / max; if (m.y == null) m.y = m.to; m.t0 = performance.now() + (anima ? 160 + i * 90 : 0); m.o = anima && !RM ? 1 : 0; m.e = e; m.esp = espuma; m.f = i * 1.7; });
+  Object.values(viejos).forEach(e => { delete tpM[e.dataset.p]; if (RM) return e.remove(); e.classList.add('fuera'); e.animate([{opacity:1}, {opacity:0, translate:'0 50px'}], {duration:220, easing:'ease-in', fill:'forwards'}).onfinish = () => e.remove(); });
+  let u = performance.now(); const dib = m => { const Y = 189 - 180 * m.y, a = m.o * 7, P = q => Y + Math.sin(q / 72 * 5.2 + m.w + m.f) * a, d = `M-2 ${P(0).toFixed(1)}` + [12, 24, 36, 48, 60, 74].map(q => `L${q} ${P(q).toFixed(1)}`).join(''), s = m.e; s.querySelector('.vs-l').setAttribute('d', d + 'V200H-2Z'); s.querySelector('.vs-e').setAttribute('d', m.esp ? d + `V${(Y + 13).toFixed(1)}q-6 6-12 0t-13 0-13 0-13 0-13 0-14 0Z` : ''); const g = Math.atan2(P(50) - P(22), 28) * 57, c2 = s.querySelector('.vs-c'); c2.style.transform = `translate(-50%,${(P(36) * 1 - 33).toFixed(1)}px) rotate(${(g * .8).toFixed(1)}deg)`; s.querySelectorAll('.vs-b circle').forEach((b, j) => { const z = ((m.w * .16 + j * .27) % 1); b.setAttribute('cy', (189 - z * 180 * m.y).toFixed(1)); b.setAttribute('opacity', (m.o * .9 * (1 - z)).toFixed(2)); }); };
+  if (anima && !RM) holdAnim(2300);
+  const paso = t => { if (!host.isConnected) return; const dt = Math.min(.034, (t - u) / 1000); u = t; let vivo = false; Object.values(tpM).forEach(m => { if (!m || !m.e.isConnected || t < m.t0){ if (m && t < m.t0) vivo = true; return; } m.v += ((m.to - m.y) * 46 - m.v * 8.5) * dt; m.y += m.v * dt; m.w += dt * 7; m.o = Math.max(Math.min(1, Math.abs(m.v) * 1.5), m.o * (1 - dt * 1.5)); dib(m); if (m.o > .012 || Math.abs(m.v) > .002) vivo = true; else { m.o = 0; dib(m); } }); if (vivo) requestAnimationFrame(paso); };
+  Object.values(tpM).forEach(m => m && m.e && m.e.isConnected && dib(m)); if (anima && !RM) requestAnimationFrame(paso);
+}
+function renderTop(){
+  const el = $('#view'); msRango(); const cats = Object.keys(TP).filter(k => k === 'puntos' || tpFilas(k, ms.r).length); if (!cats.includes(ms.cat)) ms.cat = 'puntos';
+  const pil = k => `<button role="tab" data-c="${k}" aria-selected="${k === ms.cat}">${DMAP[k] && k !== 'agua' ? rwArt(k) : IG[k] ? icoG(k) : IG.corona ? `<img class="ig" src="${IG.corona}.webp" alt="">` : ''}${TP[k].n}</button>`;
+  el.innerHTML = `<section class="ms" id="ms"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><clipPath id="vsC"><path d="${VS_I}"/></clipPath><linearGradient id="vsG" x1="0" y1="0" x2="0" y2="1"><stop class="g1"/><stop offset="1" class="g2"/></linearGradient></defs></svg><div class="ms-p" role="tablist" aria-label="Categoría">${cats.map(pil).join('')}</div><div class="ms-h vss" id="vss"></div>${tpFicha()}<button class="ms-l" id="msPt">Cómo se puntúa</button></section>`;
+  const S = el.querySelector('#ms'), H = S.querySelector('#vss'); if (!quietly) tpM = {}; else Object.values(tpM).forEach(m => m && (m.y = m.y)); tpVasos(H, !quietly); if (quietly) Object.keys(tpM).forEach(k => tpM[k] && (tpM[k].y = tpM[k].to)); msEntra(S);
+  const liga = () => { S.querySelectorAll('[data-mr]').forEach(b => b.onclick = () => { if (ms.r === b.dataset.mr) return; vib(6); ms.r = b.dataset.mr; const n = Object.keys(TP).filter(k => k === 'puntos' || tpFilas(k, ms.r).length); if (!n.includes(ms.cat)) ms.cat = 'puntos'; const P = S.querySelector('.ms-p'), x = P.scrollLeft; P.innerHTML = n.map(pil).join(''); P.scrollLeft = x; ligaP(); va(1); }); const c = S.querySelector('#tpC'); if (c) c.onclick = () => openCuenta(anoCuenta() && ms.r === 'all' ? {y:anoCuenta()} : ms.r === 'night' ? {k:tonightKey()} : {}); };
+  const va = dir => { tpVasos(H, true); msCambia(S, tpFicha(), dir); S.append(S.querySelector('#msPt')); liga(); };
+  const ligaP = () => S.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { if (b.dataset.c === ms.cat) return; const l = [...S.querySelectorAll('[data-c]')], d = l.indexOf(b) - l.findIndex(x => x.dataset.c === ms.cat); ms.cat = b.dataset.c; vib(6); l.forEach(x => x.setAttribute('aria-selected', String(x === b))); b.parentElement.scrollTo({left:b.offsetLeft - b.parentElement.clientWidth / 2 + b.offsetWidth / 2, behavior:RM ? 'auto' : 'smooth'}); va(Math.sign(d)); });
+  ligaP(); liga(); S.querySelector('#msPt').onclick = () => sheet(`<div class="bar-sh"><div class="bar-h"><h2>Cómo se puntúa</h2></div><p class="hint">Cuanto más fuerte, más puntos. El agua no suma, pero mañana se agradece.</p><div class="pt-l">${[...DRINKS].sort((a, b) => b.pts - a.pts).map(d => `<div>${rwArt(d.k)}<span>${esc(d.n)}</span><b>${fmtPts(d.pts)}</b></div>`).join('')}</div><p class="hint">Cada noche va de las ${NIGHT_CUTOFF_H}:00 a las ${NIGHT_CUTOFF_H}:00 del día siguiente: lo de las 4 de la mañana cuenta para la noche de antes.</p></div>`, {label:'Cómo se puntúa'});
+}
+
+/* ---------- Pruebas: la foto manda ---------- */
+function prLista(){ const l = fotoList(); return ms.modo === 'top' ? l.map(f => ({...f, q:likeCount(f.id)})).sort((a, b) => b.q - a.q || b.ts - a.ts) : [...l].sort((a, b) => (b.ts || 0) - (a.ts || 0)); }
+const prFrases = () => frases().filter(f => abiertas(f.night)).reverse();
+const prSube = `<label class="ms-q sube" aria-label="Hacer una foto"><i>${icoV(msI.foto)}</i>Foto<input type="file" accept="image/*" capture="environment" hidden data-upfoto></label><label class="ms-q sube" aria-label="Subir de la galería"><i>${icoV(msI.galeria)}</i>Galería<input type="file" accept="image/*" hidden data-upfoto></label>`;
+function prFicha(){
+  if (ms.modo === 'frases'){ const l = prFrases(), f = l[ms.de], cerr = frases().length - l.length, dcha = cerr ? `${cerr} bajo llave hasta las ${FRASE_H}:00` : '', cta = msCta('prF', msI.cita, 'Apuntar una frase', ''); if (!f) return msFicha({color:'#241A16', etq:`${icoV(msI.cita)}Frases`, dcha, tit:'Nadie ha dicho nada', txt:'O nadie se ha atrevido a apuntarlo. Cuando alguien suelte una barbaridad, aquí.', cta});
+    return msFicha({color:f.de && person(f.de) ? msColor(f.de) : '#241A16', etq:`${icoV(msI.cita)}Consta en acta`, dcha:dcha || `${ms.de + 1} de ${l.length}`, tit:esc(quienDijo(f)), val:fmtTime(f.ts), txt:`${fmtNight(f.night)}. Lo apuntó ${esc(person(f.pid)?.name || 'alguien')}, que estaba delante.`, medio:f.pid === me ? `<button class="ms-y" data-frq="${f.ts}" data-frd="${f.doc}">Quitar esta frase</button>` : f.de === me ? `<button class="ms-y" data-frv="${f.ts}" data-frp="${esc(f.pid)}">Yo no dije eso</button>` : '', cta}); }
+  const l = prLista(), f = l[ms.de]; if (!f) return msFicha({color:'#241A16', etq:'Archivo vacío', tit:'Aún no hay pruebas', txt:'Sospechoso. Sube la primera y que empiece el juicio.', medio:`<div class="ms-m"><span><b>Aportar una prueba</b><small>con marco de broma incluido</small></span>${prSube}</div>`});
+  const p = person(f.pid), n = likeCount(f.id), q = Object.values(likes).filter(x => x.photo === f.id).map(x => person(x.pid)).filter(Boolean), mia = f.pid === me;
+  return msFicha({color:msColor(f.pid), etq:`Prueba n.º ${String(f.n).padStart(3, '0')}`, dcha:`${ms.de + 1} de ${l.length}`, tit:esc(p.name), val:fmtNight(f.night), txt:q.length ? `Culpable según ${esc(nombres(q))}.` : mia ? 'Es tuya. Nadie te ha condenado todavía.' : 'Sin condena todavía. En tu mano está.', medio:`<div class="ms-m"><span><b>Aportar otra</b><small>que no se libre nadie</small></span>${prSube}</div>`,
+    cta:`<button class="ms-x${iLiked(f.id) ? ' si' : ''}" id="prL">${icoV(msI.pulgar)}<b>${mia ? 'No vale votarse' : iLiked(f.id) ? 'Declarado culpable' : 'Declarar culpable'}</b><span>${n ? plural(n, 'voto', 'votos') : ''}</span></button>`});
+}
+function prMonta(h){ // la actual delante y dos asomando por detrás
+  const fr = ms.modo === 'frases', l = fr ? prFrases() : prLista(); if (!l.length){ h.innerHTML = `<div class="pr-c vacia"><div class="pr-v">${icoV(fr ? msI.cita : msI.foto)}</div></div>`; return; }
+  const idx = [...new Set([0, 1, 2].map(i => (ms.de + i) % l.length))]; h.innerHTML = idx.map((j, i) => `<div class="pr-c" data-i="${i}" style="z-index:${3 - i}">${fr ? `<div class="pr-f"><p>${esc(l[j].txt)}</p></div>` : frameHtml(l[j], {flat:true, tagName:'div'})}</div>`).reverse().join(''); if (!fr) idx.forEach(j => needImg(l[j].id)); prAjusta(h);
+}
+function prAjusta(h){ h.querySelectorAll('.pr-c').forEach(c => { const f = c.firstElementChild; if (!f || !f.offsetHeight) return; f.style.zoom = ''; f.style.scale = Math.min(1, (h.clientHeight - 14) / f.offsetHeight).toFixed(3); }); }
+function renderFotos(){
+  const el = $('#view'), M = {new:'Recientes', top:'Más votadas', frases:'Frases'}, l = ms.modo === 'frases' ? prFrases() : prLista(), id = x => x && (x.id || x.ts); if (quietly && ms.foto){ const i = l.findIndex(x => id(x) === ms.foto); ms.de = i < 0 ? 0 : i; } if (ms.de >= l.length) ms.de = 0; ms.foto = id(l[ms.de]) || null;
+  el.innerHTML = `<section class="ms" id="ms"><div class="ms-p" role="tablist" aria-label="Qué ver">${Object.entries(M).map(([k, v]) => `<button role="tab" data-m="${k}" aria-selected="${k === ms.modo}">${v}</button>`).join('')}</div><div class="ms-h pr" id="pr"></div>${prFicha()}</section>`;
+  const S = el.querySelector('#ms'), H = S.querySelector('#pr'); prMonta(H); msEntra(S);
+  const lista = () => ms.modo === 'frases' ? prFrases() : prLista();
+  const liga = () => { S.querySelectorAll('input[data-upfoto]').forEach(i => i.onchange = () => { const f = i.files && i.files[0]; i.value = ''; if (f) startUpload(f); }); bindDeclaraciones(S); const a = S.querySelector('#prL'), b = S.querySelector('#prF'); if (b) b.onclick = () => openFrase(); if (a) a.onclick = () => { const f = lista()[ms.de], ya = iLiked(f.id); toggleLike(f.id); if (!ya && f.pid !== me) prSello(); }; };
+  const va = (d, dx = 0) => { const n = lista().length; if (n < 2) return false; ms.de = (ms.de + d + n) % n; ms.foto = id(lista()[ms.de]); vib(8); const c = H.querySelector('.pr-c[data-i="0"]'); if (c && !RM){ holdAnim(700); const g = c.cloneNode(true); g.dataset.i = 'x'; g.style.zIndex = 5; prMonta(H); H.append(g); g.style.transform = ''; g.animate([{transform:`translateX(${dx}px) rotate(${dx * .02}deg)`}, {transform:`translateX(${-d * 460}px) rotate(${-d * 16}deg)`}], {duration:300, easing:'cubic-bezier(.4,.1,.9,.6)', fill:'forwards'}).onfinish = () => g.remove(); H.querySelectorAll('.pr-c:not([data-i="x"])').forEach(e => { const i = Number(e.dataset.i), T = q => `translate(${q ? (q === 1 ? 13 : -12) : 0}px,${q * -7}px) rotate(${q ? (q === 1 ? 5 : -5) : 0}deg) scale(${1 - q * .04})`; e.animate([{transform:T(i + 1), opacity:i > 1 ? 0 : 1}, {transform:T(i), opacity:1}], {duration:380, easing:'cubic-bezier(.2,1.2,.4,1)'}); }); } else prMonta(H); msCambia(S, prFicha(), d); liga(); };
+  S.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { if (b.dataset.m === ms.modo) return; vib(6); ms.modo = b.dataset.m; ms.de = 0; ms.foto = id(lista()[0]) || null; S.querySelectorAll('[data-m]').forEach(x => x.setAttribute('aria-selected', String(x === b))); prMonta(H); if (!RM) H.querySelectorAll('.pr-c').forEach(e => e.animate([{opacity:0, translate:'0 -40px'}, {opacity:1, translate:'0 0'}], {duration:360, delay:(2 - Number(e.dataset.i || 0)) * 60, easing:EASE, fill:'backwards'})); msCambia(S, prFicha(), 1); liga(); });
+  H.onclick = () => { if (H.dataset.movido || ms.modo === 'frases') return; const f = lista()[ms.de]; if (f) openFoto(f.id); };
+  msDesliza(H, () => H.querySelector('.pr-c[data-i="0"]') || H, va); liga();
+}
+function prSello(){ const h = $('#pr'); if (!h || RM) return; holdAnim(1300); const s = document.createElement('b'); s.className = 'pr-s'; s.textContent = 'Culpable'; h.append(s); vib([10, 30, 40]); s.animate([{transform:'translate(-50%,-50%) rotate(-13deg) scale(3.2)', opacity:0}, {transform:'translate(-50%,-50%) rotate(-13deg) scale(1)', opacity:1, offset:.2, easing:'ease-out'}, {transform:'translate(-50%,-50%) rotate(-13deg) scale(1.04)', opacity:1, offset:.8}, {transform:'translate(-50%,-50%) rotate(-13deg) scale(1)', opacity:0}], {duration:1250, easing:'cubic-bezier(.5,0,.9,.4)'}).onfinish = () => s.remove(); }
 
 /* ================= EL BANCO ================= */
 const PRICES = {cerveza:3, copa:12, chupito:3, tinto:3.5, vino:3.5, otros:4, agua:0};
@@ -5718,14 +5569,6 @@ function openFrase(){
   };
 }
 let declaN = 6;
-function declaraciones(){
-  const all = frases().reverse(), ok = all.filter(f => abiertas(f.night)), shut = all.length - ok.length; if (!all.length) return '';
-  return `<div class="sec"><div class="sec-h"><h2>Declaraciones</h2><span class="eyebrow">Todo consta en acta</span></div>
-    ${shut ? `<p class="fr-lock">${icoV('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>')} <span>Hay ${plural(shut, 'frase', 'frases')} bajo llave. Se ${shut === 1 ? 'abre' : 'abren'} a las ${FRASE_H}:00.</span></p>` : ''}
-    <div class="fr-list">${ok.slice(0, declaN).map(f => `<blockquote class="fr-c"><p>«${esc(f.txt)}»</p><footer><span class="fr-av">${f.de && person(f.de) ? av(person(f.de)) : svgI('frase')}</span><span><b>${esc(quienDijo(f))}</b><small>${fmtNight(f.night)} · ${fmtTime(f.ts)} · lo apuntó ${esc(person(f.pid).name)}</small></span>
-      ${f.pid === me ? `<button class="del" data-frq="${f.ts}" data-frd="${f.doc}">Quitar</button>` : f.de === me ? `<button class="del" data-frv="${f.ts}" data-frp="${esc(f.pid)}">Yo no dije eso</button>` : ''}</footer></blockquote>`).join('')}</div>
-    ${ok.length > declaN ? '<button class="seg" id="frMore" style="justify-self:center">Ver más declaraciones</button>' : ''}</div>`;
-}
 function bindDeclaraciones(el){
   el.querySelectorAll('[data-frq]').forEach(b => b.onclick = () => removeItem('fichajes', b.dataset.frd, Number(b.dataset.frq)));
   el.querySelectorAll('[data-frv]').forEach(b => b.onclick = () => { if (!canWrite()) return; const {id, item} = addItem('fichajes', 'veto', {f:Number(b.dataset.frv), p:b.dataset.frp}); render(); toast('Borrada del acta. Todos sabemos lo que dijiste.', {label:'Deshacer', fn:() => undoAdd('fichajes', id, item.ts)}); });
@@ -5981,7 +5824,7 @@ const TUTO = [
   {ill:'stepper', tab:'mine', t:'Apunta lo que bebes', p:'Gira la rueda y toca la bebida. Con prisa, el + abre la carta desde cualquier pantalla; si lo dejas pulsado, otra igual. Más fuerte, más puntos. Sin cobertura también apunta. La noche va de 17:00 a 17:00.', joke:'De "Sobrio como un juez" a 5 estrellas de búsqueda. Tú verás.'},
   {ill:'fichar',  tab:'mine', t:'Ficha al entrar', p:'Clava tu pin en el sitio donde estás, o únete a un amigo. Al salir, desfichas y le pones nota, entonces o más tarde. «Me voy a casa» avisa a los demás. ¿Se te olvidó? A las 12 h te desficha la app.', joke:'Como en el curro, pero aquí vas con ganas.'},
   {ill:'perfil',  tab:'stats', t:'Tus stats y El Banco', p:'Tus mejores fiestas y récords, y en El Banco (en Vicio) lo que llevas fundido en euros. Toca tu careto arriba para cambiar foto, nombre o estado.', joke:'Si te pusiste un nombre absurdo, aún estás a tiempo.'},
-  {ill:'podium',  tab:'group', t:'El grupo y El top', p:'En El grupo, quién está fichado, quién va para casa y las gráficas. En El top, el podio de barriles y La cuenta: el tique de la noche, para mandarlo al grupo.', joke:'Spoiler: el problema del grupo eres tú.'},
+  {ill:'podium',  tab:'group', t:'El grupo y El top', p:'En El grupo, la bandeja con lo que lleva cada uno y dónde está. En El top, los vasos dicen quién manda. La cuenta es el tique de la noche, para mandarlo al grupo.', joke:'Spoiler: el problema del grupo eres tú.'},
   {ill:'fotos',   tab:'fotos', t:'Pruebas del Delito', p:'Sube fotos con un marco de broma y dales pulgar arriba. ¿Alguien suelta una barbaridad? Guárdala desde el +: se abre a las 10:00.', joke:'Lo que se sube, no se olvida.'},
   {ill:'casino',  tab:'casino', t:'Gran Casino Resaca', p:'Póker y ajedrez con la cuadrilla, tragaperras pirata, ruleta, blackjack, más o menos, dados y La Verdad con 500 preguntas picantes.', joke:'La banca siempre gana. Tú, a veces bebes.'},
   {ill:'tabernia', tab:'album', t:'El Álbum, Tabernia y Comilonas', p:'Cada sitio es un cromo y los nuevos llegan en sobre los domingos. Los de discoteca llevan vuestra foto detrás. Bares y discotecas, en Tabernia; restaurantes, en Comilonas.', joke:'Que los dioses del vermut nos protejan.'},
