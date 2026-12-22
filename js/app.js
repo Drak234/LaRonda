@@ -5214,10 +5214,10 @@ function openCuenta(q){
 const TUTO = [
   {ill:'glass',   t:'Bienvenido a La Ronda', p:'La app para contar lo que bebe tu cuadrilla. Como Strava, pero con resaca. Arriba, tu grupo: tócalo para cambiar o crear otro. Abajo, cuatro zonas: La barra, Cuadrilla, Sitios y Vicio.', joke:'Cuatro zonas. Menos que una ronda.'},
   {ill:'stepper', tab:'mine', t:'Apunta lo que bebes', p:'El + del centro abre la carta desde cualquier pantalla; si lo dejas pulsado, otra igual. Cuanto más fuerte, más puntos. Sin cobertura también apunta. La noche va de 17:00 a 17:00.', joke:'De "Sobrio como un juez" a 5 estrellas de búsqueda. Tú verás.'},
-  {ill:'fichar',  tab:'mine', t:'Ficha al entrar', p:'Fichas al entrar en un bar, la disco o un restaurante y dices cuál, o tocas "Estoy con…" para unirte a un amigo. Al salir, desfichas y le pones nota (solo la primera vez). ¿Se te olvidó? A las 12 h te desficha la app.', joke:'Como en el curro, pero aquí vas con ganas.'},
+  {ill:'fichar',  tab:'mine', t:'Ficha al entrar', p:'Toca el rótulo de la portada y di dónde estás, o únete a un amigo. Al salir, desfichas y le pones nota, entonces o más tarde. «Me voy a casa» avisa a los demás. ¿Se te olvidó? A las 12 h te desficha la app.', joke:'Como en el curro, pero aquí vas con ganas.'},
   {ill:'perfil',  tab:'stats', t:'Tus stats y El Banco', p:'Tus mejores fiestas y récords, y en El Banco (en Vicio) lo que llevas fundido en euros. Toca tu careto arriba para cambiar foto, nombre o estado.', joke:'Si te pusiste un nombre absurdo, aún estás a tiempo.'},
-  {ill:'podium',  tab:'group', t:'El grupo y El top', p:'En El grupo, quién está fichado ahora, quién hizo qué y las gráficas. En El top, el podio de barriles de la taberna.', joke:'Spoiler: el problema del grupo eres tú.'},
-  {ill:'fotos',   tab:'fotos', t:'Pruebas del Delito', p:'Sube las fotos de la noche con un marco de broma y dales pulgar arriba. Las más votadas van al podio.', joke:'Lo que se sube, no se olvida.'},
+  {ill:'podium',  tab:'group', t:'El grupo y El top', p:'En El grupo, quién está fichado, quién va para casa y las gráficas. En El top, el podio de barriles y La cuenta: el tique de la noche, para mandarlo al grupo.', joke:'Spoiler: el problema del grupo eres tú.'},
+  {ill:'fotos',   tab:'fotos', t:'Pruebas del Delito', p:'Sube fotos con un marco de broma y dales pulgar arriba. ¿Alguien suelta una barbaridad? Guárdala desde el +: se abre a las 10:00.', joke:'Lo que se sube, no se olvida.'},
   {ill:'casino',  tab:'casino', t:'Gran Casino Resaca', p:'Póker y ajedrez con la cuadrilla, tragaperras pirata, ruleta, blackjack, más o menos, dados y La Verdad con 500 preguntas picantes.', joke:'La banca siempre gana. Tú, a veces bebes.'},
   {ill:'tabernia', tab:'tabernia', t:'Tabernia, Comilonas y el Álbum', p:'Bares y discotecas en Tabernia; restaurantes en Comilonas, con su guía. Cada sitio es un cromo del Álbum: los nuevos llegan en sobre los domingos. Todo con la nota media.', joke:'Que los dioses del vermut nos protejan.'},
   {ill:'neon',    tab:'burdel', t:'El Burdel', p:'Solteros: +20 por lío y +10 si hay koito. En pareja: +25 por ayudar a otro. ¿Dudas? El botón ? de arriba.', joke:'Lo que pasa en el burdel, se queda en el burdel.'}
@@ -5322,10 +5322,10 @@ if (me && curG && !store.get('ronda_inv')){ show('app'); render(); } else { show
 setTimeout(loadCartas, 1200);
 // una sola vez, a quien ya conocía la app de antes
 function whatsNew(){
-  if (store.get('ronda_v2') || $('#app').hidden || !me || !person(me)) return;
-  store.set('ronda_v2', '1'); if (!store.get('ronda_tuto_' + me)) return;
-  const li = [[DART.cerveza, 'El + pide desde cualquier pantalla', 'Déjalo pulsado y te pones otra igual.'], [icoV(HUBS.sitios.i), 'Todo en cuatro zonas', 'La barra, Cuadrilla, Sitios y Vicio. Dentro, los apartados de siempre.'], [DART.copa, 'Tu vaso va por capas', 'Cada bebida, su color. Tócalo o inclina el móvil y se mueve.'], [icoV('<path d="M5 12.5a10 10 0 0 1 5-2.7M2 9a15 15 0 0 1 5-3.2M19 12.5a10 10 0 0 0-2-1.5M22 9a15 15 0 0 0-10-4M8.5 16a5 5 0 0 1 6 0M12 20h.01M3 3l18 18"/>'), 'Funciona sin cobertura', 'Apunta en el búnker. Se sube solo al salir.']];
-  const s = sheet(`<div class="bar-sh news"><div class="bar-h"><h2>Hemos reformado el bar</h2></div>${li.map(([i, b, t]) => `<div class="nw"><span>${i}</span><span><b>${b}</b><small>${t}</small></span></div>`).join('')}<button class="btn" data-ok>A la barra</button></div>`, {label:'Novedades'});
+  if (store.get('ronda_v3') || $('#app').hidden || !me || !person(me) || document.querySelector('.sheet-w')) return;
+  store.set('ronda_v3', '1'); if (!store.get('ronda_tuto_' + me)) return;
+  const li = [[icoV(HUBS.sitios.i), 'Dónde estás, a un toque', 'Toca el rótulo de la portada para fichar, cambiar de bar o unirte a alguien.'], [svgI('casa'), '«Me voy a casa»', 'Avisas al salir y al llegar. Así dormimos todos.'], [svgI('frase'), 'Frases bajo llave', 'Guárdalas desde el +. Se abren a las 10:00.'], [TIQUE_I, 'La cuenta de la noche', 'Por la mañana, un tique listo para mandar al grupo.']];
+  const s = sheet(`<div class="bar-sh news"><div class="bar-h"><h2>Novedades de la casa</h2></div>${li.map(([i, b, t]) => `<div class="nw"><span>${i}</span><span><b>${b}</b><small>${t}</small></span></div>`).join('')}<button class="btn" data-ok>A la barra</button></div>`, {label:'Novedades'});
   s.el.querySelector('[data-ok]').onclick = s.close;
 }
 setTimeout(whatsNew, 2200);
