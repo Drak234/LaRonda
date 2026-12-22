@@ -342,8 +342,8 @@ function applyGroup(){
   const n = $('#grpName'); if (n){ n.hidden = !curG; n.innerHTML = curG ? `<i>${esc(grp(curG)?.emoji || '🍻')}</i><b>${esc(grpName(curG))}</b>` : ''; }
 }
 async function savePeopleGroups(pid, next){
-  const p = allPeople.find(x => x.id === pid); if (p) p.groups = next;
-  await db.collection('people').doc(pid).update({groups:next});
+  const p = allPeople.find(x => x.id === pid), antes = p && p.groups; if (p) p.groups = next;
+  try { await conPrisa(db.collection('people').doc(pid).update({groups:next})); } catch(e){ if (p) p.groups = antes; throw e; }
 }
 async function joinGroup(g){
   const p = allPeople.find(x => x.id === me); if (!p) return;
@@ -375,8 +375,8 @@ async function createGroup(name, pass, emoji){
   const base = normTxt(name).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 20) || 'grupo';
   const id = `${base}-${Math.random().toString(36).slice(2, 6)}`;
   const doc = {name, emoji, hash:await passHash(id, pass), createdBy:me || null, createdAt:Date.now()};
-  await db.collection('poker').doc('grp_' + id).set(doc);
   groups[id] = {id, ...doc};
+  try { await conPrisa(db.collection('poker').doc('grp_' + id).set(doc)); } catch(e){ delete groups[id]; throw e; }
   return id;
 }
 
@@ -403,7 +403,7 @@ async function handleInvite(){
     if (me && allPeople.some(p => p.id === me)){
       if (!readOnly) await joinGroup(inv.g);
       enterGroup(inv.g, {toast:false}); toast(`🎉 Te has unido a ${G.name}`);
-    } else { curG = inv.g; applyGroup(); grState.invited = inv.g; show('who'); renderWho(); }
+    } else { curG = inv.g; applyGroup(); grState.invited = inv.g; grState.link = inv.g; show('who'); renderWho(); }
   } catch(e){ toast(writeErrMsg(e)); }
   finally { inviteBusy = false; }
 }
@@ -479,7 +479,8 @@ function renderGroups(){
     if (await passHash(g, inp.value) !== await groupHash(g)){ err.textContent = rand(['Esa no es. Pregunta a la cuadrilla.', 'Contraseña incorrecta.', 'Nanai. Prueba otra vez.']); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); return; }
     if (me && allPeople.some(p => p.id === me)){
       if (!canWrite(true)) return;
-      try { await joinGroup(g); } catch(x){ err.textContent = writeErrMsg(x); return; }
+      const btn = f.querySelector('[type=submit]'); if (btn.disabled) return; btn.disabled = true;
+      try { await joinGroup(g); } catch(x){ err.textContent = writeErrMsg(x); btn.disabled = false; return; }
       enterGroup(g, {toast:false}); toast(`🎉 Te has unido a ${grpName(g)}`);
     } else { curG = g; applyGroup(); grState.invited = g; pourTo(() => { show('who'); renderWho(); }); }
   });
@@ -503,12 +504,13 @@ function renderGroups(){
       if (all.some(g => normTxt(grp(g).name) === normTxt(name))){ err.textContent = 'Ya hay un grupo con ese nombre. Búscalo o elige otro.'; return; }
       if (pass.length < 3){ err.textContent = 'La contraseña tiene que tener al menos 3 letras.'; return; }
       if (!canWrite(true)) return;
+      const btn = nf.querySelector('[type=submit]'); if (btn.disabled) return; btn.disabled = true; btn.textContent = 'Montando la barra…';
       try {
         const g = await createGroup(name, pass, grState.emoji);
         grState.create = false;
         if (me && allPeople.some(p => p.id === me)){ await joinGroup(g); enterGroup(g, {toast:false}); toast(`🎉 Grupo ${name} creado. Invita a la cuadrilla desde El grupo.`); }
         else { curG = g; applyGroup(); grState.invited = g; show('who'); renderWho(); }
-      } catch(x){ err.textContent = writeErrMsg(x); }
+      } catch(x){ err.textContent = writeErrMsg(x); btn.disabled = false; btn.textContent = 'Crear y entrar'; }
     };
   }
   const nm = $('#grNotMe'); if (nm) nm.onclick = () => {
@@ -549,54 +551,77 @@ $('#gateForm').addEventListener('submit', e => {
 });
 
 /* ================= WHO ================= */
-let newEmoji = EMOJIS[0], newStatus = null;
+let newEmoji = null, newStatus = null, newName = '';
 function renderWho(){
+  const link = curG && grState.link === curG, primero = !person(me); // quien llega de nuevas ve primero «Soy nuevo»
   $('#dbBannerWho').innerHTML = dbBannerHtml();
-  $('#whoGroup').textContent = curG ? `Grupo ${grpName(curG)}` : 'Tu grupo';
+  $('#whoGroup').textContent = curG ? (link ? `Te han invitado a ${grpName(curG)}` : `Grupo ${grpName(curG)}`) : 'Tu grupo';
+  $('#who .who-head p').textContent = primero ? 'Si es tu primera vez, toca «Soy nuevo». Si ya tienes posavasos, toca el tuyo.' : 'Toca tu posavasos. Si no estás, créate uno.';
+  const abierto = !!$('#whoOther details[open]');
   const others = allPeople.filter(p => !isMember(p, curG)).sort((a,b) => a.name.localeCompare(b.name,'es'));
-  $('#whoOther').innerHTML = others.length && dbState === 'ok' ? `<details class="who-more"><summary>¿Ya tienes perfil en otro grupo? Tócalo aquí</summary><div class="coasters small">${others.map(p => `<button class="coaster" data-other="${esc(p.id)}"><span class="emo">${av(p)}</span><span class="nm">${esc(p.name)}</span><span class="sub">unirme con este</span></button>`).join('')}</div></details>` : '';
+  $('#whoOther').innerHTML = others.length && dbState === 'ok' ? `<details class="who-more" ${abierto ? 'open' : ''}><summary>¿Ya tienes perfil en otro grupo? Tócalo aquí</summary><div class="coasters small">${others.map(p => `<button class="coaster" data-other="${esc(p.id)}"><span class="emo">${av(p)}</span><span class="nm">${esc(p.name)}</span><span class="sub">unirme con este</span></button>`).join('')}</div></details>` : '';
   $('#whoOther').querySelectorAll('[data-other]').forEach(b => b.onclick = async () => {
-    if (!canWrite()) return; me = b.dataset.other; store.set('ronda_me', me);
-    try { await joinGroup(curG); } catch(e){ toast(writeErrMsg(e)); return; }
+    if (b.disabled || !canWrite()) return; b.disabled = true; me = b.dataset.other; store.set('ronda_me', me);
+    try { await joinGroup(curG); } catch(e){ toast(writeErrMsg(e)); b.disabled = false; return; }
     applyGroup(); pickMe(me);
   });
   const box = $('#coasters');
   if (dbState === 'connecting'){ box.innerHTML = `<p class="empty" style="grid-column:1/-1">Abriendo la barra…</p>`; return; }
   const list = [...people].sort((a,b) => a.name.localeCompare(b.name,'es'));
-  const drinks = allDrinks();
-  box.innerHTML = (!list.length && dbState === 'ok' ? `<p class="empty" style="grid-column:1/-1">Todavía no hay nadie en la barra. Crea el primer posavasos.</p>` : '') +
+  const drinks = allDrinks(), nuevo = i => `<button class="coaster new" id="newBtn" style="animation-delay:${i*60}ms"><span class="emo">+</span><span class="nm">Soy nuevo</span><span class="sub">crear posavasos</span></button>`;
+  box.classList.toggle('quieto', box.dataset.g === String(curG)); box.dataset.g = String(curG); // la entrada solo se anima la primera vez
+  box.innerHTML = (!list.length && dbState === 'ok' ? `<p class="empty" style="grid-column:1/-1">Todavía no hay nadie en la barra. Crea el primer posavasos.</p>` : '') + (primero ? nuevo(0) : '') +
     list.map((p,i) => { const n = drinks.filter(d => d.pid === p.id && d.t !== 'agua').length;
-      return `<button class="coaster" data-id="${esc(p.id)}" style="animation-delay:${i*60}ms"><span class="emo">${av(p)}</span><span class="nm">${esc(p.name)}</span><span class="sub num">${plural(n,'bebida','bebidas')}</span></button>`; }).join('') +
-    `<button class="coaster new" id="newBtn" style="animation-delay:${list.length*60}ms"><span class="emo">+</span><span class="nm">Soy nuevo</span><span class="sub">crear posavasos</span></button>`;
+      return `<button class="coaster" data-id="${esc(p.id)}" style="animation-delay:${(i + primero)*60}ms"><span class="emo">${av(p)}</span><span class="nm">${esc(p.name)}</span><span class="sub num">${plural(n,'bebida','bebidas')}</span></button>`; }).join('') + (primero ? '' : nuevo(list.length));
   box.querySelectorAll('.coaster[data-id]').forEach(b => b.onclick = () => pickMe(b.dataset.id));
   $('#newBtn').onclick = openNew;
 }
+/* crear posavasos: nombre, estado y careto, todo a la vista en una hoja. Lo escrito se conserva si la cierras. */
 function openNew(){
-  const f = $('#newForm'); f.hidden = false;
-  bindPicker($('#emojis'), newEmoji, (v, isPhoto) => { newEmoji = v; if (isPhoto) toast('Foto lista. Será tu imagen de perfil al entrar.'); });
-  $('#newName').focus(); f.scrollIntoView({behavior:'smooth', block:'center'});
+  if (!newEmoji) newEmoji = 'art:' + rand(Object.keys(ART));
+  const h = sheet(`<form class="alta" id="newForm" autocomplete="off">
+    <div class="alta-h"><span class="alta-av" id="altaAv"></span><h2>Tu posavasos</h2></div>
+    <label class="lbl" for="newName">Tu nombre (o mote)</label>
+    <input class="txt" id="newName" maxlength="20" placeholder="Por ejemplo: El Rubio" enterkeyhint="done" value="${esc(newName)}">
+    <span class="lbl" id="stLbl">¿Cómo estás de amores?</span>
+    <div class="status" id="newStatus" role="group" aria-labelledby="stLbl">
+      <button type="button" data-s="soltero">Soltero/a<span>Puntúas ligando</span></button>
+      <button type="button" data-s="pareja">En pareja<span>Puntúas ayudando</span></button></div>
+    <span class="lbl">Tu careto</span>
+    <div class="alta-arts" role="group" aria-label="Personajes">${Object.entries(ART).map(([k, a]) => `<button type="button" data-a="art:${k}" aria-label="${esc(a.n)}">${a.svg}</button>`).join('')}</div>
+    <button type="button" class="seg" id="altaMas">Prefiero una foto o un emoji</button>
+    <div class="picker" id="emojis" hidden></div>
+    <div class="alta-ft"><div class="err" id="newErr" role="alert"></div><button class="btn" type="submit">Entrar a la barra</button></div></form>`, {label:'Crear tu posavasos'});
+  const f = h.el.querySelector('form'), err = f.querySelector('#newErr'), name = f.querySelector('#newName'), pk = f.querySelector('#emojis');
+  h.el.firstElementChild.style.touchAction = 'pan-y';
+  const paint = () => {
+    f.querySelector('#altaAv').innerHTML = av({emoji:newEmoji});
+    f.querySelectorAll('[data-a]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.a === newEmoji)));
+    f.querySelectorAll('[data-s]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === newStatus)));
+  };
+  paint(); name.oninput = () => { newName = name.value; err.textContent = ''; };
+  f.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { newEmoji = b.dataset.a; paint(); });
+  f.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { newStatus = b.dataset.s; err.textContent = ''; paint(); });
+  f.querySelector('#altaMas').onclick = e => { e.currentTarget.hidden = true; pk.hidden = false; bindPicker(pk, newEmoji, (v, isPhoto) => { newEmoji = v; paint(); if (isPhoto) toast('Foto lista. Será tu imagen de perfil al entrar.'); }); pk.scrollIntoView({behavior:RM ? 'auto' : 'smooth', block:'start'}); };
+  f.onsubmit = async e => {
+    e.preventDefault(); const btn = f.querySelector('[type=submit]'); if (btn.disabled) return;
+    const n = name.value.trim(), falta = (m, el) => { err.textContent = m; el?.scrollIntoView({behavior:RM ? 'auto' : 'smooth', block:'center'}); };
+    if (!n){ falta('Ponte un nombre, aunque sea un mote.', name); name.focus({preventScroll:true}); return; }
+    if (allPeople.some(p => p.name.toLowerCase() === n.toLowerCase())){ falta('Ese nombre ya está pillado. Si eres tú, cierra esto y toca tu posavasos. Si no, elige otro.', name); return; }
+    if (!newStatus){ falta('Dinos si estás soltero/a o en pareja. Cuenta para El Burdel.', f.querySelector('#newStatus')); return; }
+    if (readOnly){ falta(RO_MSG); return; }
+    if (!db || navigator.onLine === false){ falta('Sin cobertura no se puede crear el posavasos. Prueba en cuanto vuelva.'); return; }
+    btn.disabled = true; btn.textContent = 'Sirviéndote…';
+    const p = {name:n, emoji:newEmoji, status:newStatus, groups:curG ? [curG] : [MIB], createdAt:Date.now()}; let id = null;
+    try {
+      const ref = db.collection('people').doc(); id = ref.id;
+      if (!allPeople.some(x => x.id === id)) allPeople.push({id, ...p});
+      await conPrisa(ref.set(p)); applyGroup(); newName = ''; newStatus = null; newEmoji = null; h.close(); pickMe(id, true);
+    } catch(x){ allPeople = allPeople.filter(q => q.id !== id); applyGroup(); err.textContent = writeErrMsg(x); btn.disabled = false; btn.textContent = 'Entrar a la barra'; }
+  };
 }
-$('#newStatus').querySelectorAll('button').forEach(b => b.onclick = () => { newStatus = b.dataset.s; $('#newStatus').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
-$('#newCancel').onclick = () => { $('#newForm').hidden = true; $('#newErr').textContent=''; };
-$('#newForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const name = $('#newName').value.trim();
-  if (!name){ $('#newErr').textContent = 'Ponte un nombre, aunque sea un mote.'; return; }
-  if (allPeople.some(p => p.name.toLowerCase() === name.toLowerCase())){ $('#newErr').textContent = 'Ese nombre ya está pillado. Si eres tú, búscalo en «¿Ya tienes perfil en otro grupo?», o elige otro.'; return; }
-  if (!newStatus){ $('#newErr').textContent = 'Dinos si estás soltero/a o en pareja. Cuenta para El Burdel.'; return; }
-  if (readOnly){ $('#newErr').textContent = RO_MSG; return; }
-  if (!db || navigator.onLine === false){ $('#newErr').textContent = 'No hay conexión con la barra compartida, así que no se puede crear el posavasos ahora.'; return; }
-  try {
-    const groupsNew = curG ? [curG] : [MIB];
-    const ref = await db.collection('people').add({name, emoji:newEmoji, status:newStatus, groups:groupsNew, createdAt:Date.now()});
-    if (!allPeople.some(p => p.id === ref.id)) allPeople.push({id:ref.id, name, emoji:newEmoji, status:newStatus, groups:groupsNew, createdAt:Date.now()});
-    applyGroup();
-    $('#newForm').hidden = true; $('#newName').value = '';
-    pickMe(ref.id, true);
-  } catch(err){ $('#newErr').textContent = writeErrMsg(err); }
-});
 function pickMe(id, isNew){
-  me = id; store.set('ronda_me', id); statsPid = null;
+  me = id; store.set('ronda_me', id); statsPid = null; grState.link = null;
   if (curG){ store.set('ronda_grp', curG); applyGroup(); pkReset(); casMounted = false; }
   pourTo(() => {
     show('app'); setView('mine');
@@ -607,7 +632,7 @@ function pickMe(id, isNew){
 $('#helpBtn').onclick = () => openTuto();
 $('#meChip').onclick = () => openProfile();
 $('#grpBtn').onclick = () => goGroups();
-$('#whoBack').onclick = () => { $('#newForm').hidden = true; goGroups(); };
+$('#whoBack').onclick = () => goGroups();
 
 /* ================= DB ================= */
 // Base de datos: Firebase en la web publicada (GitHub Pages); la de Claude dentro del artifact.
@@ -715,6 +740,11 @@ function writeArr(coll, id, items, added){
   }
   const done = () => { if (pending[coll][id] === items){ delete pending[coll][id]; bump(); } };
   p.then(done).catch(err => { done(); toast(writeErrMsg(err)); refresh(); });
+}
+// espera al servidor un rato; si va lento devuelve 'cola' y se sigue: Firebase lo guarda en el móvil y lo sube solo
+function conPrisa(p, ms = 4000){
+  let tarde = false; p.catch(e => { if (tarde){ toast(writeErrMsg(e)); refresh(); } });
+  return Promise.race([p, new Promise(r => setTimeout(() => { tarde = true; r('cola'); }, ms))]);
 }
 // net: acciones que no pueden esperar en la cola (grupos, perfil, fotos, partidas en directo)
 let chartReq = null;
@@ -1735,8 +1765,17 @@ function compressPhoto(img){
   }
   return url;
 }
+// guarda imagen y ficha a la vez: con Firebase las dos quedan en la cola del móvil aunque se cierre la app
+async function guardaFoto(url, meta){
+  const ref = db.collection('fotos').doc(), id = ref.id, img = () => db.collection('fotoimg').doc(id).set({img:url}), ficha = () => ref.set(meta);
+  imgCache[id] = url; fotos[id] = {id, ...meta};
+  const p = isFB() ? Promise.all([img(), ficha()]) : img().then(ficha);
+  p.catch(() => { delete fotos[id]; });
+  return conPrisa(p, 3000);
+}
+const EN_COLA = 'Hay poca cobertura: la foto se subirá sola en cuanto pueda.';
 async function startUpload(file){
-  if (!canWrite(true)) return;
+  if (!canWrite(!isFB())) return;
   let img; try { img = await loadImage(file); } catch(e){ toast(e.message); return; }
   let url; try { url = compressPhoto(img); } catch(e){ toast('No se ha podido preparar esta foto. Prueba con otra.'); return; }
   let frame = rand(Object.keys(FRAMES)), caption = '';
@@ -1746,7 +1785,7 @@ async function startUpload(file){
   box.innerHTML = `<div class="tcard up-card">
     <div class="ttop"><button class="tskip" data-x>← Volver</button><span class="tstep">Nueva prueba</span><button class="tskip" data-x>Cancelar</button></div>
     <div id="upPrev"></div>
-    <div class="up-back"><label class="seg">📷 Repetir foto<input type="file" accept="image/*" capture="environment" hidden data-redo></label><label class="seg">🖼️ Otra de la galería<input type="file" accept="image/*" hidden data-redo></label></div>
+    <div class="up-back"><label class="seg">${CAM_I} Repetir foto<input type="file" accept="image/*" capture="environment" hidden data-redo></label><label class="seg">${GAL_I} Otra de la galería<input type="file" accept="image/*" hidden data-redo></label></div>
     <div class="tbody">
       <div class="hint" id="upDev">Revelando la prueba…</div>
       <div style="display:grid;gap:8px"><span class="lbl">Elige el marco</span><div class="frames-pick">${Object.entries(FRAMES).map(([k,v]) => `<button type="button" data-fr="${k}" aria-pressed="${k === frame}">${esc(v.n)}</button>`).join('')}</div></div>
@@ -1764,11 +1803,8 @@ async function startUpload(file){
   box.querySelector('[data-ok]').onclick = async () => {
     const btn = box.querySelector('[data-ok]'); btn.disabled = true; btn.textContent = 'Archivando…';
     try {
-      const ref = db.collection('fotos').doc(); const id = ref.id;
-      await db.collection('fotoimg').doc(id).set({img:url});
-      const meta = {pid:me, g:curG || MIB, ts:Date.now(), night:tonightKey(), frame, caption};
-      imgCache[id] = url; fotos[id] = {id, ...meta};
-      await ref.set(meta);
+      const r = await guardaFoto(url, {pid:me, g:curG || MIB, ts:Date.now(), night:tonightKey(), frame, caption});
+      if (r === 'cola') toast(EN_COLA);
       close(); fotoSort = 'new'; render(); stamp('Archivada', rand(['Prueba nº ' + String(fotoList().length).padStart(3,'0'),'Caso abierto','Ya no hay vuelta atrás']));
     } catch(e){ btn.disabled = false; btn.textContent = 'Archivar prueba'; $('#upErr').textContent = writeErrMsg(e); }
   };
@@ -2044,12 +2080,13 @@ function askRestoRating(s){
 }
 
 const CAM_I = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>';
+const GAL_I = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M21 16l-5-5-9 9"/></svg>';
 const PEN_I = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
 const restoFotos = k => Object.values(fotos).filter(f => f.k === 'resto' && f.pk === k && (f.g || MIB) === curG && person(f.pid)).sort((a, b) => b.ts - a.ts);
 const crImg = (f, cls = '') => `<img class="${cls} loading" data-foto="${esc(f.id)}" ${isImg(imgCache[f.id]) ? `src="${imgCache[f.id]}"` : ''} alt="${esc(f.caption || 'Foto del restaurante')}" loading="lazy">`;
 function crLoadImgs(){ document.querySelectorAll('#crRoot img[data-foto]').forEach(i => { const id = i.dataset.foto; if (isImg(imgCache[id])) i.classList.remove('loading'); else needImg(id); }); }
 async function restoUpload(file, name){
-  if (!canWrite(true) || !file) return;
+  if (!canWrite(!isFB()) || !file) return;
   let img; try { img = await loadImage(file); } catch(e){ toast(e.message); return; }
   let url; try { url = compressPhoto(img); } catch(e){ toast('No se ha podido preparar esta foto. Prueba con otra.'); return; }
   const box = $('#fotoModal'); box.hidden = false;
@@ -2065,12 +2102,8 @@ async function restoUpload(file, name){
   box.querySelector('[data-ok]').onclick = async () => {
     const btn = box.querySelector('[data-ok]'); btn.disabled = true; btn.textContent = 'Subiendo…';
     try {
-      const ref = db.collection('fotos').doc(); const id = ref.id;
-      await db.collection('fotoimg').doc(id).set({img:url});
-      const meta = {pid:me, g:curG || MIB, ts:Date.now(), night:tonightKey(), k:'resto', place:name, pk:placeKey(name), frame:'polaroid', caption:$('#cuCap').value.trim().slice(0, 50)};
-      imgCache[id] = url; fotos[id] = {id, ...meta};
-      await ref.set(meta);
-      close(); render(); toast(`Foto subida a ${name}. ¡Qué buena pinta!`);
+      const r = await guardaFoto(url, {pid:me, g:curG || MIB, ts:Date.now(), night:tonightKey(), k:'resto', place:name, pk:placeKey(name), frame:'polaroid', caption:$('#cuCap').value.trim().slice(0, 50)});
+      close(); render(); toast(r === 'cola' ? EN_COLA : `Foto subida a ${name}. ¡Qué buena pinta!`);
     } catch(e){ btn.disabled = false; btn.textContent = 'Subir foto'; $('#cuErr').textContent = writeErrMsg(e); }
   };
 }
@@ -4908,7 +4941,7 @@ function openProfile(){
     if (!canWrite(true)) return;
     const btn = $('#avSave'); btn.disabled = true;
     try {
-      await db.collection('people').doc(me).update(changes); Object.assign(p, changes); closeAv(); render();
+      await conPrisa(db.collection('people').doc(me).update(changes)); Object.assign(p, changes); closeAv(); render();
       toast(changes.emoji ? rand(['Perfil actualizado. Estás guapísimo.','Nueva cara, misma resaca.']) : changes.name ? `Ahora eres ${name}. Bonito nombre.` : 'Perfil actualizado.');
     } catch(e){ btn.disabled = false; err.textContent = writeErrMsg(e); }
   };
