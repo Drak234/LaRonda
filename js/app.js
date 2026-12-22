@@ -837,7 +837,7 @@ function withHtml(){
     <div class="with-list">${fr.map(([p, s]) => `<button class="with-btn" data-with="${esc(p.id)}" style="--fc:${PLACES[s.t].hi}">
       <span class="with-av">${av(p)}</span><span class="with-t"><b>Estoy con ${esc(p.name)}</b><span>${svgI(s.t)} ${s.place ? esc(s.place) : PLACES[s.t].n} · desde las ${fmtTime(s.ts)}</span></span></button>`).join('')}</div></div>`;
 }
-function checkOut(at){
+function checkOut(at, o = {}){ // o.nota:false no pregunta la nota; o.aviso:false no enseña el aviso
   if (!canWrite()) return;
   const s = openSession(me); if (!s) return;
   let out = Math.max(s.ts + 60000, Math.min(at, Date.now()));
@@ -846,8 +846,8 @@ function checkOut(at){
     toast('Más de 12 horas sin desfichar: te contamos 5 horas. Si estuviste más, corrígelo abajo.'); return;
   }
   setOut(s, out); render();
-  toast(`Desfichado: ${fmtDur(out - s.ts)} ${PLACES[s.t].en}`, {label:'Deshacer', fn:() => { setOut(s, null); render(); }});
-  setTimeout(() => maybeRate({...s, out}), 350);
+  if (o.aviso !== false) toast(`Desfichado: ${fmtDur(out - s.ts)} ${PLACES[s.t].en}`, {label:'Deshacer', fn:() => { setOut(s, null); render(); }});
+  if (o.nota !== false) setTimeout(() => maybeRate({...s, out}), 350);
 }
 function checkOutAt(hhmm){
   const s = openSession(me); if (!s || !/^\d{1,2}:\d{2}$/.test(hhmm)) { toast('Pon una hora válida, por ejemplo 04:30.'); return; }
@@ -968,7 +968,7 @@ function paintBadges(){
   const n = me ? (cartaState()?.todo.length || 0) : 0;
   document.querySelectorAll('.hub[data-hub="sitios"],.tab[data-v="album"]').forEach(e => n ? e.dataset.badge = n : delete e.dataset.badge);
 }
-function setView(v){
+function setView(v, o = {}){ // o.arriba: entra por el principio aunque recordemos dónde estabas
   if (!VIEWS[v]) v = 'mine';
   const dir = Math.sign(VORDER.indexOf(v) - VORDER.indexOf(view)), same = v === view;
   const go = () => {
@@ -1158,13 +1158,28 @@ function heroHtml(pts, lv, next, progress){
       <span>${next ? `<b>${fmtPts(next[0] - pts)}</b> pts para <b>${esc(next[1])}</b>` : 'Nivel máximo. Leyenda viva del bar.'}</span></div></section>`;
 }
 const drinkTile = (d, n) => `<div class="dk" style="--c:${d.hi}" data-n="${n}"><button class="dk-add" data-k="${d.k}" aria-label="Añadir ${esc(d.n)}, ${fmtPts(d.pts)} puntos. Llevas ${n}"><span class="dk-art">${DART[d.k]}</span><b>${esc(d.n)}</b><small>+${fmtPts(d.pts)}</small></button>${n ? `<span class="dk-n" data-val="${d.k}">${n}</span><button class="dk-less" data-k="${d.k}" aria-label="Quitar ${esc(d.n)}">−</button>` : ''}</div>`;
+/* ---- El hueco del momento: UNA sola tarjeta en la portada, la que toque ahora (dueño: ideas) ---- */
+function momentoHtml(){
+  const st = cartaState(), packs = st?.todo.length || 0;
+  return packs ? `<button class="pack-tease" data-mom="sobre"><span aria-hidden="true">${sbArt(st.todo[0], true)}</span><span><b>${packs === 1 ? 'Tienes un sobre sin abrir' : `Tienes ${packs} sobres sin abrir`}</b><small>${plural(st.todo.reduce((a, p) => a + p.cards.length, 0), 'cromo', 'cromos')} esperándote en el Álbum</small></span><em>Abrir</em></button>` : '';
+}
+function bindMomento(el){ const b = el.querySelector('[data-mom="sobre"]'); if (b) b.onclick = () => abrirSobre(cartaState()?.todo[0]); }
+/* ---- Piezas compartidas (cada una con su dueño; de momento, versión mínima) ---- */
+const vueltaHtml = () => '';              // ideas: botón «Me voy a casa» / «Ya estoy en casa» (data-casa, enlazado por delegación)
+const casaHtml = () => '';                // ideas: línea de quién va de camino, quién ha llegado y de quién no hay noticias
+const barExtraHtml = () => '';            // ideas: una única línea de 44 px al final de la hoja del +
+function bindBarExtra(sh){}               // ideas
+const faltaPuntuar = () => null;          // ux: mi última visita cerrada (7 días) a un sitio sin nota mía, o null
+function noPuntuar(s){}                   // ux: «Ahora no»: esa visita no vuelve a salir
+function morph(sel, fn){ fn(); return Promise.resolve(); }              // motion: repinta con fn y anima el cambio de alto; promesa al terminar
+function abrirSobre(pack){ setView('album'); if (pack) setTimeout(() => sbOpen(pack), RM ? 0 : 450); } // motion
 function renderMine(){
   const el = $('#view');
   if (!person(me) && dbState === 'ok'){ el.innerHTML = `<div class="sec card"><p>No encontramos tu posavasos.</p><button class="btn" id="goWho">Elegir quién soy</button></div>`; $('#goWho').onclick = () => { show('who'); renderWho(); }; return; }
   const key = tonightKey(), tonight = mineTonight('nights'), pts = ptsOf(tonight), lv = levelFor(pts), next = LEVELS[lv+1], prev = LEVELS[lv][0];
   const progress = next ? (pts - prev) / (next[0] - prev) : 1, cnt = k => tonight.filter(i => i.t === k).length;
   const recent = allDrinks().filter(d => d.pid === me).reverse().slice(0, logAll ? 25 : 4), more = allDrinks().filter(d => d.pid === me).length > 4;
-  const dry = dryStreak(tonight), thirsty = dry >= 3 && pts >= 5, nAgua = cnt('agua'), st = cartaState(), packs = st?.todo.length || 0;
+  const dry = dryStreak(tonight), thirsty = dry >= 3 && pts >= 5, nAgua = cnt('agua');
   document.body.dataset.pedo = lv >= 7 ? 3 : lv >= 6 ? 2 : lv >= 5 ? 1 : 0;
   el.innerHTML = heroHtml(pts, lv, next, progress) + `
     <div class="sec sec-dk"><div class="sec-h"><h2>¿Qué va a ser?</h2></div>
@@ -1172,7 +1187,7 @@ function renderMine(){
       <div class="wt ${thirsty ? 'nag' : ''}"><span class="wt-art">${DART.agua}</span><div><b>${thirsty ? 'Toca agua' : 'Vaso de agua'}</b><span>${thirsty ? WATER_NAG(dry) : lv >= 6 ? 'Hoy no conduces tú. Ni el coche ni el patinete.' : nAgua ? `Llevas ${nAgua}. Mañana te lo agradeces.` : 'No suma puntos, resta resaca.'}</span></div>
         <span class="wt-b">${nAgua ? `<button class="dk-less" data-k="agua" aria-label="Quitar agua">−</button><b data-val="agua">${nAgua}</b>` : ''}<button class="wt-add" data-k="agua" aria-label="Añadir un vaso de agua">+</button></span></div>
     </div>
-    ${packs ? `<button class="pack-tease" id="goAlbum"><span aria-hidden="true">${sbArt(st.todo[0], true)}</span><span><b>${packs === 1 ? 'Tienes un sobre sin abrir' : `Tienes ${packs} sobres sin abrir`}</b><small>${plural(st.todo.reduce((a, p) => a + p.cards.length, 0), 'cromo', 'cromos')} esperándote en el Álbum</small></span><em>Abrir</em></button>` : ''}
+    ${momentoHtml()}
     ${fichHtml(key)}
     <div class="sec">
       <div class="sec-h"><h2>Tus últimas</h2><button class="seg" id="toStats">Mis stats</button></div>
@@ -1190,7 +1205,7 @@ function renderMine(){
   el.querySelectorAll('.dk-add,.wt-add').forEach(b => b.onclick = () => addDrink(b.dataset.k, b));
   el.querySelectorAll('.dk-less').forEach(b => b.onclick = () => removeLast('nights', b.dataset.k));
   bindFich(el);
-  const ga = $('#goAlbum'); if (ga) ga.onclick = () => setView('album');
+  bindMomento(el);
   const lm = $('#logMore'); if (lm) lm.onclick = () => { logAll = !logAll; softRender(); };
   $('#toStats').onclick = () => { statsPid = null; setView('stats'); };
 }
@@ -1224,8 +1239,10 @@ function openBar(){
     ${l ? `<button class="again" data-k="${l.t}" style="--c:${DMAP[l.t].hi}"><span>${DART[l.t]}</span><span><b>Otra igual</b><small>${esc(DMAP[l.t].n)} · la última hace ${shortDur(Date.now() - l.ts)}</small></span><em>+${fmtPts(DMAP[l.t].pts)}</em></button>` : ''}
     <div class="dks">${DRINKS.map(d => drinkTile(d, cnt(d.k))).join('')}</div>
     <button class="again wtr ${thirsty ? 'nag' : ''}" data-k="agua" style="--c:#7CC4EE"><span>${DART.agua}</span><span><b>Un vaso de agua</b><small>${thirsty ? WATER_NAG(dryStreak(tonight)) : 'Tu yo de mañana te invita a la siguiente'}</small></span></button>
+    ${barExtraHtml()}
     ${l ? '<p class="bar-tip">Truco: deja pulsado el + y te pones otra igual</p>' : ''}</div>`, {label:'Pedir una bebida'});
   s.el.querySelectorAll('[data-k]:not(.dk-less)').forEach(b => b.onclick = () => { s.close(); addDrink(b.dataset.k, $('#fab')); });
+  bindBarExtra(s);
   s.el.querySelectorAll('.dk-less').forEach(b => b.onclick = () => { s.close(); removeLast('nights', b.dataset.k); });
 }
 function fichHtml(key){
@@ -1245,6 +1262,7 @@ function fichHtml(key){
         <button class="btn sm out" id="fOut">${svgI('logout')} Desfichar</button>
         ${others.map(o => `<button class="btn sm ghost" data-in="${o}">${svgI(o)} Me muevo a ${PLACES[o].mv}</button>`).join('')}
       </div>
+      ${vueltaHtml()}
       ${withHtml()}
     </div>`;
   } else {
@@ -4399,7 +4417,7 @@ function renderGroup(){
   const inside = people.map(o => [o, openSession(o.id)]).filter(x => x[1]);
   const nowHtml = `<div class="sec"><div class="sec-h"><h2>Ahora mismo</h2><span class="eyebrow">Quién está fichado</span></div>
     ${inside.length ? `<div class="inside">${inside.map(([o,s]) => `<div class="in-chip" style="--fc:${PLACES[s.t].hi}"><span class="pulse-dot"></span>${av(o)} ${esc(o.name)} · ${s.place ? esc(s.place) : PLACES[s.t].n.toLowerCase()} <em data-since-short="${s.ts}">${shortDur(Date.now() - s.ts)}</em></div>`).join('')}</div>`
-      : `<p class="hint">Nadie está fichado ahora mismo. O están en casa, o se les ha olvidado fichar.</p>`}</div>`;
+      : `<p class="hint">Nadie está fichado ahora mismo. O están en casa, o se les ha olvidado fichar.</p>`}${casaHtml()}</div>`;
   const hasR = fcnt('resto') > 0;
   const timeHtml = fichR.length ? `
     <div class="sec">
