@@ -1370,7 +1370,7 @@ function heroHtml(pts, lv, next, progress){
     <div class="bh-l">
       <button class="vc-title" id="whereBtn" aria-label="${s ? `Estás en ${esc(title)}. Cambiar de sitio o desfichar` : '¿Dónde estás? Fichar en un sitio'}"><small>${esc(s ? PLACES[s.t].kick : day)}</small><b style="font-size:${sz}px">${esc(title)}</b>${s ? `<i class="bh-clock bh-where"><span class="pulse-dot"></span><span data-since="${s.ts}">${clock(Date.now() - s.ts)}</span>${CHEV}</i>` : `<i class="bh-where">${icoV(HUBS.sitios.i, 2.4)}<span>¿Dónde estás?</span>${CHEV}</i>`}</button>
       <div class="bh-pts"><b id="bhPts">${fmtPts(pts)}</b><small>puntos<br>de pedo</small></div>
-      <div class="bh-lv">${esc(LEVELS[lv][1])}</div>
+      <div class="bh-lv${LEVELS[lv][1].length > 14 ? ' long' : ''}">${esc(LEVELS[lv][1])}</div>
       <div class="vc-stars${lv >= LEVELS.length - 1 ? ' max' : ''}" role="img" aria-label="Nivel de búsqueda: ${n} de 5 estrellas">${Array.from({length:5}, (_, i) => `<span class="${i < n ? 'on' : 'off'}">${VC_STAR}</span>`).join('')}</div>
     </div>
     <div class="bh-prog"><div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(progress * 100)}"><i style="transform:scaleX(${progress.toFixed(3)})"></i></div>

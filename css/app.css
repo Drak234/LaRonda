@@ -2452,3 +2452,6 @@ body[data-pedo] .bh button b,body[data-pedo] .bh button.vc-title b{animation:non
 @media (prefers-reduced-motion:reduce){.fr-c.abre{animation:none}}
 /* en pantallas bajas, la hoja del + cabe entera: así se puede cerrar arrastrando */
 @media (max-height:740px){.bar-sh .bar-tip{display:none}.fr-sh .bar-tip{display:block}.bar-sh:has(.dks){gap:9px}.bar-sh:has(.dks) .bar-h h2{font-size:24px;white-space:nowrap}}
+
+/* remate: los niveles de nombre largo no rozan el vaso */
+.bh-lv.long{font-size:21px}
