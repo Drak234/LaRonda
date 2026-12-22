@@ -220,42 +220,111 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const vib = p => { try { navigator.vibrate && navigator.vibrate(p); } catch(e){} };
 function sheet(html, o = {}){
   const w = document.createElement('div'); w.className = 'sheet-w'; w.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(o.label || '')}" tabindex="-1"><i class="grip"></i>${html}</div>`;
+  // si otra hoja se está yendo, se relevan: el fondo oscuro no parpadea y la nueva espera a que baje la vieja
+  const prev = document.querySelector('.yendo'); if (prev){ prev.classList.add('cede'); w.classList.add('relevo'); }
   const back = document.activeElement; document.body.appendChild(w); const c = w.firstElementChild; let shutd = false; const ac = new AbortController();
-  const close = () => { if (shutd) return; shutd = true; ac.abort(); document.removeEventListener('keydown', key); leave(w, c); if (back && back.focus) back.focus({preventScroll:true}); };
+  const close = v => { if (shutd) return; shutd = true; ac.abort(); document.removeEventListener('keydown', key); leave(w, c, typeof v === 'number' ? v : 0); if (back && back.focus) back.focus({preventScroll:true}); };
   const key = e => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', key); w.addEventListener('click', e => { if (e.target === w) close(); });
-  c.style.touchAction = c.scrollHeight > c.clientHeight + 2 ? 'pan-y' : 'none'; dragClose(c, c, close, ac.signal); c.focus({preventScroll:true});
+  c.style.touchAction = c.scrollHeight > c.clientHeight + 2 ? 'pan-y' : 'none'; dragClose(c, close, ac.signal); pullDown(w, () => c, close); c.focus({preventScroll:true});
   return {el:w, close};
 }
-function leave(w, card){
+// la tarjeta baja siempre opaca y a la velocidad que traía el dedo (v, en px/ms); solo se funde el fondo oscuro
+function leave(w, card, v = 0){
   w.style.pointerEvents = 'none';
   if (RM || !w.animate){ w.remove(); return; }
-  const y = card ? new DOMMatrix(getComputedStyle(card).transform).m42 : 0;
-  if (card) card.animate([{transform:`translateY(${y}px)`}, {transform:`translateY(${Math.max(card.offsetHeight, 200) + 40}px)`}], {duration:260, easing:'cubic-bezier(.4,0,.9,.5)', fill:'forwards'});
-  w.animate([{opacity:1}, {opacity:0}], {duration:260, easing:'ease-in', fill:'forwards'}).onfinish = () => w.remove();
+  w.classList.add('yendo');
+  const y = card ? new DOMMatrix(getComputedStyle(card).transform).m42 : 0, wide = innerWidth > 600;
+  const to = card ? Math.max(card.offsetHeight, 200) + 40 : 0, ms = v > .3 ? Math.max(140, Math.min(280, (to - y) / Math.max(v, 1.2))) : 260;
+  if (card) card.animate([{transform:`translateY(${y}px)`, opacity:1}, {transform:`translateY(${to}px)`, opacity:wide && !w.classList.contains('sheet-w') ? 0 : 1}], {duration:ms, easing:v > .3 ? 'cubic-bezier(.3,.5,.7,1)' : 'cubic-bezier(.4,0,.9,.5)', fill:'forwards'});
+  w.animate([{opacity:1}, {opacity:0}], {duration:ms, easing:'ease-in', fill:'forwards', pseudoElement:'::before'}).onfinish = () => w.remove();
+  setTimeout(() => w.remove(), ms + 200);
 }
 // cierra una de las ventanas fijas (#rateModal, #fotoModal…) dejando que su tarjeta baje antes de desaparecer
+let shutV = 0;
 function shut(box){
   if (box.hidden) return; const card = box.querySelector('.tcard');
-  if (card){ const g = document.createElement('div'); g.className = 'gst'; g.append(...box.childNodes); document.body.appendChild(g); leave(g, card); }
+  if (card){ const g = document.createElement('div'); g.className = 'gst'; g.append(...box.childNodes); document.body.appendChild(g); leave(g, card, shutV); }
   box.hidden = true; box.innerHTML = '';
 }
-function dragClose(card, zone, close, sig){
+const SPRING_BACK = 'transform .35s cubic-bezier(.2,1.3,.4,1)', NODRAG = 'input,textarea,select,canvas,[data-nodrag]';
+// suelta la tarjeta: o se cierra, o vuelve a su sitio
+function dropCard(card, dy, v, close){
+  if (dy > 120 || (dy > 40 && v > .6)) return close(v);
+  card.style.transition = SPRING_BACK; card.style.transform = ''; setTimeout(() => { card.style.transition = ''; }, 360);
+}
+// con ratón se baja desde cualquier punto de la hoja; con el dedo lo lleva pullDown
+function dragClose(card, close, sig){
   let y0 = null, dy = 0, t0 = 0;
-  zone.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button) return; if (card.scrollTop > 2 || e.target.closest('input,textarea,canvas,[data-nodrag]')) return; y0 = e.clientY; dy = 0; t0 = performance.now(); });
+  card.addEventListener('pointerdown', e => { if (e.pointerType === 'touch' || e.button || card.scrollTop > 2 || e.target.closest(NODRAG)) return; y0 = e.clientY; dy = 0; t0 = performance.now(); });
   addEventListener('pointermove', e => { if (y0 == null) return; dy = Math.max(0, e.clientY - y0); if (dy > 8){ card.style.transition = 'none'; card.style.transform = `translateY(${dy - 8}px)`; } }, {passive:true, signal:sig});
-  const up = () => { if (y0 == null) return; const v = dy / Math.max(1, performance.now() - t0); y0 = null; card.style.transition = ''; if (dy > 120 || (dy > 40 && v > .6)) close(); else { card.style.transition = 'transform .35s cubic-bezier(.2,1.3,.4,1)'; card.style.transform = ''; } };
+  const up = () => { if (y0 == null) return; y0 = null; if (dy > 8) dropCard(card, dy, dy / Math.max(1, performance.now() - t0), close); };
   addEventListener('pointerup', up, {signal:sig}); addEventListener('pointercancel', up, {signal:sig});
 }
-// las ventanas de siempre también se bajan arrastrando su cabecera
-document.addEventListener('pointerdown', e => {
-  const top = e.target.closest?.('.ttop'); if (!top || e.target.closest('button')) return;
-  const card = top.closest('.tcard'), box = card?.parentElement; if (!card || !box?.id) return;
-  const btn = top.querySelector('.tskip'); if (!btn) return; const y0 = e.clientY; let dy = 0;
-  const mv = ev => { dy = Math.max(0, ev.clientY - y0); card.style.transform = `translateY(${dy}px)`; };
-  const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (dy > 110) btn.click(); else { card.style.transition = 'transform .35s cubic-bezier(.2,1.3,.4,1)'; card.style.transform = ''; setTimeout(() => { card.style.transition = ''; }, 360); } };
-  addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+// tirar de una ventana hacia abajo con el dedo, desde cualquier punto, si su contenido está arriba del todo
+function pullDown(host, cardOf, close){
+  let x0 = 0, y0 = null, dy = 0, on = false, card = null, last = [0, 0], v = 0;
+  host.addEventListener('touchstart', e => {
+    y0 = null; card = cardOf(); if (!card || e.touches.length > 1 || !card.contains(e.target) || e.target.closest(NODRAG)) return;
+    for (let n = e.target; n && n !== card.parentElement; n = n.parentElement) if (n.scrollTop > 1) return;
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dy = 0; on = false; v = 0; last = [y0, performance.now()];
+  }, {passive:true});
+  host.addEventListener('touchmove', e => {
+    if (y0 == null) return; const t = e.touches[0], ddy = t.clientY - y0, ddx = Math.abs(t.clientX - x0);
+    if (!on){ if (Math.abs(ddy) < 6 && ddx < 6) return; if (ddy <= ddx || !e.cancelable){ y0 = null; return; } on = true; card.style.transition = 'none'; }
+    if (e.cancelable) e.preventDefault();
+    dy = Math.max(0, ddy); card.style.transform = `translateY(${dy}px)`;
+    const now = performance.now(); if (now > last[1] + 8){ v = v * .4 + (t.clientY - last[0]) / (now - last[1]) * .6; last = [t.clientY, now]; }
+  }, {passive:false});
+  const end = () => { if (y0 != null && on) dropCard(card, dy, performance.now() - last[1] > 90 ? 0 : v, close); y0 = null; on = false; };
+  host.addEventListener('touchend', end); host.addEventListener('touchcancel', end);
+}
+// las ventanas fijas: tirar equivale a tocar su botón de cerrar
+['tuto','avModal','cropModal','fotoModal','rateModal'].forEach(id => {
+  const box = document.getElementById(id), btn = () => box.querySelector('.ttop .tskip:last-of-type');
+  pullDown(box, () => btn() && box.querySelector('.tcard'), v => { const b = btn(); if (!b) return; shutV = v; try { b.click(); } finally { shutV = 0; } if (!box.hidden) box.querySelector('.tcard')?.style.removeProperty('transform'); });
 });
+// el teclado del móvil tapa lo que hay debajo: --kb es su altura y las hojas suben ese tanto
+if (window.visualViewport){
+  const vv = visualViewport; let kb = 0;
+  const upd = () => { const h = vv.scale > 1.05 ? 0 : Math.round(innerHeight - vv.height - vv.offsetTop), n = h > 80 ? h : 0; if (n !== kb){ kb = n; document.documentElement.style.setProperty('--kb', n + 'px'); } };
+  vv.addEventListener('resize', upd); vv.addEventListener('scroll', upd);
+}
+
+/* ================= PIEZAS DE MOVIMIENTO ================= */
+const EASE = 'cubic-bezier(.2,.8,.2,1)';
+// mientras se ve una animación tuya, lo que llega de los demás espera
+let holdUntil = 0; const holdAnim = ms => { if (!RM) holdUntil = Math.max(holdUntil, performance.now() + ms); };
+// todo lo que hay debajo de un elemento se desliza a su sitio nuevo (dy = lo que se ha movido) sin recalcular la página
+function slideBelow(node, dy, ms = 300){
+  if (RM || !dy || !node.animate) return;
+  for (let n = node; n && n.id !== 'view' && n !== document.body; n = n.parentElement)
+    for (let s = n.nextElementSibling; s; s = s.nextElementSibling){
+      if (s.getBoundingClientRect().top > innerHeight + Math.abs(dy)) break;
+      s.animate([{transform:`translateY(${dy}px)`}, {transform:'none'}], {duration:ms, easing:EASE, composite:'add'});
+    }
+}
+// repinta con fn y lleva con suavidad la tarjeta «sel» de su tamaño anterior al nuevo; la promesa se cumple al terminar
+function morph(sel, fn){
+  const a = document.querySelector(sel);
+  if (RM || !a || !a.animate){ fn(); return Promise.resolve(); }
+  const r = a.getBoundingClientRect(), old = a.cloneNode(true);
+  fn();
+  const b = document.querySelector(sel); if (!b) return Promise.resolve();
+  const q = b.getBoundingClientRect(), dy = r.height - q.height; holdAnim(380);
+  if (r.bottom > 0 && r.top < innerHeight){
+    old.removeAttribute('id'); old.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
+    old.setAttribute('aria-hidden', 'true'); old.inert = true; old.classList.add('morph-old');
+    Object.assign(old.style, {left:r.left + 'px', top:r.top + 'px', width:r.width + 'px', height:r.height + 'px'});
+    document.body.appendChild(old); old.animate([{opacity:1}, {opacity:0}], {duration:190, easing:'ease-out', fill:'forwards'}).onfinish = () => old.remove(); setTimeout(() => old.remove(), 400);
+  }
+  slideBelow(b, dy, 340);
+  if (dy < 0) b.animate([{clipPath:`inset(0 0 ${-dy}px 0 round 18px)`}, {clipPath:'inset(0 0 0 0 round 18px)'}], {duration:340, easing:EASE});
+  const kids = [...b.children].map((k, i) => k.animate([{opacity:0, transform:'translateY(8px)'}, {opacity:1, transform:'none'}], {duration:240, delay:60 + Math.min(i, 5) * 25, easing:EASE, fill:'backwards'}));
+  return Promise.all(kids.map(k => k.finished.catch(() => {}))).then(() => {});
+}
+// un bloque que cambia de contenido (juego, colección…) entra con un fundido corto
+const enter = el => { if (el && el.animate && !RM) el.animate([{opacity:0, transform:'translateY(12px)'}, {opacity:1, transform:'none'}], {duration:240, easing:EASE}); };
 
 /* ================= STATE ================= */
 let db = null, dbState = 'connecting'; // connecting | ok | off
@@ -358,7 +427,7 @@ function enterGroup(g, opts = {}){
   curG = g; store.set('ronda_grp', g);
   applyGroup(); pkReset(); casMounted = false;
   knownMembers = {g, ids:new Set(people.map(p => p.id))};
-  show('app'); setView(opts.view || 'mine');
+  Object.keys(seenAt).forEach(k => delete seenAt[k]); show('app'); setView(opts.view || 'mine', {arriba:true});
   if (opts.toast !== false) toast(`${rand(['Dentro de', 'Bienvenido a', 'Pasa, que estás en'])} ${grpName(g)}`);
 }
 function goGroups(){ grState.q = ''; grState.open = null; grState.create = false; show('groups'); renderGroups(); }
@@ -624,7 +693,7 @@ function pickMe(id, isNew){
   me = id; store.set('ronda_me', id); statsPid = null; grState.link = null;
   if (curG){ store.set('ronda_grp', curG); applyGroup(); pkReset(); casMounted = false; }
   pourTo(() => {
-    show('app'); setView('mine');
+    Object.keys(seenAt).forEach(k => delete seenAt[k]); show('app'); setView('mine', {arriba:true});
     if (isNew && !store.get('ronda_tuto_' + id)) setTimeout(() => openTuto(), 500);
     else toast(`${rand(['Bienvenido a la barra','Pasa, que hay sitio','Ya estás dentro'])}, ${person(id)?.name || ''}`);
   });
@@ -694,7 +763,7 @@ function subscribe(coll){
         if (ch.type === 'removed') return;
         const v = ch.doc.data(); if (!v || v.pid === me || !Array.isArray(v.items)) return;
         const last = v.items[v.items.length-1];
-        if (last && last.ts > (seenTs[coll][ch.doc.id] || 0) && Date.now() - last.ts < 180000){ const m = liveMsg(coll, v.pid, last); if (m) toast(m); }
+        if (last && last.ts > (seenTs[coll][ch.doc.id] || 0) && Date.now() - last.ts < 180000){ const m = liveMsg(coll, v.pid, last); if (m) toast(m, null, {amigo:v.pid}); }
       });
     }
     Object.entries(next).forEach(([id,v]) => { const l = v.items[v.items.length-1]; seenTs[coll][id] = l ? l.ts : 0; });
@@ -770,7 +839,7 @@ function removeLast(coll, t){
   const id = `${me}__${last.doc}`; const cur = itemsOf(coll, id);
   const removed = cur.find(it => it.ts === last.ts); if (!removed) return;
   writeArr(coll, id, cur.filter(it => it !== removed));
-  render(); bumpVal(t);
+  repaint(); bumpVal(t);
   const name = coll === 'nights' ? DMAP[t].n.toLowerCase() : BURDEL[t].one;
   toast(`Quitado: 1 ${name}`, {label:'Deshacer', fn:() => restore(coll, id, removed)});
 }
@@ -784,12 +853,12 @@ function removeItem(coll, doc, ts){
 function restore(coll, id, item){
   const cur = itemsOf(coll, id);
   if (cur.some(it => it.ts === item.ts)) return;
-  writeArr(coll, id, [...cur, item].sort((a,b) => a.ts - b.ts)); render();
+  writeArr(coll, id, [...cur, item].sort((a,b) => a.ts - b.ts)); repaint();
 }
 function undoAdd(coll, id, ts){
   const cur = itemsOf(coll, id); const items = cur.filter(it => it.ts !== ts);
   if (items.length === cur.length) return;
-  writeArr(coll, id, items); render(); toast('Deshecho. Aquí no ha pasado nada.');
+  writeArr(coll, id, items); repaint(); toast('Deshecho. Aquí no ha pasado nada.');
 }
 function addDrink(t, from){
   if (!canWrite()) return;
@@ -798,15 +867,17 @@ function addDrink(t, from){
   try { navigator.vibrate && navigator.vibrate(t === 'chupito' ? [20,40,20] : 25); } catch(e){}
   if (from) flyFrom(from, t);
   const after = before + DMAP[t].pts; const lvAfter = levelFor(after);
-  render(); bumpVal(t);
-  if (lvAfter > lvBefore && after > 0.5) setTimeout(() => { stamp(LEVELS[lvAfter][1], 'Nuevo nivel'); party(lvAfter); }, 700);
+  const up = lvAfter > lvBefore && after > 0.5, scene = up && !RM && view === 'mine' && heroSeen();
+  if (scene) levelUp = {from:lvBefore, to:lvAfter};
+  repaint(); bumpVal(t);
+  if (up && !scene) setTimeout(() => { stamp(LEVELS[lvAfter][1], 'Nuevo nivel'); party(lvAfter); }, 700);
   toast(t === 'agua' ? rand(WATER_CHEERS) : `${rand(CHEERS)} +${fmtPts(DMAP[t].pts)} pts`, {label:'Deshacer', fn:() => undoAdd('nights', id, item.ts)});
 }
 function addBurdel(t, extra={}){
   if (!canWrite()) return;
   const {id, item} = addItem('burdel', t, extra);
   try { navigator.vibrate && navigator.vibrate([30,50,30,50,60]); } catch(e){}
-  render(); bumpVal(t);
+  repaint(); bumpVal(t);
   stamp(`+${BURDEL[t].pts}`, rand(B_CHEERS[t]), true);
   toast(`${BURDEL[t].n} · +${BURDEL[t].pts} pts`, {label:'Deshacer', fn:() => undoAdd('burdel', id, item.ts)});
 }
@@ -943,28 +1014,56 @@ function flyFrom(btn, t){
     : [{transform:'scale(.4)', opacity:0}, {transform:`translateY(${dy*.7}px) scale(1.5) rotate(-10deg)`, opacity:1, offset:.45}, {transform:`translateY(${dy}px) scale(1.7) rotate(6deg)`, opacity:0}], {duration:on ? 520 : 900, easing:'cubic-bezier(.3,.7,.4,1)'}).onfinish = () => el.remove();
 }
 
+// los desplegables se abren y se cierran llevando consigo lo de abajo
+document.addEventListener('click', e => {
+  const sm = e.target.closest?.('#view summary'), d = sm?.parentElement; if (!d || d.tagName !== 'DETAILS' || RM || !d.animate) return;
+  const h0 = d.offsetHeight, was = d.open;
+  requestAnimationFrame(() => {
+    const dy = h0 - d.offsetHeight; if (d.open === was || !dy) return; holdAnim(320); slideBelow(d, dy, 280);
+    if (dy < 0){ d.animate([{clipPath:`inset(0 0 ${-dy}px 0 round 14px)`}, {clipPath:'inset(0 0 0 0 round 14px)'}], {duration:280, easing:EASE});
+      [...d.children].filter(k => k !== sm).forEach(k => k.animate([{opacity:0, transform:'translateY(-10px)'}, {opacity:1, transform:'none'}], {duration:260, easing:EASE})); }
+  });
+});
+
 /* ================= TOAST / STAMP ================= */
-function toast(msg, action){
-  const box = $('#toasts');
-  // un «Deshacer» nuevo sustituye al anterior: no se amontonan al pedir varias seguidas
-  if (action) box.querySelectorAll('.toast.act').forEach(x => x.remove());
-  while (box.children.length > 1) box.firstChild.remove();
-  const t = document.createElement('div'); t.className = action ? 'toast act' : 'toast';
+// Tres huecos que no se pisan: lo tuyo con botón («Deshacer»), lo que hace la cuadrilla (agrupado) y lo demás.
+// Se quitan deslizándolos hacia arriba. o.amigo = id de quien lo provoca.
+const pals = {el:null, ids:[], n:0};
+function toast(msg, action, o = {}){
+  const box = $('#toasts'), kind = o.amigo ? 'pal' : action ? (action.ms ? 'act fijo' : 'act') : 'txt';
+  if (kind === 'pal' && pals.el?.isConnected && !pals.el.classList.contains('out')){
+    if (!pals.ids.includes(o.amigo)) pals.ids.push(o.amigo);
+    const nm = pals.ids.map(i => person(i)?.name).filter(Boolean), sp = pals.el.firstChild;
+    sp.textContent = nm.length > 1 ? `${nm.length > 3 ? `${nm.slice(0, 2).join(', ')} y ${nm.length - 2} más` : nm.slice(0, -1).join(', ') + ' y ' + nm[nm.length - 1]} andan liándola` : msg;
+    if (sp.animate && !RM) sp.animate([{opacity:.2, transform:'translateY(6px)'}, {opacity:1, transform:'none'}], {duration:200, easing:EASE});
+    pals.el.rearm(); return;
+  }
+  // un aviso nuevo solo sustituye al de su mismo hueco
+  box.querySelectorAll('.' + (kind === 'act fijo' ? 'fijo' : kind) + (kind === 'act' ? ':not(.fijo)' : '')).forEach(x => x.remove());
+  const t = document.createElement('div'); t.className = 'toast ' + kind;
   const s = document.createElement('span'); s.textContent = msg; t.appendChild(s);
-  const kill = () => { t.classList.add('out'); setTimeout(() => t.remove(), 300); };
+  let tm = 0, y0 = null, dy = 0, t0 = 0; const life = action ? action.ms || 5000 : 3200;
+  const bye = () => { const l = [...box.children].map(e => [e, e.getBoundingClientRect().top]); t.remove(); if (!RM) l.forEach(([e, y]) => { if (e !== t && e.animate){ const d = y - e.getBoundingClientRect().top; if (d) e.animate([{transform:`translateY(${d}px)`}, {transform:'none'}], {duration:220, easing:EASE}); } }); };
+  const kill = () => { clearTimeout(tm); if (t.classList.contains('out')) return; t.classList.add('out'); setTimeout(bye, RM ? 0 : 220); };
+  t.rearm = () => { clearTimeout(tm); tm = setTimeout(kill, life); };
   if (action){ const b = document.createElement('button'); b.textContent = action.label; b.onclick = () => { action.fn(); kill(); }; t.appendChild(b); }
-  box.appendChild(t);
-  setTimeout(kill, action ? action.ms || 5000 : 3200);
+  t.onpointerdown = e => { if (e.target.closest('button')) return; y0 = e.clientY; dy = 0; t0 = performance.now(); clearTimeout(tm); try { t.setPointerCapture(e.pointerId); } catch(x){} t.style.transition = 'none'; };
+  t.onpointermove = e => { if (y0 == null) return; dy = e.clientY - y0; t.style.transform = `translateY(${dy < 0 ? dy : dy * .18}px)`; };
+  t.onpointerup = t.onpointercancel = () => { if (y0 == null) return; y0 = null; const v = -dy / Math.max(1, performance.now() - t0);
+    if (dy < -28 || (dy < -8 && v > .4)){ t.style.setProperty('--from', dy + 'px'); kill(); } else { t.style.transition = SPRING_BACK; t.style.transform = ''; t.rearm(); } };
+  box.appendChild(t); if (kind === 'pal') Object.assign(pals, {el:t, ids:[o.amigo]});
+  t.rearm();
 }
 function party(lv){
   if (RM) return; const w = document.createElement('div'); w.className = 'party-fx'; document.body.appendChild(w); const fx = sbFx(w), c = ['#FFD25E','#FF8A3D','#FF4FA3','#3DF2F5','#8CF5A8','#FFFFFF'];
   const W = innerWidth, H = innerHeight; fx.burst(0, H * .62, 40 + lv * 8, c, {dir:-1.05, spread:.9, speed:17}); fx.burst(W, H * .62, 40 + lv * 8, c, {dir:-2.09, spread:.9, speed:17}); vib([30, 40, 60]); GL.kick(6);
   setTimeout(() => { fx.stop(); w.remove(); }, 3200);
 }
+// el cartel espera a que se vaya la hoja que lo provocó: no se pisan
 function stamp(txt, small, neon){
-  const s = $('#stamp'); s.hidden = false;
-  s.innerHTML = `<div class="${neon ? 'neonst' : ''}"><small>${esc(small)}</small>${esc(txt)}</div>`;
-  clearTimeout(stamp._t); stamp._t = setTimeout(() => { s.hidden = true; }, 1950);
+  clearTimeout(stamp._t); clearTimeout(stamp._w); const s = $('#stamp');
+  const go = () => { s.hidden = false; s.innerHTML = `<div class="${neon ? 'neonst' : ''}"><small>${esc(small)}</small>${esc(txt)}</div>`; stamp._t = setTimeout(() => { s.hidden = true; }, 1550); };
+  if (!RM && document.querySelector('.yendo')) stamp._w = setTimeout(go, 230); else go();
 }
 
 /* ================= ROUTER ================= */
@@ -975,12 +1074,22 @@ function refresh(){ if (refT) return; refT = setTimeout(() => { refT = 0; if (!$
 // repinta sin repetir las animaciones de entrada ni perder lo que tenías abierto o desplazado
 const SCROLLERS = '.who-pick,.al-pages,.sb-row,.tbl-wrap,.gd-pages,.parts';
 function softRender(){
-  const v = $('#view'); if (holdRender()){ clearTimeout(softRender.t); softRender.t = setTimeout(softRender, 400); return; }
-  const sc = [...v.querySelectorAll(SCROLLERS)].map(e => e.scrollLeft), op = [...v.querySelectorAll('details')].map(e => e.open);
-  render();
+  const left = holdUntil - performance.now();
+  if (holdRender() || left > 0){ clearTimeout(softRender.t); softRender.t = setTimeout(softRender, left > 0 ? Math.min(left + 20, 1600) : 400); return; }
+  quiet(true);
+}
+// tras una acción tuya: la portada tiene su propia escena; las demás pantallas no repiten su entrada
+const repaint = () => view === 'mine' ? render() : quiet();
+let quietly = false; // las gráficas no vuelven a crecer desde cero
+function quiet(fromOthers){
+  const v = $('#view'), key = e => e.textContent.replace(/\s+/g, ' ');
+  const sc = [...v.querySelectorAll(SCROLLERS)].map(e => e.scrollLeft), op = [...v.querySelectorAll('details')].map(e => e.open), evs = new Set([...v.querySelectorAll('.ev')].map(key));
+  quietly = true; try { render(); } finally { quietly = false; }
   v.querySelectorAll(SCROLLERS).forEach((e, i) => { if (sc[i]) e.scrollLeft = sc[i]; });
   v.querySelectorAll('details').forEach((e, i) => { if (op[i]) e.open = true; });
   if (v.getAnimations) v.getAnimations({subtree:true}).forEach(a => { const t = a.effect && a.effect.getComputedTiming(); if (t && Number.isFinite(t.endTime)) try { a.finish(); } catch(e){} });
+  // lo recién llegado a la crónica sí se nota
+  if (evs.size) [...v.querySelectorAll('.ev')].filter(e => !evs.has(key(e))).slice(0, 4).forEach(e => e.classList.add('entra'));
 }
 // no se repinta mientras tienes el dedo puesto en la pantalla
 let pressing = false; const holdRender = () => pressing;
@@ -1040,19 +1149,27 @@ function paintBadges(){
   const n = me ? (cartaState()?.todo.length || 0) : 0;
   document.querySelectorAll('.hub[data-hub="sitios"],.tab[data-v="album"]').forEach(e => n ? e.dataset.badge = n : delete e.dataset.badge);
 }
+const seenAt = {}; // por dónde ibas leyendo en cada pantalla (se olvida a los 10 minutos)
 function setView(v, o = {}){ // o.arriba: entra por el principio aunque recordemos dónde estabas
   if (!VIEWS[v]) v = 'mine';
-  const dir = Math.sign(VORDER.indexOf(v) - VORDER.indexOf(view)), same = v === view;
+  const dir = Math.sign(VORDER.indexOf(v) - VORDER.indexOf(view)), same = v === view, elV = $('#view');
+  if (!same){ seenAt[view] = [window.scrollY, Date.now()]; if (view === 'stats') statsPid = null; }
+  const mem = seenAt[v], y = o.arriba || same || v === 'mine' || (v === 'stats' && statsPid) || !mem || Date.now() - mem[1] > 6e5 ? 0 : mem[0];
   const go = () => {
+    const top0 = elV.getBoundingClientRect().top;
     view = v; hubLast[VIEWS[v].hub] = v;
-    applyTheme(v); casinoForce = true; paintNav(); render(); window.scrollTo(0, 0);
+    applyTheme(v); casinoForce = true; paintNav(); render(); window.scrollTo(0, y);
+    // la pantalla que se va se queda donde la estabas mirando, en vez de saltar a su principio
+    document.documentElement.style.setProperty('--vy', Math.round(top0 - elV.getBoundingClientRect().top) + 'px');
   };
   const root = document.documentElement;
   if (!same && !RM && document.startViewTransition && !$('#app').hidden && !document.hidden && splashOn === false){
     root.dataset.vt = dir < 0 ? 'back' : 'fwd';
     const t = document.startViewTransition(go);
     t.finished.finally(() => { if (setView.t === t) delete root.dataset.vt; }); setView.t = t; t.ready.catch(() => {});
-  } else { go(); const el = $('#view'); el.classList.remove('view'); void el.offsetWidth; el.classList.add('view'); }
+    return t.finished.catch(() => {});
+  }
+  go(); elV.classList.remove('view'); void elV.offsetWidth; elV.classList.add('view'); return Promise.resolve();
 }
 function render(){
   charts.forEach(c => c.destroy()); charts = [];
@@ -1216,6 +1333,32 @@ function countTo(el, from, to, ms = 700){
   const t0 = performance.now(); (function f(t){ const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = fmtPts(k === 1 ? to : Math.round((from + (to - from) * e) * 2) / 2); if (k < 1 && el.isConnected) requestAnimationFrame(f); })(t0);
 }
 const CHEV = '<svg class="chv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+// la barra de nivel sale siempre de donde estaba. Al subir de nivel hay escena: se llena, cae la estrella y entonces se anuncia
+let levelUp = null, lastBar = null;
+const heroSeen = () => { const g = $('#glass'); return !!g && g.getBoundingClientRect().bottom > 160; };
+const barRun = (el, a, b, ms, o = {}) => el.animate([{transform:`scaleX(${a})`}, {transform:`scaleX(${b})`}], {duration:ms, easing:EASE, fill:'backwards', ...o});
+function playBar(lv, progress){
+  const was = lastBar, L = levelUp; levelUp = null; lastBar = {lv, progress, me, night:tonightKey()};
+  const bar = $('.bh-prog .prog i'); if (!bar || RM || !bar.animate || !was || was.me !== me || was.night !== lastBar.night) return;
+  if (!L){ if (was.lv === lv && was.progress !== progress) barRun(bar, was.progress, progress, 520); else if (was.lv > lv) barRun(bar, 1, progress, 520); return; }
+  const nm = $('.bh-lv'), stars = [...document.querySelectorAll('.bh .vc-stars > span')], n0 = VC_WANTED[L.from] ?? 5, fresh = stars.slice(n0, VC_WANTED[L.to] ?? 5);
+  const name = nm.textContent; nm.textContent = LEVELS[L.from][1]; fresh.forEach(e => { e.className = 'off'; });
+  const goal = $('.bh-prog > span'), goalHtml = goal.innerHTML; goal.innerHTML = `Pasas a <b>${esc(LEVELS[L.to][1])}</b>`;
+  holdAnim(1500);
+  const live = () => bar.isConnected, wait = ms => new Promise(ok => setTimeout(ok, ms));
+  (async () => {
+    barRun(bar, was.progress, 1, 420, {delay:260, fill:'both', easing:'cubic-bezier(.5,0,.3,1)'}); await wait(680);
+    if (live()){
+      bar.parentElement.animate([{transform:'none', opacity:1}, {transform:'scale(1.04,2.1)', opacity:1, offset:.3}, {transform:'none', opacity:1}], {duration:300, easing:'ease-out'});
+      fresh.forEach((e, i) => { e.className = 'on'; e.animate([{transform:'scale(3.2) rotate(-50deg)', opacity:0}, {transform:'scale(.8) rotate(6deg)', opacity:1, offset:.65}, {transform:'none', opacity:1}], {duration:380, delay:i * 90, easing:'cubic-bezier(.3,.7,.4,1)', fill:'backwards'}); });
+      vib([10, 30, 20]);
+    }
+    await wait(fresh.length ? 300 : 120);
+    if (live()){ nm.textContent = name; nm.animate([{transform:'skewX(-6deg) translateY(12px) scale(1.25)', opacity:0}, {transform:'skewX(-6deg)', opacity:1}], {duration:320, easing:'cubic-bezier(.2,1.4,.4,1)'}); }
+    stamp(name, 'Nuevo nivel'); party(L.to);
+    if (live()){ bar.getAnimations().forEach(a => a.cancel()); goal.innerHTML = goalHtml; barRun(bar, 0, progress, 600, {delay:120}); }
+  })();
+}
 function heroHtml(pts, lv, next, progress){
   const s = openSession(me), n = VC_WANTED[lv] ?? 5, title = s ? (s.place || PLACES[s.t]?.n || 'De fiesta') : 'La Ronda';
   const day = new Date().toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'short'}), sz = title.length > 18 ? 25 : title.length > 12 ? 29 : title.length > 9 ? 38 : 46;
@@ -1247,8 +1390,7 @@ const noNota = () => { try { return JSON.parse(store.get('ronda_nonota_' + me) |
 const faltaPuntuar = () => { const no = noNota(); return allFich().filter(s => s.pid === me && s.out && s.place && Date.now() - s.ts < 7 * 86400e3 && !no.includes(s.ts) && !myNota(s.t, s.place)).pop() || null; };
 // ux: «Ahora no»: esa visita no vuelve a salir
 function noPuntuar(s){ if (s) store.set('ronda_nonota_' + me, JSON.stringify([...noNota(), s.ts].slice(-40))); }
-function morph(sel, fn){ fn(); return Promise.resolve(); }              // motion: repinta con fn y anima el cambio de alto; promesa al terminar
-function abrirSobre(pack){ setView('album'); if (pack) setTimeout(() => sbOpen(pack), RM ? 0 : 450); } // motion
+function abrirSobre(pack){ setView('album', {arriba:true}).then(() => { if (pack && view === 'album' && !document.querySelector('.al-view:not(.al-bye)')) sbOpen(pack); }); } // motion: va al Álbum y, al llegar, abre
 function renderMine(){
   const el = $('#view');
   if (!person(me) && dbState === 'ok'){ el.innerHTML = `<div class="sec card"><p>No encontramos tu posavasos.</p><button class="btn" id="goWho">Elegir quién soy</button></div>`; $('#goWho').onclick = () => { show('who'); renderWho(); }; return; }
@@ -1277,13 +1419,13 @@ function renderMine(){
       <p class="night-note">${nightChip(key)}</p>
     </div>`;
   GL.setData(tonight, pts); GL.mount($('#glass'));
-  countTo($('#bhPts'), lastPts, pts); lastPts = pts;
+  countTo($('#bhPts'), lastPts, pts); if (lastPts !== pts) holdAnim(720); lastPts = pts; playBar(lv, progress);
   el.querySelectorAll('.dk-add,.wt-add').forEach(b => b.onclick = () => addDrink(b.dataset.k, b));
   el.querySelectorAll('.dk-less').forEach(b => b.onclick = () => removeLast('nights', b.dataset.k));
   bindFich(el);
   bindMomento(el);
   const lm = $('#logMore'); if (lm) lm.onclick = () => { logAll = !logAll; softRender(); };
-  $('#toStats').onclick = () => { statsPid = null; setView('stats'); };
+  $('#toStats').onclick = () => { statsPid = null; setView('stats', {arriba:true}); };
 }
 function bindFich(el){
   el.querySelectorAll('.del[data-n]').forEach(b => b.onclick = () => removeItem('nights', b.dataset.n, Number(b.dataset.ts)));
@@ -1582,7 +1724,10 @@ function renderStats(){
 
 /* ================= GRUPO ================= */
 function cssVar(n){ return getComputedStyle(document.body).getPropertyValue(n).trim(); }
+const chartAnim = {}; // la animación de fábrica de las gráficas, para poder apagarla en los repintados
 function chartTheme(){
+  if (!chartAnim.on) chartAnim.on = {...Chart.defaults.animation, duration:700};
+  Chart.defaults.animation = quietly || RM ? false : chartAnim.on;
   const T = {ink2:cssVar('--ink-2'), muted:cssVar('--muted'), line:cssVar('--line'), surf:cssVar('--surface'), foam:cssVar('--foam'), amber:cssVar('--amber')};
   Chart.defaults.font.family = "'Bricolage Grotesque', system-ui, sans-serif";
   Chart.defaults.color = T.muted;
@@ -2460,10 +2605,31 @@ function loadCartas(){
     if (!m || !Array.isArray(m.packs)) return;
     const changed = JSON.stringify(m) !== JSON.stringify(CARTAS);
     CARTAS = m; try { localStorage.setItem('ronda_cartas', JSON.stringify(m)); } catch(e){}
+    sbSync();
     if (changed){ paintBadges(); if ((view === 'album' || view === 'mine') && !$('#app').hidden && !document.querySelector('.al-view')) softRender(); }
   }).catch(() => {});
 }
-const sbOpened = () => { try { return new Set(JSON.parse(localStorage.getItem('ronda_sobres_' + me) || '[]')); } catch(e){ return new Set(); } };
+// sobres que ya has abierto: los de este móvil MÁS los guardados en la base (nunca se resta, así un móvil nuevo no los vuelve a cerrar)
+const sbCloudId = () => gk('sobres_' + me);
+const sbCloud = () => { const l = (pk.raw || []).find(d => d.id === sbCloudId())?.v?.ids; return Array.isArray(l) ? l.filter(x => typeof x === 'string') : []; };
+const sbLocal = () => { try { const l = JSON.parse(localStorage.getItem('ronda_sobres_' + me) || '[]'); return Array.isArray(l) ? l : []; } catch(e){ return []; } };
+const sbOpened = () => new Set([...sbLocal(), ...sbCloud()]);
+function sbSave(ids){
+  if (!db || !me || readOnly || !ids.length) return;
+  const ref = db.collection('poker').doc(sbCloudId()), base = {pid:me, k:'sobres', updatedAt:Date.now()};
+  const p = isFB() ? ref.set({...base, ids:firebase.firestore.FieldValue.arrayUnion(...ids)}, {merge:true}) : ref.set({...base, ids:[...new Set([...sbCloud(), ...ids])]});
+  Promise.resolve(p).catch(() => {}); // sin permiso o sin red sigue valiendo lo de este móvil
+}
+// lo que abriste antes de que esto existiera se sube una vez, y solo tras leer lo que hay en el servidor
+let sbSynced = '', sbLast = '';
+function sbSync(){
+  const id = sbCloudId(), have = sbCloud(), k = id + have.join();
+  if (pk.live && me && CARTAS?.packs && sbSynced !== id){
+    sbSynced = id; const mine = new Set(CARTAS.packs.filter(p => p.g === (curG || MIB)).map(p => p.id));
+    sbSave(sbLocal().filter(x => mine.has(x) && !have.includes(x)));
+  }
+  if (k !== sbLast){ sbLast = k; if (have.length && !$('#app').hidden){ paintBadges(); refresh(); } }
+}
 function cartaState(){
   const now = Date.now(), g = curG || MIB;
   const packs = (CARTAS?.packs || []).filter(p => p.g === g && (p.ts || 0) <= now && Array.isArray(p.cards));
@@ -2542,13 +2708,21 @@ function alBack(c){
   </div><i class="cc-foil"></i></div>`;
 }
 function alLoadImgs(root){ (root || document).querySelectorAll('img[data-foto]').forEach(i => { const id = i.dataset.foto; if (isImg(imgCache[id])) { i.src = imgCache[id]; i.classList.remove('loading'); } else needImg(id); }); }
+// cierra el visor: la carta se encoge y cae un poco mientras vuelve la luz
+function byeView(box, sel){
+  document.body.classList.remove('al-open');
+  if (RM || !box.animate || !box.isConnected){ box.remove(); return; }
+  box.style.pointerEvents = 'none'; box.classList.add('al-bye');
+  const c = box.querySelector(sel); if (c) c.animate([{transform:'none', opacity:1}, {transform:'translateY(46px) scale(.8)', opacity:0}], {duration:210, easing:'cubic-bezier(.4,0,.9,.6)', fill:'forwards', composite:'add'});
+  box.animate([{opacity:1}, {opacity:0}], {duration:240, easing:'ease-in', fill:'forwards'}).onfinish = () => box.remove(); setTimeout(() => box.remove(), 500);
+}
 function alOpen(cards, idx){
   let cur = idx, flipped = false;
   document.querySelector('.al-view')?.remove();
   const box = document.createElement('div'); box.className = 'al-view'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
   document.body.appendChild(box);
   document.body.classList.add('al-open');
-  const close = () => { box.remove(); document.body.classList.remove('al-open'); document.removeEventListener('keydown', onKey); };
+  const close = () => { document.removeEventListener('keydown', onKey); byeView(box, '.al-tilt'); };
   const draw = (pop) => {
     const c = cards[cur]; flipped = false; box.classList.remove('flipped');
     box.setAttribute('aria-label', `Cromo ${c.num}: ${c.name}`);
@@ -2668,7 +2842,7 @@ function sbOpen(pack){
   const onKey = e => { if (e.key === 'Escape') close(); else if (!torn && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); burst(1); } else if (torn) stepKey(e); };
   document.addEventListener('keydown', onKey);
   let stepKey = () => {};
-  function close(){ fx.stop(); removeEventListener('deviceorientation', onOri); document.removeEventListener('keydown', onKey); box.remove(); document.body.classList.remove('al-open'); renderAlbum(); }
+  function close(){ fx.stop(); removeEventListener('deviceorientation', onOri); document.removeEventListener('keydown', onKey); renderAlbum(); byeView(box, '.sbp,.sr,.sr-sum'); }
   box.querySelector('[data-x]').onclick = close;
   box.querySelector('[data-quick]').onclick = () => !torn && burst(1);
   // --- el corte ---
@@ -2707,6 +2881,7 @@ function sbOpen(pack){
   async function burst(dir){
     if (torn) return; torn = true; cut = null;
     const op = sbOpened(); op.add(pack.id); try { localStorage.setItem('ronda_sobres_' + me, JSON.stringify([...op])); } catch(e){}
+    sbSave([pack.id]);
     sbCache = null;
     const all = sbAll();
     const seq = pack.cards.map(pc => (all[pc.t] || []).find(c => c.ck === `${pc.t}|${pc.k}`)).filter(Boolean)
@@ -2761,7 +2936,7 @@ function sbOpen(pack){
       }
       card.classList.add('on');
       s.animate([{transform: s.style.transform || 'none'}, {transform: 'scale(1.08)', offset: .45}, {transform: 'none'}], {duration: 700, easing: 'ease-out'});
-      await new Promise(r => setTimeout(r, 300));
+      await new Promise(r => setTimeout(r, RM ? 30 : 400)); // que la fiesta empiece cuando ya se ve la cara, no antes
       const b = s.getBoundingClientRect(), bb = box.getBoundingClientRect(), cx = b.left + b.width / 2 - bb.left, cy = b.top + b.height / 2 - bb.top;
       const tag = s.querySelector('.sr-tag');
       tag.textContent = k === 'common' ? `NUEVA · ${c.tier.n.toUpperCase()}` : `¡${c.tier.n.toUpperCase()}!`; tag.className = `sr-tag ${k === 'common' ? '' : k} go`; tag.style.setProperty('--kc', AL[c.t].c);
@@ -2841,7 +3016,7 @@ function renderAlbum(){
     ${pages > 1 ? `<div class="al-nav"><button data-alp="-1" aria-label="Página anterior">‹</button><span id="alPn">Página 1 de ${pages}</span><button data-alp="1" aria-label="Página siguiente">›</button></div>` : ''}
     <div class="al-key"><b>Rarezas según la nota de la cuadrilla</b>${TIERS.map(t => `<span><b class="cc-sym ${t.c}">${t.sym}</b> ${t.n}<em>${t.k === 'comun' ? 'menos de 5 o sin nota' : t.k === 'hiper' ? '9,5 o más · oro, arte completo' : fmtPts(t.min) + ' o más' + (t.full ? ' · arte completo' : '')}</em></span>`).join('')}</div>
   </div>`;
-  el.querySelectorAll('[data-alk]').forEach(b => b.onclick = () => { alKind = b.dataset.alk; try { localStorage.setItem('ronda_alkind', alKind); } catch(e){} renderAlbum(); });
+  el.querySelectorAll('[data-alk]').forEach(b => b.onclick = () => { alKind = b.dataset.alk; try { localStorage.setItem('ronda_alkind', alKind); } catch(e){} vib(6); renderAlbum(); enter($('#alRoot .al-binder')); });
   el.querySelectorAll('[data-alc]').forEach(b => b.onclick = () => alOpen(open, Number(b.dataset.alc)));
   el.querySelectorAll('[data-sobre]').forEach(b => b.onclick = () => { const p = todo.find(x => x.id === b.dataset.sobre); if (p) sbOpen(p); });
   if (sbJust) { sbJust = null; setTimeout(() => el.querySelector('.al-pocket.just')?.scrollIntoView({behavior: RM ? 'auto' : 'smooth', block: 'center'}), 150); }
@@ -2906,7 +3081,7 @@ function renderCasino(force){
     <div class="sec" id="casGame"></div>
     <p class="cas-foot">Los retos los ponéis vosotros. Juega con cabeza: el agua también cuenta.</p>
   </div>`;
-  el.querySelectorAll('.gchip').forEach(b => b.onclick = () => { if (rl.spinning || dc.rolling || sl.spinning) return; casGame = b.dataset.g; el.querySelectorAll('.gchip').forEach(x => x.setAttribute('aria-pressed', x === b)); mountGame(); });
+  el.querySelectorAll('.gchip').forEach(b => b.onclick = () => { if (rl.spinning || dc.rolling || sl.spinning) return; casGame = b.dataset.g; el.querySelectorAll('.gchip').forEach(x => x.setAttribute('aria-pressed', x === b)); vib(6); mountGame(); enter($('#casGame').firstElementChild); });
   mountGame();
 }
 function mountGame(){ ({ruleta:mountRuleta, poker:mountPoker, slots:mountSlots, ajedrez:mountChess, blackjack:mountBJ, hilo:mountHL, verdad:mountVerdad, dados:mountDados})[casGame](); }
@@ -2928,7 +3103,7 @@ function mountRuleta(){
     <div><div class="hand-l" style="text-align:center;margin-bottom:6px">Últimos números</div><div class="rl-hist" id="rlHist"></div></div>
   </div>`;
   const grid = box.querySelector('.rl-grid');
-  [...grid.children].slice(1).forEach((b, i) => { b.style.gridRow = String(Math.floor(i / 12) + 1); b.style.gridColumn = String(i % 12 + 2); });
+  [...grid.children].slice(1).forEach((b, i) => { b.style.setProperty('--r', Math.floor(i / 12) + 1); b.style.setProperty('--c', i % 12 + 2); b.style.setProperty('--n', b.textContent); });
   const syncBets = () => { box.querySelectorAll('[data-bet]').forEach(x => x.setAttribute('aria-pressed', rl.bets.includes(x.dataset.bet))); paintBet(); };
   box.querySelectorAll('[data-bet]').forEach(b => b.onclick = () => {
     if (rl.spinning) return; const k = b.dataset.bet;
@@ -2947,17 +3122,20 @@ const betList = bs => { const l = bs.map(betLabel); return l.length > 1 ? l.slic
 function paintBet(){ const e = $('#rlBet'); if (e) e.innerHTML = rl.bets.length ? `Apuestas <b>${esc(betList(rl.bets))}</b> <button class="rl-clear" id="rlClear">Quitar todo</button>` : 'Toca uno o varios números o casillas. Sin apuesta, gira y que decida la suerte.'; }
 function paintHist(){ const e = $('#rlHist'); if (e) e.innerHTML = rl.hist.length ? rl.hist.map(n => `<i style="background:${rlHex(n)}">${n}</i>`).join('') : '<span class="hint" style="color:#E3F0E7">Todavía no ha girado.</span>'; }
 function showRes(n){ const e = $('#rlRes'); if (e) e.innerHTML = `<span style="background:${rlHex(n)}">${n}</span>`; }
-function drawWheel(){
-  const cv = $('#rlCv'); if (!cv) return;
-  const x = cv.getContext('2d'), S = cv.width, c = S / 2, k = S / 300, seg = Math.PI * 2 / 37;
-  x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, S, S); x.setTransform(k, 0, 0, k, c - 150 * k, c - 150 * k);
-  const C = 150;
-  let g = x.createRadialGradient(C, C, 120, C, C, 150); g.addColorStop(0, '#3A2310'); g.addColorStop(.5, '#7A4A20'); g.addColorStop(1, '#2A1708');
-  x.fillStyle = g; x.beginPath(); x.arc(C, C, 149, 0, Math.PI * 2); x.fill();
-  x.strokeStyle = '#E7C46A'; x.lineWidth = 2; x.beginPath(); x.arc(C, C, 147, 0, Math.PI * 2); x.stroke();
-  g = x.createRadialGradient(C, C, 112, C, C, 138); g.addColorStop(0, '#1A0F06'); g.addColorStop(1, '#4A2C12');
-  x.fillStyle = g; x.beginPath(); x.arc(C, C, 138, 0, Math.PI * 2); x.fill();
-  x.save(); x.translate(C, C); x.rotate(rl.W);
+// el aro y el plato con sus 37 números se dibujan una sola vez; al girar solo se rota la imagen
+let wheelArt = null;
+function wheelParts(S){
+  if (wheelArt && wheelArt.S === S) return wheelArt;
+  const mk = fn => { const cv = document.createElement('canvas'); cv.width = cv.height = S; const x = cv.getContext('2d'), k = S / 300; x.setTransform(k, 0, 0, k, 0, 0); fn(x); return cv; };
+  const C = 150, seg = Math.PI * 2 / 37;
+  const rim = mk(x => {
+    let g = x.createRadialGradient(C, C, 120, C, C, 150); g.addColorStop(0, '#3A2310'); g.addColorStop(.5, '#7A4A20'); g.addColorStop(1, '#2A1708');
+    x.fillStyle = g; x.beginPath(); x.arc(C, C, 149, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = '#E7C46A'; x.lineWidth = 2; x.beginPath(); x.arc(C, C, 147, 0, Math.PI * 2); x.stroke();
+    g = x.createRadialGradient(C, C, 112, C, C, 138); g.addColorStop(0, '#1A0F06'); g.addColorStop(1, '#4A2C12');
+    x.fillStyle = g; x.beginPath(); x.arc(C, C, 138, 0, Math.PI * 2); x.fill();
+  });
+  const disc = mk(x => { let g; x.translate(C, C);
   RL_ORDER.forEach((n, i) => {
     const a0 = i * seg - seg / 2 - Math.PI / 2, a1 = a0 + seg;
     x.fillStyle = rlHex(n); x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, 116, a0, a1); x.closePath(); x.fill();
@@ -2972,7 +3150,14 @@ function drawWheel(){
   x.strokeStyle = '#F2D488'; x.lineWidth = 5; x.lineCap = 'round';
   for (let q = 0; q < 4; q++){ x.save(); x.rotate(q * Math.PI / 2); x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -34); x.stroke(); x.beginPath(); x.arc(0, -36, 4, 0, Math.PI * 2); x.fillStyle = '#F2D488'; x.fill(); x.restore(); }
   x.fillStyle = '#F7E3A6'; x.beginPath(); x.arc(0, 0, 9, 0, Math.PI * 2); x.fill();
-  x.restore();
+  });
+  return wheelArt = {S, rim, disc};
+}
+function drawWheel(){
+  const cv = $('#rlCv'); if (!cv) return;
+  const x = cv.getContext('2d'), S = cv.width, k = S / 300, C = 150, art = wheelParts(S); let g;
+  x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, S, S); x.drawImage(art.rim, 0, 0);
+  x.translate(S / 2, S / 2); x.rotate(rl.W); x.drawImage(art.disc, -S / 2, -S / 2); x.setTransform(k, 0, 0, k, 0, 0);
   const bx = C + Math.cos(rl.B) * rl.r, by = C + Math.sin(rl.B) * rl.r;
   x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.arc(bx + 1.5, by + 2, 6, 0, Math.PI * 2); x.fill();
   g = x.createRadialGradient(bx - 2, by - 2, 1, bx, by, 6.5); g.addColorStop(0, '#FFFFFF'); g.addColorStop(1, '#BDB6A8');
@@ -3291,7 +3476,7 @@ function pkSubscribe(){
     if (live) pk.live = true;
     pk.raw = snap.docs.map(d => ({id:d.id, v:d.data()}));
     // con la memoria del móvil solo se leen los grupos: una partida vieja no debe revivir ni pisar la mesa
-    if (!pk.live) pk.raw = pk.raw.filter(d => d.id.startsWith('grp_') || /(^|~)restos$/.test(d.id));
+    if (!pk.live) pk.raw = pk.raw.filter(d => d.id.startsWith('grp_') || /(^|~)restos$/.test(d.id) || d.id === sbCloudId());
     pkIngest();
   }, e => { pk.err = e; pkPaint(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && pk.mySeat && !pk.mySeat.leave && !readOnly && db && dbState === 'ok'){ pkWriteSeat({beat:Date.now()}); pkEngineTick(); pkPaint(true); } });
@@ -3315,7 +3500,7 @@ function pkIngest(){
     if (firstGroups || !$('#groups').hidden) checkPlace();
     applyGroup();
     ch.st = chs; ch.games = chGames;
-    restoList = restoListIn; crPaintPend();
+    restoList = restoListIn; crPaintPend(); sbSync();
     if (document.getElementById('chRoot')) chPaint();
     pk.slots = slots;
     if (document.getElementById('slRoot') && !sl.spinning) slPaintSide();
@@ -4491,7 +4676,10 @@ function chronEvents(range){
 }
 // pantallas largas partidas en apartados: solo se pinta el que miras
 const partsHtml = (key, cur, list) => `<div class="parts" role="tablist">${list.map(([k, n]) => `<button role="tab" data-part="${k}" aria-selected="${k === cur}">${n}</button>`).join('')}</div>`;
-const bindParts = (el, set) => el.querySelectorAll('[data-part]').forEach(b => b.onclick = () => { if (b.getAttribute('aria-selected') === 'true') return; vib(6); set(b.dataset.part); render(); const p = $('#view .parts-body'); if (p && p.animate && !RM) p.animate([{opacity:0, transform:'translateY(12px)'}, {opacity:1, transform:'none'}], {duration:260, easing:'cubic-bezier(.2,.8,.2,1)'}); });
+const bindParts = (el, set) => el.querySelectorAll('[data-part]').forEach(b => b.onclick = () => { if (b.getAttribute('aria-selected') === 'true') return; vib(6); set(b.dataset.part); render(); const p = $('#view .parts-body'), bar = $('#view .parts');
+  // si ibas por abajo, el apartado nuevo empieza justo debajo de los botones
+  if (p && bar){ const d = p.getBoundingClientRect().top - bar.getBoundingClientRect().bottom; if (d < 0) window.scrollBy(0, d - 8); }
+  enter(p); });
 let groupPart = 'ahora', statsPart = 'resumen';
 function renderGroup(){
   const el = $('#view');
@@ -4583,7 +4771,7 @@ function renderGroup(){
   el.querySelectorAll('.now-j').forEach(b => b.onclick = () => joinFriend(b.dataset.join));
   const cm = $('#chronMore'); if (cm) cm.onclick = () => { chronLimit += 40; softRender(); };
   el.querySelectorAll('.seg[data-ok]').forEach(b => b.onclick = () => { okupaRange = b.dataset.ok; render(); });
-  el.querySelectorAll('.mate').forEach(b => b.onclick = () => { statsPid = b.dataset.p; setView('stats'); });
+  el.querySelectorAll('.mate').forEach(b => b.onclick = () => { statsPid = b.dataset.p; setView('stats', {arriba:true}); });
   const ib = $('#inviteBtn'); if (ib) ib.onclick = () => shareGroup(curG);
   if (G !== 'numeros') return;
   if (!window.Chart){ needChart(); return; }
@@ -5066,6 +5254,7 @@ function whatsNew(){
   s.el.querySelector('[data-ok]').onclick = s.close;
 }
 setTimeout(whatsNew, 2200);
+if (window.ResizeObserver) new ResizeObserver(() => { const h = $('#shell').offsetHeight; if (h) document.documentElement.style.setProperty('--sh', h + 'px'); }).observe($('#shell'));
 const netPaint = () => document.body.classList.toggle('offline', navigator.onLine === false);
 addEventListener('online', () => { netPaint(); toast('Vuelve la cobertura. Todo lo que apuntaste ya se está subiendo.'); }); addEventListener('offline', netPaint); netPaint();
 addEventListener('ronda-update', e => { toast('Hay versión nueva de La Ronda', {label:'Actualizar', fn:e.detail, ms:20000}); });
