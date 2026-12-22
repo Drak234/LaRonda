@@ -3,7 +3,7 @@
 const VERSION = '62f7302617';
 const SHELL = 'ronda-app-' + VERSION, MEDIA = 'ronda-media-v1';
 const CORE = ['./', 'css/app.css?v=' + VERSION, 'js/app.js?v=' + VERSION, 'config.js', 'vendor/firebase-app-compat.js', 'vendor/firebase-firestore-compat.js', 'manifest.webmanifest', 'icon-192.png'];
-const FONTS = ['anton', 'bricolage', 'bagel', 'jet5', 'jet7', 'caveat'].map(f => `fonts/${f}.woff2`);
+const FONTS = ['anton', 'bricolage', 'bagel', 'jet5', 'jet7', 'caveat', 'rye'].map(f => `fonts/${f}.woff2`);
 
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(SHELL);
