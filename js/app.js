@@ -1004,11 +1004,23 @@ function checkOutAt(hhmm){
   checkOut(d.getTime());
 }
 function bumpVal(t){ const v = document.querySelector(`[data-val="${t}"]`) || document.querySelector(`.stepper[data-k="${t}"] .val`); if (v){ v.classList.remove('pulse'); void v.offsetWidth; v.classList.add('pulse'); } }
+// desde la rueda: coge impulso, sube en parábola girando y cae en el vaso; al salir salpica
+function vueloRueda(r, g, t){
+  const x = g.right - Math.min(142, g.width * .38) / 2 - 24, y = Math.max(20, g.top + 70), dx = x - r.left - r.width / 2, dy = y - r.top - r.height / 2, c = DMAP[t].hi;
+  const el = document.createElement('div'); el.className = 'rw-fly'; el.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`; el.innerHTML = `<span><span>${rwArt(t)}</span></span>`; document.body.appendChild(el);
+  const o = {duration:640, fill:'forwards'}, [a, b] = [el.firstChild, el.firstChild.firstChild];
+  el.animate([{transform:'translateX(0)'}, {transform:'translateX(0)', offset:.16, easing:'cubic-bezier(.4,.1,.7,.9)'}, {transform:`translateX(${dx}px)`}], o);
+  a.animate([{transform:'translateY(0)', easing:'ease-out'}, {transform:'translateY(9px)', offset:.16, easing:'cubic-bezier(.15,.7,.45,1)'}, {transform:`translateY(${dy - 74}px)`, offset:.72, easing:'cubic-bezier(.6,0,.9,.6)'}, {transform:`translateY(${dy}px)`}], o);
+  b.animate([{transform:'none', opacity:1}, {transform:'scale(1.12,.84)', offset:.16}, {transform:'scale(.9,1.1) rotate(16deg)', offset:.34}, {transform:'scale(.42) rotate(150deg)', opacity:1, offset:.84}, {transform:'scale(.2) rotate(205deg)', opacity:0}], o).onfinish = () => el.remove(); setTimeout(() => el.remove(), 900);
+  for (let i = 0; i < 12; i++){ const p = document.createElement('i'), s = 5 + Math.random() * 9, vx = (Math.random() - .5) * 190, vy = -60 - Math.random() * 120; p.className = 'rw-gota'; p.style.cssText = `left:${r.left + r.width * (.3 + Math.random() * .4)}px;top:${r.top + r.height * .3}px;width:${s}px;height:${s}px;background:${i % 4 ? c : '#fff'}`; document.body.appendChild(p);
+    p.animate(Array.from({length:7}, (_, j) => { const q = j / 6; return {transform:`translate(${vx * q}px,${vy * q * 1.9 + 210 * q * q}px) scale(${1 - q * .7})`, opacity:q < .7 ? 1 : (1 - q) / .3}; }), {duration:560 + Math.random() * 260, delay:90, fill:'both'}).onfinish = () => p.remove(); }
+}
 // la bebida sale volando del botón al vaso (o a la barra de abajo si estás en otra pantalla)
 function flyFrom(btn, t){
   const glass = $('#glass'), on = glass && glass.getBoundingClientRect().bottom > 90; if (on) GL.add(t);
   if (RM) return;
   const r = (btn.querySelector('.dk-art') || btn).getBoundingClientRect(); let x, y;
+  if (on && btn.classList.contains('rw-f')){ vueloRueda(r, glass.getBoundingClientRect(), t); return; }
   if (on){ const g = glass.getBoundingClientRect(); x = g.right - Math.min(142, g.width * .38) / 2 - 24; y = g.top + 60; }
   else { x = r.left + r.width / 2; y = r.top - 130; }
   const el = document.createElement('div'); el.className = 'fly'; el.innerHTML = DART[t]; el.style.left = r.left + r.width / 2 - 26 + 'px'; el.style.top = r.top + r.height / 2 - 26 + 'px'; document.body.appendChild(el);
@@ -1382,6 +1394,81 @@ function heroHtml(pts, lv, next, progress){
     <div class="bh-prog"><div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(progress * 100)}"><i style="transform:scaleX(${progress.toFixed(3)})"></i></div>
       <span>${next ? `<b>${fmtPts(next[0] - pts)}</b> pts para <b>${esc(next[1])}</b>` : 'Nivel máximo. Leyenda viva del bar.'}</span></div></section>`;
 }
+/* ================= LA RUEDA DE BEBIDAS =================
+   Las bebidas van de pie sobre el canto de una rueda. Arrastras, gira con inercia y la del centro manda.
+   rw.pos es la posición (0 = cerveza, 1 = copa…), sin fin en los dos sentidos.
+   RW_IMG: imágenes de bebidas/*.webp; la que falte usa el dibujo de siempre. */
+const RW_IMG = {};
+const RW_TXT = {cerveza:['Una cerveza', 'Otra cerveza'], copa:['Una copa', 'Otra copa'], chupito:['Un chupito', 'Otro chupito'], tinto:['Un tinto', 'Otro tinto'], vino:['Un vino', 'Otro vino'], otros:['Algo raro', 'Otra cosa rara']};
+const rw = {pos:null, v:0, tgt:0, raf:0, i:-1, el:null};
+const rwArt = k => RW_IMG[k] ? `<img src="${RW_IMG[k]}" alt="" draggable="false">` : DART[k];
+const rwMod = i => ((Math.round(i) % DRINKS.length) + DRINKS.length) % DRINKS.length;
+// solo se dibuja el trozo de rueda que se ve: radio 380 en una franja de 400 de ancho, con una marca cada 4,5° (la gorda, una por bebida)
+const rwTicks = big => Array.from({length:27}, (_, i) => i - 13).filter(i => (i % 5 === 0) === big).map(i => { const t = i * 4.5 * Math.PI / 180, p = r => `${(200 + Math.sin(t) * r).toFixed(1)} ${(383 - Math.cos(t) * r).toFixed(1)}`; return `M${p(big ? 358 : 366)}L${p(375)}`; }).join('');
+function ruedaHtml(cnt){
+  if (rw.pos == null){ const l = allDrinks().filter(d => d.pid === me && d.t !== 'agua').pop(); rw.pos = rw.tgt = Math.max(0, DRINKS.findIndex(d => d.k === l?.t)); }
+  return `<div class="rw" id="rw" tabindex="0" role="group" aria-label="Rueda de bebidas. Flechas izquierda y derecha para girarla">
+    <div class="rw-st"><div class="rw-gl" aria-hidden="true">${DRINKS.map(d => `<i style="--c:${d.hi}"></i>`).join('')}</div>
+      <div class="rw-w" aria-hidden="true"></div>
+      <div class="rw-disc" aria-hidden="true"><svg viewBox="0 0 400 48"><circle class="r" cx="200" cy="383" r="380"/><g><path d="${rwTicks(false)}"/><path class="b" d="${rwTicks(true)}"/></g></svg></div>
+      ${DRINKS.map((d, i) => `<button class="rw-i" data-rwi="${i}" tabindex="-1" style="--c:${d.hi}" aria-label="${esc(d.n)}, ${fmtPts(d.pts)} puntos"><i class="rw-sh"></i><span class="rw-a"><span class="rw-f">${rwArt(d.k)}</span></span></button>`).join('')}</div>
+    <div class="rw-c"><button class="rw-less dk-less" aria-label="Quitar"><span>−</span></button><button class="rw-go dk-add"><span class="rw-gt"></span><em></em></button><span class="rw-n"><b data-val></b><small>hoy</small></span></div>
+    <span class="rw-cnt" hidden>${DRINKS.map(d => cnt(d.k)).join()}</span></div>`;
+}
+function bindRueda(el){
+  const R = el.querySelector('#rw'); if (!R) return; cancelAnimationFrame(rw.raf); rw.raf = 0; rw.el = R; rw.i = -1;
+  const st = R.querySelector('.rw-st'), I = [...R.querySelectorAll('.rw-i')], A = I.map(b => b.querySelector('.rw-a')), G = [...R.querySelectorAll('.rw-gl i')], disc = R.querySelector('.rw-disc g'), word = R.querySelector('.rw-w'), go = R.querySelector('.rw-go'), less = R.querySelector('.rw-less'), nb = R.querySelector('.rw-n'), N = DRINKS.length, cnt = R.querySelector('.rw-cnt').textContent.split(',').map(Number);
+  let W = st.clientWidth, lean = 0, drag = null, last = 0;
+  // cada letra entra por su cuenta, por el lado hacia el que gira la rueda
+  const say = (i, dir) => {
+    const d = DRINKS[i], n = cnt[i]; R.style.setProperty('--c', d.hi);
+    const old = word.lastElementChild, nw = document.createElement('span'); nw.className = 'rw-ww'; nw.style.setProperty('--n', d.n.length); nw.innerHTML = [...d.n.toUpperCase()].map(c => `<b>${c}</b>`).join('');
+    [...word.children].slice(0, -1).forEach(x => x.remove()); word.appendChild(nw);
+    if (dir && !RM){
+      if (old){ [...old.children].forEach((b, j, l) => { b.getAnimations().forEach(a => a.finish()); b.animate([{transform:'none', opacity:1}, {transform:`translate(${-dir * 26}px,-46%) rotate(${-dir * 9}deg)`, opacity:0}], {duration:170, delay:(dir > 0 ? j : l.length - 1 - j) * 12, easing:'cubic-bezier(.5,0,.9,.5)', fill:'both'}); }); setTimeout(() => old.remove(), 300); }
+      [...nw.children].forEach((b, j, l) => b.animate([{transform:`translate(${dir * 44}px,64%) rotate(${dir * 16}deg)`, opacity:0}, {opacity:1, offset:.45}, {transform:'none', opacity:1}], {duration:480, delay:50 + (dir > 0 ? j : l.length - 1 - j) * 26, easing:'cubic-bezier(.2,1.45,.35,1)', fill:'backwards'}));
+    } else if (old) old.remove();
+    go.dataset.k = less.dataset.k = d.k; go.querySelector('.rw-gt').textContent = RW_TXT[d.k][n ? 1 : 0]; const em = go.querySelector('em'); em.textContent = '+' + fmtPts(d.pts);
+    if (dir && !RM) [go.querySelector('.rw-gt'), em].forEach((x, j) => x.animate([{transform:'translateY(70%)', opacity:0}, {transform:'none', opacity:1}], {duration:260, delay:j * 40, easing:EASE, fill:'backwards'}));
+    go.setAttribute('aria-label', `Añadir ${d.n}, ${fmtPts(d.pts)} puntos. Llevas ${n}`); less.setAttribute('aria-label', `Quitar ${d.n}`);
+    R.classList.toggle('con', n > 0); const b = nb.querySelector('b'); b.textContent = n; b.dataset.val = d.k; I.forEach((x, j) => x.setAttribute('aria-current', j === i));
+  };
+  const lay = () => {
+    const step = 22.5, rad = W * .95; // los pies siguen el canto de la rueda
+    I.forEach((b, i) => { let d = ((i - rw.pos) % N + N) % N; if (d > N / 2) d -= N; const a = Math.abs(d), t = d * step * Math.PI / 180, s = a < 1 ? 1 - .5 * (1 - Math.pow(1 - a, 1.6)) : Math.max(.3, .5 - (a - 1) * .16);
+      b.style.transform = `translate3d(${(Math.sin(t) * rad).toFixed(1)}px,${((1 - Math.cos(t)) * rad).toFixed(1)}px,0) rotate(${(d * 20).toFixed(2)}deg) scale(${s.toFixed(3)})`; b.style.opacity = a > 1.55 ? Math.max(0, 1 - (a - 1.55) * 3).toFixed(2) : 1; b.style.zIndex = 20 - Math.round(a * 6); b.style.visibility = a > 1.95 ? 'hidden' : 'visible';
+      A[i].style.transform = `rotate(${(lean * (1 - a * .35)).toFixed(2)}deg)`; G[i].style.opacity = Math.max(0, 1 - a).toFixed(3); G[i].style.visibility = a < 1 ? 'visible' : 'hidden'; });
+    disc.setAttribute('transform', `rotate(${(-(rw.pos - Math.round(rw.pos)) * step).toFixed(2)} 200 383)`);
+    const i = rwMod(rw.pos); if (i !== rw.i){ const p = rw.i; rw.i = i; if (p >= 0) vib(5); say(i, p < 0 ? 0 : (rw.v || rw.tgt - rw.pos) >= 0 ? 1 : -1); }
+  };
+  const run = now => { rw.raf = 0; if (!R.isConnected) return; const dt = Math.min(.032, (now - last) / 1000 || .016); last = now; const p0 = rw.pos;
+    if (drag?.on){ rw.pos += (rw.tgt - rw.pos) * Math.min(1, dt * 26); rw.v = (rw.pos - p0) / dt; }
+    else { rw.v += ((rw.tgt - rw.pos) * 120 - rw.v * 15.5) * dt; rw.pos += rw.v * dt; }
+    const want = Math.max(-24, Math.min(24, rw.v * -4.2)); lean += (want - lean) * Math.min(1, dt * 11); // la bebida se inclina con el tirón y luego se asienta
+    if (!drag?.on && Math.abs(rw.tgt - rw.pos) < .0015 && Math.abs(rw.v) < .02 && Math.abs(lean) < .08){ rw.pos = rw.tgt = rwMod(rw.tgt); rw.v = 0; lean = 0; lay(); return; }
+    lay(); rw.raf = requestAnimationFrame(run); };
+  const kick = () => { holdAnim(500); if (RM){ rw.pos = rw.tgt = rwMod(rw.tgt); rw.v = 0; lay(); return; } if (!rw.raf){ last = performance.now(); rw.raf = requestAnimationFrame(run); } };
+  const to = d => { rw.tgt = Math.round(rw.tgt) + d; kick(); };
+  if (Math.abs(rw.tgt - rw.pos) > .01) kick(); lay();
+  st.onpointerdown = e => { if (e.button) return; W = st.clientWidth; drag = {x:e.clientX, y:e.clientY, p:rw.pos, on:false, lx:e.clientX, lt:performance.now(), v:0}; };
+  st.onpointermove = e => { if (!drag) return; const dx = e.clientX - drag.x, now = performance.now(); if (!drag.on){ if (Math.abs(e.clientY - drag.y) > 12 && Math.abs(dx) < 12){ drag = null; return; } if (Math.abs(dx) < 7) return; drag.on = true; try { st.setPointerCapture(e.pointerId); } catch(x){} }
+    drag.v = drag.v * .6 + (e.clientX - drag.lx) / Math.max(1, now - drag.lt) * .4; drag.lx = e.clientX; drag.lt = now; rw.tgt = drag.p - dx / (W * .42); kick(); };
+  const up = () => { const g = drag; drag = null; if (!g?.on) return; st.dataset.moved = 1; setTimeout(() => delete st.dataset.moved, 60); const v = performance.now() - g.lt > 90 ? 0 : g.v, fl = -v * 1.05; rw.tgt = Math.round(rw.tgt + Math.max(-3, Math.min(3, fl))); if (rw.tgt === Math.round(g.p) && Math.abs(v) > .3) rw.tgt -= Math.sign(v); rw.v = -v * 1000 / (W * .42) * .6; kick(); };
+  st.onpointerup = st.onpointercancel = up;
+  const pon = () => { if (Math.abs(rw.tgt - rw.pos) > .4) return; const i = rwMod(rw.tgt), k = DRINKS[i].k; addDrink(k, I[i].querySelector('.rw-f')); ruedaPon(k); };
+  I.forEach((b, i) => b.onclick = () => { if (st.dataset.moved) return; let d = ((i - Math.round(rw.tgt)) % N + N) % N; if (d > N / 2) d -= N; d ? to(d) : pon(); });
+  go.onclick = pon; less.onclick = () => removeLast('nights', less.dataset.k);
+  R.onkeydown = e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft'){ e.preventDefault(); to(e.key === 'ArrowRight' ? 1 : -1); } };
+}
+// la que se ha ido al vaso deja hueco: onda de color por la rueda y otra igual que sube de un salto
+function ruedaPon(k){
+  const R = document.getElementById('rw'); if (!R || RM) return; const i = DRINKS.findIndex(d => d.k === k), b = R.querySelector(`[data-rwi="${i}"]`), st = R.querySelector('.rw-st'); holdAnim(900);
+  b.querySelector('.rw-f').animate([{transform:'translateY(38%) scale(.2)', opacity:0}, {transform:'translateY(-13%) scale(.96,1.1)', opacity:1, offset:.5}, {transform:'translateY(3%) scale(1.07,.92)', offset:.72}, {transform:'translateY(-1%) scale(.985,1.02)', offset:.87}, {transform:'none', opacity:1}], {duration:620, delay:170, easing:'cubic-bezier(.3,.7,.4,1)', fill:'backwards'});
+  b.querySelector('.rw-sh').animate([{transform:'scale(.2)', opacity:0}, {transform:'none', opacity:1}], {duration:380, delay:230, easing:EASE, fill:'backwards'});
+  const o = document.createElement('i'); o.className = 'rw-onda'; st.appendChild(o); o.animate([{transform:'scale(.2)', opacity:.9}, {transform:'scale(1)', opacity:0}], {duration:720, easing:'cubic-bezier(.15,.7,.3,1)'}).onfinish = () => o.remove();
+  R.querySelector('.rw-disc').animate([{transform:'translateY(0)'}, {transform:'translateY(7px)', offset:.2}, {transform:'translateY(-2px)', offset:.55}, {transform:'none'}], {duration:480, delay:330, easing:'ease-out'});
+  const n = R.querySelector('.rw-n b'); n.animate([{transform:'translateY(90%)', opacity:0}, {transform:'translateY(-18%)', opacity:1, offset:.6}, {transform:'none'}], {duration:360, easing:'ease-out'});
+}
 const drinkTile = (d, n) => `<div class="dk" style="--c:${d.hi}" data-n="${n}"><button class="dk-add" data-k="${d.k}" aria-label="Añadir ${esc(d.n)}, ${fmtPts(d.pts)} puntos. Llevas ${n}"><span class="dk-art">${DART[d.k]}</span><b>${esc(d.n)}</b><small>+${fmtPts(d.pts)}</small></button>${n ? `<span class="dk-n" data-val="${d.k}">${n}</span><button class="dk-less" data-k="${d.k}" aria-label="Quitar ${esc(d.n)}">−</button>` : ''}</div>`;
 /* ---- El hueco del momento: UNA sola tarjeta en la portada, la que toque ahora (dueño: ideas) ---- */
 function momentoHtml(){ return momentoCard(); }
@@ -1407,7 +1494,7 @@ function renderMine(){
   document.body.dataset.pedo = lv >= 7 ? 3 : lv >= 6 ? 2 : lv >= 5 ? 1 : 0;
   el.innerHTML = heroHtml(pts, lv, next, progress) + `
     <div class="sec sec-dk"><div class="sec-h"><h2>¿Qué va a ser?</h2></div>
-      <div class="dks">${DRINKS.map(d => drinkTile(d, cnt(d.k))).join('')}</div>
+      ${ruedaHtml(cnt)}
       <div class="wt ${thirsty ? 'nag' : ''}"><span class="wt-art">${DART.agua}</span><div><b>${thirsty ? 'Toca agua' : 'Vaso de agua'}</b><span>${thirsty ? WATER_NAG(dry) : lv >= 6 ? 'Hoy no conduces tú. Ni el coche ni el patinete.' : nAgua ? `Llevas ${nAgua}. Mañana te lo agradeces.` : 'No suma puntos, resta resaca.'}</span></div>
         <span class="wt-b">${nAgua ? `<button class="dk-less" data-k="agua" aria-label="Quitar agua">−</button><b data-val="agua">${nAgua}</b>` : ''}<button class="wt-add" data-k="agua" aria-label="Añadir un vaso de agua">+</button></span></div>
     </div>
@@ -1426,8 +1513,9 @@ function renderMine(){
     </div>`;
   GL.setData(tonight, pts); GL.mount($('#glass'));
   countTo($('#bhPts'), lastPts, pts); if (lastPts !== pts) holdAnim(720); lastPts = pts; playBar(lv, progress);
-  el.querySelectorAll('.dk-add,.wt-add').forEach(b => b.onclick = () => addDrink(b.dataset.k, b));
-  el.querySelectorAll('.dk-less').forEach(b => b.onclick = () => removeLast('nights', b.dataset.k));
+  bindRueda(el);
+  el.querySelectorAll('.wt-add').forEach(b => b.onclick = () => addDrink(b.dataset.k, b));
+  el.querySelectorAll('.wt .dk-less').forEach(b => b.onclick = () => removeLast('nights', b.dataset.k));
   bindFich(el);
   bindMomento(el);
   const lm = $('#logMore'); if (lm) lm.onclick = () => { logAll = !logAll; softRender(); };
