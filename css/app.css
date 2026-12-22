@@ -2626,3 +2626,32 @@ body.al-open #toasts{z-index:210}
 .sl-wrap,.sl-cab,.sl-machine{min-width:0}.sl-wrap{grid-template-columns:minmax(0,1fr)}.sl-cab{grid-template-columns:minmax(0,1fr)}
 .sl-panel{gap:6px;grid-template-columns:auto minmax(0,1fr) auto}.sl-bets{gap:clamp(2px,1vw,5px)}.sl-bet{width:clamp(26px,8.4vw,36px);height:clamp(26px,8.4vw,36px);flex:none}.sl-stat{min-width:clamp(50px,14.5vw,62px);padding-inline:4px}.sl-stat small{letter-spacing:.08em}
 .sl-title b{font-size:clamp(23px,7.4vw,30px)}
+/* la calle: tres locales y tu pin */
+.fich.fich.libre{background:none;border:0;padding:0;overflow:visible;-webkit-backdrop-filter:none;backdrop-filter:none;gap:8px}
+.plz{position:relative;padding-top:66px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.plz-cv{position:absolute;left:0;top:-44px;width:100%;height:calc(100% + 44px);pointer-events:none;-webkit-mask:radial-gradient(74% 78% at 50% 52%,#000 50%,transparent);mask:radial-gradient(74% 78% at 50% 52%,#000 50%,transparent)}
+.plz-base{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0 4px;transform-origin:50% 80%}
+.plz-suelo{position:absolute;left:0;right:0;bottom:0;width:100%;height:66px;filter:none}
+.plz-base::after{content:"";position:absolute;left:8%;right:8%;bottom:-16px;height:22px;z-index:-1;background:radial-gradient(closest-side,rgba(255,79,163,.42),transparent)}
+.plz-s{position:relative;display:grid;justify-items:center;min-width:0;padding:0 0 11px;-webkit-tap-highlight-color:transparent}
+.plz-g{position:relative;display:block;width:min(100%,112px);height:104px;transform-origin:50% 92%}
+.plz-g .ig{position:relative;width:100%;height:100%;object-fit:contain;object-position:50% 100%;transition:filter .3s}
+.plz-g::before{content:"";position:absolute;inset:-22% -16% -4%;background:radial-gradient(closest-side,color-mix(in srgb,var(--fc) 62%,transparent),transparent);opacity:0;transform:scale(.6);transition:opacity .28s,transform .45s var(--spring)}
+.plz-g::after{content:"";position:absolute;left:14%;right:14%;bottom:-3px;height:13px;z-index:-1;border-radius:50%;background:rgba(8,3,22,.62)}
+.plz-s b{position:relative;margin-top:9px;font-size:clamp(13px,3.7vw,15.5px);line-height:22px;color:#EBDDF7;transition:color .2s,text-shadow .2s;white-space:nowrap}
+.plz-s:is(.on,.near) .plz-g::before{opacity:1;transform:none}
+.plz-s:is(.on,.near) b{color:var(--fc);text-shadow:0 0 12px color-mix(in srgb,var(--fc) 70%,transparent)}
+.plz.elegido .plz-s:not(.on) .ig{filter:saturate(.6) brightness(.7)}
+.plz-s:focus-visible{outline:2px solid var(--fc);outline-offset:2px;border-radius:14px}
+.plz-pin{--pc:#FF4FA3;position:absolute;left:0;top:0;width:52px;height:65px;z-index:3;transform-origin:50% 100%;touch-action:none;cursor:grab}
+.plz-pin::before{content:"";position:absolute;inset:-10px -12px -4px}
+.plz-gota{position:relative;width:100%;height:100%;transform-origin:50% 100%}
+.plz-gota>svg{display:block;width:100%;height:100%;overflow:visible}.plz-gota>svg path{fill:var(--pc);stroke:#fff;stroke-width:2.5;transition:fill .25s}
+.plz-gota>span{position:absolute;left:13.5%;top:9%;width:73%;aspect-ratio:1;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#1A0E38;font-size:22px;line-height:1}
+.plz-gota .avx,.plz-gota .avx svg{display:block;width:100%;height:100%;object-fit:cover}
+.plz-pin.cogido{cursor:grabbing}
+.plz-tip{text-align:center;margin:6px 0 0}
+.plz.mini{padding-top:46px;margin:0 2px 8px}.plz.mini .plz-g{height:66px}.plz.mini .plz-suelo{height:52px}.plz.mini .plz-s{padding-bottom:6px}.plz.mini .plz-s b{margin-top:7px;font-size:clamp(12.5px,3.5vw,14.5px);line-height:20px}
+.plz.mini .plz-pin{width:40px;height:50px}.plz.mini .plz-gota>span{font-size:17px}
+@media (prefers-reduced-motion:no-preference){.plz-pin.flota .plz-gota{animation:plzFlota 5.6s ease-in-out infinite}}
+@keyframes plzFlota{0%,100%{transform:none}12%{transform:translateY(-7px)}25%{transform:translateY(0) rotate(-13deg)}38%{transform:translateY(-7px) rotate(-13deg)}50%{transform:none}62%{transform:translateY(-7px)}75%{transform:translateY(0) rotate(13deg)}88%{transform:translateY(-7px) rotate(13deg)}}

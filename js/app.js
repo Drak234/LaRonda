@@ -904,6 +904,123 @@ function sitios(){
   const mios = all.filter(e => e.mio).sort((a, b) => b.mio - a.mio).slice(0, 3);
   return [...mios, ...all.filter(e => !mios.includes(e)).sort((a, b) => b.n - a.n)];
 }
+/* ---- La calle: bar, discoteca y restaurante sobre un trozo de acera, y un pin con tu careto que vuela al que eliges.
+   Se toca un sitio o se arrastra el pin. En la portada abre la hoja al clavarse; dentro de la hoja solo cambia el tipo. ---- */
+const PZ_G = {
+  jarra:'M5 8h10v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM15 11h2.5a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2H15M5 8a3 3 0 0 1 3-4 3.4 3.4 0 0 1 5 0 3 3 0 0 1 2 4M8.5 12v5M11.5 12v5',
+  copa:'M4 5h16l-8 8zM12 13v7M8 20h8M15 5l3-3', dado:'M5 5h14v14H5zM9 9h.01M15 15h.01M12 12h.01M9 15h.01M15 9h.01',
+  nota:'M9 18V5l10-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0M19 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0', rayo:'M13 2L5 14h6l-1 8 8-12h-6z',
+  estrella:'M12 3l2.6 6 6.4.5-4.9 4.2 1.5 6.300L12 16.6 6.4 20l1.5-6.300L3 9.5 9.4 9z',
+  tenedor:'M7 3v7a2.5 2.5 0 0 0 5 0V3M9.5 3v18M17 3c-2 2-2.5 5-2.5 9H17M17 3v18', vino:'M7 3h10c.5 5-1 9-5 9s-5.5-4-5-9zM12 12v8M8 20h8',
+  pizza:'M3 6c6-3 12-3 18 0l-9 15zM10 10h.01M14 11h.01M12 15h.01'};
+const PZ_DE = {bar:['jarra', 'dado', 'copa'], disco:['nota', 'estrella', 'rayo'], resto:['tenedor', 'vino', 'pizza']}, PZ_K = ['bar', 'disco', 'resto'], PZ_AIRE = 44; // PZ_AIRE: lo que sube el lienzo por encima, para la estela
+let pzP = null;
+const plazaHtml = t => `<div class="plz${t ? ' mini elegido' : ''}" id="${t ? 'plzHoja' : 'plz'}"${t ? ` data-de="${t}"` : ''}><canvas class="plz-cv" aria-hidden="true"></canvas>
+  <div class="plz-base" role="group" aria-label="Tipo de sitio"><svg class="plz-suelo" viewBox="0 0 360 70" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="pzA" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#33206A"/><stop offset="1" stop-color="#6A40B4"/></linearGradient><linearGradient id="pzB" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#4B2A8C"/><stop offset="1" stop-color="#24124C"/></linearGradient></defs>
+    <path d="M26 0H334L360 26H0Z" fill="url(#pzA)"/><path d="M14 13H346" stroke="#FFD35A" stroke-width="2.5" stroke-dasharray="16 13" opacity=".55"/><path d="M0 26H360V54Q360 70 344 70H16Q0 70 0 54Z" fill="url(#pzB)"/><path d="M0 26.500H360" stroke="#FF4FA3" stroke-width="2"/></svg>
+    ${PZ_K.map(k => { const P = PLACES[k]; return `<button type="button" class="plz-s" data-t="${k}" style="--fc:${P.hi}" aria-label="${t ? P.n : P.f}"${t ? ` aria-pressed="${t === k}"` : ''}><span class="plz-g">${icoG(k)}</span><b>${P.n}</b></button>`; }).join('')}</div>
+  <div class="plz-pin" data-nodrag aria-hidden="true"><div class="plz-gota"><svg viewBox="0 0 56 70"><path d="M28 70C24 58 3 47 3 27a25 25 0 0 1 50 0C53 47 32 58 28 70Z"/></svg><span>${av(person(me))}</span></div></div></div>`;
+function plaza(el, o){
+  if (!el) return;
+  const mini = el.classList.contains('mini'), base = el.querySelector('.plz-base'), bs = [...el.querySelectorAll('.plz-s')], pin = el.querySelector('.plz-pin'), cv = el.querySelector('.plz-cv'), cx = cv.getContext('2d');
+  pzP = pzP || Object.fromEntries(Object.entries(PZ_G).map(([k, d]) => [k, new Path2D(d)]));
+  const TECHO = {bar:.1, disco:.1, resto:.17};
+  let W = 0, H = 0, pw = 0, ph = 0, pts = [], ox = 0, oy = 0, st = mini ? 'clavado' : 'aire', i = mini ? PZ_K.indexOf(el.dataset.de) : -1, cerca = -1, raf = 0, last = 0, fl = null, wave = null, cola = [], g = null, tm = 0, x = 0, y = 0, lean = 0;
+  const S = {ang:[0, 0], yb:[0, 0], q:[0, 0], h:[[0, 0], [0, 0], [0, 0]], e:[[0, 0], [0, 0], [0, 0]]}; // muelles: [valor, velocidad]
+  const mide = () => {
+    W = el.clientWidth; H = el.clientHeight; pw = pin.offsetWidth; ph = pin.offsetHeight; ox = W / 2; oy = base.offsetTop + base.offsetHeight * .8;
+    pts = bs.map((b, n) => { const im = b.firstElementChild; return {x:base.offsetLeft + b.offsetLeft + b.offsetWidth / 2, y:base.offsetTop + b.offsetTop + im.offsetTop + im.offsetHeight * TECHO[PZ_K[n]]}; });
+  };
+  const reposo = () => ({x:W / 2, y:pts[1].y - 14});
+  const sobre = n => { const a = S.ang[0] * Math.PI / 180, dx = pts[n].x - ox, dy = pts[n].y + S.h[n][0] - oy; return {x:ox + dx * Math.cos(a) - dy * Math.sin(a), y:oy + dx * Math.sin(a) + dy * Math.cos(a) + S.yb[0]}; };
+  const muelle = (s, to, k, c, dt) => { s[1] += (-(s[0] - to) * k - s[1] * c) * dt; s[0] += s[1] * dt; };
+  const color = n => pin.style.setProperty('--pc', n < 0 ? '#FF4FA3' : PLACES[PZ_K[n]].hi);
+  const marca = n => bs.forEach((b, m) => { b.classList.toggle('on', m === n); if (mini) b.setAttribute('aria-pressed', String(m === n)); });
+  function pinta(now){
+    const q = S.q[0];
+    base.style.transform = `translateY(${S.yb[0].toFixed(2)}px) rotate(${S.ang[0].toFixed(3)}deg)`;
+    bs.forEach((b, n) => { b.firstElementChild.style.transform = `translateY(${S.h[n][0].toFixed(2)}px) scale(${(1 - S.e[n][0] * .6).toFixed(3)},${(1 + S.e[n][0]).toFixed(3)})`; });
+    pin.style.transform = `translate(${(x - pw / 2).toFixed(2)}px,${(y - ph).toFixed(2)}px) rotate(${lean.toFixed(2)}deg) scale(${Math.pow(1 + q, -.7).toFixed(3)},${(1 + q).toFixed(3)})`;
+    // fondo: iconos apagados, y la onda que los enciende
+    cx.clearRect(0, -PZ_AIRE, W, H + PZ_AIRE); cx.lineWidth = 1.8; cx.lineCap = cx.lineJoin = 'round';
+    const C = 34, nx = Math.ceil(W / C), x0 = (W - nx * C) / 2, r = wave ? (now - wave.t) * .42 : 0, kind = wave ? PZ_DE[wave.k] : null;
+    for (let f = 0; f * C < H + PZ_AIRE; f++) for (let c = 0; c < nx; c++){
+      const px = x0 + (c + .5) * C, py = (f + .5) * C - PZ_AIRE, sd = (f * 5 + c * 7) % 9; let a = .055, gl = PZ_DE[PZ_K[sd % 3]][(sd / 3) | 0], z = .6;
+      if (wave){ const d = r - Math.hypot(px - wave.x, py - wave.y); if (d > 0){ const v = Math.exp(-d / 95); gl = kind[sd % 3]; a = .055 + .95 * v; z = .6 + .22 * Math.exp(-d / 34); } }
+      cx.globalAlpha = a; cx.strokeStyle = a > .06 ? PLACES[wave.k].hi : '#fff'; cx.save(); cx.translate(px, py); cx.scale(z, z); cx.translate(-12, -12); cx.stroke(pzP[gl]); cx.restore();
+    }
+    if (cola.length > 1){ cx.fillStyle = pin.style.getPropertyValue('--pc'); cola.forEach((p, n) => { const u = (n + 1) / cola.length; cx.globalAlpha = .5 * u; cx.beginPath(); cx.arc(p.x, p.y, pw * .4 * u * u + 1, 0, 7); cx.fill(); }); }
+    cx.globalAlpha = 1;
+  }
+  function paso(now){
+    raf = 0; if (!el.isConnected) return;
+    const dt = Math.min(.034, (now - last) / 1000 || .016); last = now;
+    if (fl){
+      const p = Math.min(1, (now - fl.t) / fl.d), B = .42; if (now < fl.t){ S.q[0] = -.22 * Math.sin(Math.PI / 2 * (1 - (fl.t - now) / fl.pre)); }
+      else {
+        const e = .5 - Math.cos(Math.PI * p) / 2, px = x; x = fl.x0 + (fl.x1 - fl.x0) * e;
+        if (p < B){ const u = 1 - p / B; y = fl.top + (fl.y0 - fl.top) * u * u; S.q[0] = .3 * u; } else { const u = (p - B) / (1 - B); y = fl.top + (fl.y1 - fl.top) * Math.pow(u, 2.3); S.q[0] = .4 * u * u; }
+        S.q[1] = 0; lean += (Math.max(-26, Math.min(26, (x - px) / dt * .05)) * (p > .8 ? 0 : 1) - lean) * .4;
+        cola.push({x, y:y - ph * .62}); if (cola.length > 9) cola.shift();
+        if (p === 1){ const f = fl; fl = null; f.fin(); }
+      }
+    } else if (cola.length) cola.shift();
+    if (g){ const nx = x + (g.tx - x) * Math.min(1, dt * 26); lean += (Math.max(-32, Math.min(32, (nx - x) / dt * .055)) - lean) * .25; x = nx; y += (g.ty - y) * Math.min(1, dt * 26); }
+    else if (!fl) lean += (0 - lean) * .2;
+    const peso = st === 'clavado' ? (i - 1) * 1.7 : g ? (x - W / 2) / W * 3 : 0;
+    muelle(S.ang, peso, 190, 10, dt); muelle(S.yb, st === 'clavado' ? 2 : 0, 260, 13, dt); if (!fl) muelle(S.q, 0, 430, 15, dt);
+    S.h.forEach((s, n) => muelle(s, n === cerca ? -7 : 0, 300, 15, dt)); S.e.forEach(s => muelle(s, 0, 420, 14, dt));
+    if (st === 'clavado' && !fl && !g){ const p = sobre(i); x = p.x; y = p.y; }
+    if (wave && now - wave.t > 1500) wave = null;
+    const todos = [S.ang, S.yb, S.q, ...S.h, ...S.e], quieto = !fl && !g && !wave && !cola.length && Math.abs(lean) < .1 && todos.every(s => Math.abs(s[1]) < .02 + Math.abs(s[0]) * .02) && Math.abs(S.ang[0] - peso) < .03;
+    pinta(now); if (!quieto) go();
+  }
+  const go = () => { if (!raf) raf = requestAnimationFrame(paso); };
+  const arranca = () => { last = performance.now(); go(); };
+  function vuela(to, y1, fin, pre = 0){
+    pin.classList.remove('flota'); const alto = Math.min(y, y1) - (mini ? 26 : 46);
+    fl = {x0:x, y0:y, x1:to, y1, top:Math.max(ph - (mini ? 34 : 40), alto), t:performance.now() + pre, pre:pre || 1, d:RM ? 1 : 400 + Math.min(110, Math.abs(to - x) * .4), fin}; arranca();
+  }
+  function clava(n){ // se clava: la calle se vence hacia ese lado, los vecinos dan un bote y se enciende la onda
+    st = 'clavado'; i = n; cerca = -1; vib([14, 30, 8]); const p = pts[n];
+    S.ang[1] += (n - 1) * 46; S.yb[1] += n === 1 ? 190 : 120; S.q[0] = .1; S.q[1] = -8.5; S.e[n][1] = -3.4;
+    bs.forEach((_, m) => { if (m !== n) S.h[m][1] = -120 / Math.abs(m - n); });
+    wave = {k:PZ_K[n], x:p.x, y:p.y + 26, t:performance.now()}; marca(n); el.classList.add('elegido'); arranca();
+  }
+  const aCasa = () => { if (!el.isConnected) return; clearTimeout(tm); st = 'aire'; i = -1; cerca = -1; marca(-1); el.classList.remove('elegido'); color(-1); const r = reposo(); vuela(r.x, r.y, () => pin.classList.add('flota')); };
+  function elige(n, desde){
+    const k = PZ_K[n];
+    if (mini){ if (n === i && st === 'clavado' && !desde) return; o.onPick(k); if (RM){ i = n; marca(n); color(n); const p = pts[n]; x = p.x; y = p.y; pinta(0); return; } }
+    else { if (RM) return o.onPick(k); if (tm && n === i){ abre(); return; } holdAnim(1500); }
+    clearTimeout(tm); tm = 0; const pre = st === 'clavado' && !desde ? 80 : 0; st = 'vuelo'; i = n; cerca = -1; color(n); marca(-1);
+    vuela(pts[n].x, pts[n].y, () => { clava(n); if (!mini) tm = setTimeout(abre, 430); }, pre);
+  }
+  const abre = () => { clearTimeout(tm); tm = 0; o.onPick(PZ_K[i]); setTimeout(aCasa, 420); };
+  bs.forEach((b, n) => { b.onclick = () => { if (!mini && st === 'vuelo' && n === i){ fl = null; return abre(); } vib(6); mide(); elige(n); }; });
+  pin.onpointerdown = e => {
+    if (RM || e.button || st === 'vuelo' || tm) return; e.preventDefault(); e.stopPropagation(); mide(); pin.classList.remove('flota'); pin.classList.add('cogido'); try { pin.setPointerCapture(e.pointerId); } catch(z){}
+    g = {sx:e.clientX, sy:e.clientY, x0:x, y0:y, tx:x, ty:y - 8, m:0, de:st === 'clavado' ? i : -1}; st = 'mano'; marca(-1); vib(8); holdAnim(4000); arranca();
+  };
+  pin.onpointermove = e => {
+    if (!g) return; const dx = e.clientX - g.sx, dy = e.clientY - g.sy; g.m = Math.max(g.m, Math.hypot(dx, dy));
+    g.tx = Math.max(10, Math.min(W - 10, g.x0 + dx)); g.ty = Math.max(0, Math.min(base.offsetTop + base.offsetHeight * .8, g.y0 - 8 + dy));
+    let n = 0; pts.forEach((p, m) => { if (Math.abs(p.x - g.tx) < Math.abs(pts[n].x - g.tx)) n = m; }); n = g.m > 8 && g.ty > pts[n].y - ph * .65 ? n : -1;
+    if (n !== cerca){ cerca = n; color(n); bs.forEach((b, m) => b.classList.toggle('near', m === n)); if (n >= 0) vib(5); } holdAnim(3000);
+  };
+  const suelta = e => {
+    if (!g) return; const c = cerca, de = g.de, toque = g.m < 8; g = null; pin.classList.remove('cogido'); bs.forEach(b => b.classList.remove('near')); holdAnim(0);
+    if (e.type === 'pointerup' && c >= 0) return elige(c, true);
+    if (de >= 0){ st = 'vuelo'; i = de; cerca = -1; color(de); return vuela(pts[de].x, pts[de].y, () => clava(de)); }
+    aCasa(); if (toque) vib(4);
+  };
+  pin.onpointerup = pin.onpointercancel = suelta;
+  const pon = () => {
+    if (!el.clientWidth) return; mide(); const D = Math.min(2, devicePixelRatio || 1); cv.width = W * D; cv.height = (H + PZ_AIRE) * D; cx.setTransform(D, 0, 0, D, 0, PZ_AIRE * D);
+    if (st === 'clavado'){ S.ang[0] = (i - 1) * 1.7; S.yb[0] = 2; const p = sobre(i); x = p.x; y = p.y; color(i); marca(i); } else if (st === 'aire'){ const r = reposo(); x = r.x; y = r.y; pin.classList.add('flota'); }
+    pinta(performance.now());
+  };
+  pon(); let w0 = el.clientWidth; new ResizeObserver(() => { if (el.clientWidth !== w0 && !fl && !g){ w0 = el.clientWidth; pon(); } }).observe(el);
+}
 /* ---- «¿Dónde estás?»: la hoja de fichar. Se abre desde el rótulo de la portada, la tarjeta de fichar y donde haga falta. ----
    Tocar un sitio conocido ficha al momento; si ya estabas en otro, sales de aquel. */
 // en la lista de sitios, cada bar con el dibujo de su cromo (si ya lo has abierto) y cada restaurante con su foto
@@ -919,7 +1036,7 @@ function openDonde(o = {}){
     ${s ? `<div class="dn-now" style="--fc:${PLACES[s.t].hi}"><span class="dn-ic">${icoG(s.t)}</span><span><small>Ahora estás en</small><b>${esc(s.place || PLACES[s.t].n)}</b><em data-since="${s.ts}">${clock(Date.now() - s.ts)}</em></span><button class="btn sm out" data-out>${svgI('logout')} Desfichar</button></div>${vueltaHtml()}` : ''}
     ${join ? '' : withHtml()}
     <form id="placeForm" autocomplete="off">
-      <div class="dn-tipos" role="group" aria-label="Tipo de sitio">${Object.values(PLACES).map(P => `<button type="button" data-t="${P.k}" style="--fc:${P.hi}">${icoG(P.k)}<span>${P.n}</span></button>`).join('')}</div>
+      ${plazaHtml(t)}
       <input class="txt" id="placeIn" maxlength="40" aria-label="Nombre del sitio" enterkeyhint="go">
       <div class="err" id="placeErr" role="alert"></div>
       <button class="btn" type="submit" hidden></button>
@@ -930,7 +1047,6 @@ function openDonde(o = {}){
   const fichar = (tt, name) => { h.close(); checkIn(tt, join, name); };
   const paint = () => {
     const txt = q.value.trim(), k = placeKey(txt), P = PLACES[t];
-    h.el.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === t)));
     q.placeholder = P.ph;
     const hits = (k ? todos.filter(e => e.key.includes(k)).sort((a, b) => b.key.startsWith(k) - a.key.startsWith(k) || (b.t === t) - (a.t === t)) : todos.filter(e => e.t === t)).slice(0, 6);
     ok.hidden = !txt || hits.some(e => e.key === k && e.t === t); ok.classList.toggle('flojo', !!hits.length); ok.innerHTML = txt ? `${svgI(t)} Fichar en «${esc(txt)}»` : '';
@@ -938,7 +1054,10 @@ function openDonde(o = {}){
       : k ? '' : `<p class="hint">Aún no hay ${t === 'bar' ? 'bares' : t === 'disco' ? 'discotecas' : 'restaurantes'} en la lista. Escribe el nombre y lo estrenas tú.</p>`;
   };
   paint(); q.oninput = () => { h.el.querySelector('#placeErr').textContent = ''; paint(); };
-  h.el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { vib(6); t = b.dataset.t; paint(); });
+  plaza(h.el.querySelector('.plz'), {onPick:k => {
+    const d = PZ_K.indexOf(k) - PZ_K.indexOf(t); t = k; paint();
+    if (d && !RM) [...list.children].forEach((e, n) => e.animate([{opacity:0, transform:`translateX(${d > 0 ? 26 : -26}px)`}, {opacity:1, transform:'none'}], {duration:300, delay:n * 28, easing:EASE, fill:'backwards'}));
+  }});
   list.onclick = e => { const b = e.target.closest('[data-name]'); if (b) fichar(b.dataset.nt, b.dataset.name); };
   h.el.querySelector('#placeForm').onsubmit = e => {
     e.preventDefault();
@@ -1578,7 +1697,7 @@ function renderMine(){
 function bindFich(el){
   el.querySelectorAll('.del[data-n]').forEach(b => b.onclick = () => removeItem('nights', b.dataset.n, Number(b.dataset.ts)));
   el.querySelectorAll('[data-fts]').forEach(b => b.onclick = () => removeItem('fichajes', b.dataset.fn, Number(b.dataset.fts)));
-  el.querySelectorAll('[data-in]').forEach(b => b.onclick = () => askPlace(b.dataset.in));
+  plaza(el.querySelector('#plz'), {onPick:k => askPlace(k)});
   el.querySelectorAll('[data-with]').forEach(b => b.onclick = () => joinFriend(b.dataset.with));
   el.querySelectorAll('#whereBtn,#fMove').forEach(b => b.onclick = () => openDonde());
   el.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => askRating(allFich().find(x => x.pid === me && x.ts === Number(b.dataset.rate))));
@@ -1630,8 +1749,8 @@ function fichHtml(key){
     </div>`;
   } else {
     const w = withHtml();
-    body = `<div class="fich">${w}${w ? '<span class="lbl">O ficha tú en otro sitio</span>' : ''}
-      <div class="fich-btns">${Object.values(PLACES).map(P => `<button class="fbtn" data-in="${P.k}" style="--fc:${P.hi}" aria-label="${P.f}"><span class="fi">${icoG(P.k)}</span><b>${P.n}</b></button>`).join('')}</div>
+    body = `<div class="fich libre">${w}${w ? '<span class="lbl">O ficha tú en otro sitio</span>' : ''}
+      ${plazaHtml()}<p class="hint plz-tip">Toca un sitio o suéltale tu pin encima</p>
     </div>`;
   }
   const list = done.length ? `<div class="card" style="padding:2px 16px">${done.map(x => `<div class="sess"><span class="dot" style="background:${PLACES[x.t].hi}">${svgI(x.t)}</span>
@@ -5860,7 +5979,7 @@ function openCuenta(q){
 const TUTO = [
   {ill:'glass',   t:'Bienvenido a La Ronda', p:'La app para contar lo que bebe tu cuadrilla. Como Strava, pero con resaca. Arriba, tu grupo: tócalo para cambiar o crear otro. Abajo, cuatro zonas: La barra, Cuadrilla, Álbum y Vicio.', joke:'Cuatro zonas. Menos que una ronda.'},
   {ill:'stepper', tab:'mine', t:'Apunta lo que bebes', p:'Gira la rueda y toca la bebida. Con prisa, el + abre la carta desde cualquier pantalla; si lo dejas pulsado, otra igual. Más fuerte, más puntos. Sin cobertura también apunta. La noche va de 17:00 a 17:00.', joke:'De "Sobrio como un juez" a 5 estrellas de búsqueda. Tú verás.'},
-  {ill:'fichar',  tab:'mine', t:'Ficha al entrar', p:'Toca el rótulo de la portada y di dónde estás, o únete a un amigo. Al salir, desfichas y le pones nota, entonces o más tarde. «Me voy a casa» avisa a los demás. ¿Se te olvidó? A las 12 h te desficha la app.', joke:'Como en el curro, pero aquí vas con ganas.'},
+  {ill:'fichar',  tab:'mine', t:'Ficha al entrar', p:'Clava tu pin en el sitio donde estás, o únete a un amigo. Al salir, desfichas y le pones nota, entonces o más tarde. «Me voy a casa» avisa a los demás. ¿Se te olvidó? A las 12 h te desficha la app.', joke:'Como en el curro, pero aquí vas con ganas.'},
   {ill:'perfil',  tab:'stats', t:'Tus stats y El Banco', p:'Tus mejores fiestas y récords, y en El Banco (en Vicio) lo que llevas fundido en euros. Toca tu careto arriba para cambiar foto, nombre o estado.', joke:'Si te pusiste un nombre absurdo, aún estás a tiempo.'},
   {ill:'podium',  tab:'group', t:'El grupo y El top', p:'En El grupo, quién está fichado, quién va para casa y las gráficas. En El top, el podio de barriles y La cuenta: el tique de la noche, para mandarlo al grupo.', joke:'Spoiler: el problema del grupo eres tú.'},
   {ill:'fotos',   tab:'fotos', t:'Pruebas del Delito', p:'Sube fotos con un marco de broma y dales pulgar arriba. ¿Alguien suelta una barbaridad? Guárdala desde el +: se abre a las 10:00.', joke:'Lo que se sube, no se olvida.'},
