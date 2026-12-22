@@ -2187,7 +2187,7 @@ async function startUpload(file){
     try {
       const r = await guardaFoto(url, {pid:me, g:curG || MIB, ts:Date.now(), night:tonightKey(), frame, caption});
       if (r === 'cola') toast(EN_COLA);
-      close(); ms.modo = 'new'; ms.de = 0; ms.foto = null; render(); stamp('Archivada', rand(['Prueba nº ' + String(fotoList().length).padStart(3,'0'),'Caso abierto','Ya no hay vuelta atrás']));
+      close(); ms.modo = 'album'; fa.page = 0; fa.visto = true; ms.nueva = [...fotoList()].sort((a, b) => b.ts - a.ts)[0]?.id; render(); stamp('Archivada', rand(['Prueba nº ' + String(fotoList().length).padStart(3,'0'),'Caso abierto','Ya no hay vuelta atrás']));
     } catch(e){ btn.disabled = false; btn.textContent = 'Archivar prueba'; $('#upErr').textContent = writeErrMsg(e); }
   };
 }
@@ -3363,11 +3363,9 @@ async function closeAlbum(){
   t.style.visibility = ''; flying.remove(); ab.busy = false;
 }
 /* ---- pasar hojas: el doblez es la mediatriz entre la esquina y el dedo; lo que queda más allá se refleja y enseña el reverso ---- */
-function bindBook(open, pages){
-  ab.cards = open;
-  const bx = $('#bkPg'), P = [...bx.querySelectorAll('.pg')], U = bx.querySelector('.fs-u'), E = bx.querySelector('.fs-e'), pn = $('#alPn'); let W = 0, H = 0;
-  const paint = () => { P.forEach((p, i) => { p.className = 'pg' + (i === ab.page ? ' on' : ''); p.inert = i !== ab.page; }); pn.textContent = `Hoja ${ab.page + 1} de ${pages}`; $('#bk').style.setProperty('--left', pages - 1 - ab.page);
-    document.querySelectorAll('[data-alp]').forEach(b => { b.disabled = Number(b.dataset.alp) < 0 ? ab.page === 0 : ab.page === pages - 1; }); };
+// bx: las hojas; S: {page, busy}; pinta(): deja a la vista la hoja S.page; cierra(): tirar hacia atrás en la primera
+function pasaHojas(bx, S, pages, pinta, cierra){
+  const P = [...bx.querySelectorAll('.pg')], U = bx.querySelector('.fs-u'), E = bx.querySelector('.fs-e'); let W = 0, H = 0;
   const cut = (poly, m, n, s) => { const out = [], f = p => ((p[0] - m[0]) * n[0] + (p[1] - m[1]) * n[1]) * s; poly.forEach((a, i) => { const b = poly[(i + 1) % poly.length], fa = f(a), fb = f(b); if (fa <= 0) out.push(a); if ((fa < 0 && fb > 0) || (fa > 0 && fb < 0)){ const k = fa / (fa - fb); out.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); } }); return out; };
   const css = p => p.length > 2 ? `polygon(${p.map(q => `${q[0].toFixed(1)}px ${q[1].toFixed(1)}px`).join(',')})` : 'polygon(0 0,0 0,0 0)';
   const strip = (e, x, y, a, w, o) => { e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${a.toFixed(4)}rad) scaleX(${w.toFixed(3)})`; e.style.opacity = o.toFixed(3); };
@@ -3387,32 +3385,40 @@ function bindBook(open, pages){
   const clean = pg => { ['_f','_b'].forEach(k => { if (pg[k]){ pg[k].style.clipPath = pg[k].style.transform = pg[k].style.visibility = pg[k].style.opacity = ''; } }); pg.classList.remove('turn', 'under'); U.style.opacity = E.style.opacity = 0; };
   const size = () => { W = bx.clientWidth; H = bx.clientHeight; };
   // prepara la vuelta: qué hoja se dobla y cuál asoma debajo
-  const arm = dir => { size(); const top = P[dir > 0 ? ab.page : ab.page - 1], und = P[dir > 0 ? ab.page + 1 : ab.page]; if (!top || !und) return null; P.forEach(p => p.classList.remove('on')); top.classList.add('turn'); und.classList.add('under'); return {top, und, dir}; };
-  const settle = (t, done) => { if (done) ab.page += t.dir; clean(t.top); clean(t.und); paint(); };
+  const arm = dir => { size(); const top = P[dir > 0 ? S.page : S.page - 1], und = P[dir > 0 ? S.page + 1 : S.page]; if (!top || !und) return null; P.forEach(p => p.classList.remove('on')); top.classList.add('turn'); und.classList.add('under'); return {top, und, dir}; };
+  const settle = (t, done) => { if (done) S.page += t.dir; clean(t.top); clean(t.und); pinta(); };
   async function flip(dir, ms = 760){
-    if (ab.busy) return; const t = !RM && arm(dir); if (RM){ ab.page = Math.max(0, Math.min(pages - 1, ab.page + dir)); paint(); return; } if (!t) return;
-    ab.busy = true; holdAnim(ms + 300); vib(6);
-    await tween(ms, k => { const q = dir > 0 ? k : 1 - k; fold(t.top, W - q * 2 * W, H - Math.sin(q * Math.PI) * H * .2 - q * 1, H); }, E_IO); settle(t, true); ab.busy = false;
+    if (S.busy) return; const t = !RM && arm(dir); if (RM){ S.page = Math.max(0, Math.min(pages - 1, S.page + dir)); pinta(); return; } if (!t) return;
+    S.busy = true; holdAnim(ms + 300); vib(6);
+    await tween(ms, k => { const q = dir > 0 ? k : 1 - k; fold(t.top, W - q * 2 * W, H - Math.sin(q * Math.PI) * H * .2 - q * 1, H); }, E_IO); settle(t, true); S.busy = false;
   }
   let g = null;
-  bx.onpointerdown = e => { if (ab.busy || (e.pointerType === 'mouse' && e.button)) return; const r = bx.getBoundingClientRect(); g = {x:e.clientX, y:e.clientY, ry:e.clientY - r.top, id:e.pointerId, t:0, on:false}; };
+  bx.onpointerdown = e => { if (S.busy || (e.pointerType === 'mouse' && e.button)) return; const r = bx.getBoundingClientRect(); g = {x:e.clientX, y:e.clientY, ry:e.clientY - r.top, id:e.pointerId, t:0, on:false}; };
   bx.onpointermove = e => { if (!g || RM) return; const dx = e.clientX - g.x, dy = e.clientY - g.y;
     if (!g.on){ if (Math.abs(dx) < 9 || Math.abs(dx) < Math.abs(dy) * 1.1){ if (Math.abs(dy) > 12) g = null; return; }
-      g.on = true; g.dir = dx < 0 ? 1 : -1; g.tr = arm(g.dir); size(); g.cy = g.ry < H * .42 ? 0 : H; g.px = g.dir > 0 ? W : -W; g.py = g.cy; g.gx = g.px; g.gy = g.py; g.lx = e.clientX; g.lt = performance.now(); g.v = 0; try { bx.setPointerCapture(e.pointerId); } catch(x){} ab.busy = true; if (g.tr) loop(g); }
+      g.on = true; g.dir = dx < 0 ? 1 : -1; g.tr = arm(g.dir); size(); g.cy = g.ry < H * .42 ? 0 : H; g.px = g.dir > 0 ? W : -W; g.py = g.cy; g.gx = g.px; g.gy = g.py; g.lx = e.clientX; g.lt = performance.now(); g.v = 0; try { bx.setPointerCapture(e.pointerId); } catch(x){} S.busy = true; if (g.tr) loop(g); }
     const now = performance.now(); g.v = g.v * .6 + (e.clientX - g.lx) / Math.max(1, now - g.lt) * .4; g.lx = e.clientX; g.lt = now; holdAnim(700);
     if (!g.tr){ g.rub = dx; bx.style.transform = `translateX(${(Math.sign(dx) * Math.pow(Math.abs(dx), .72)).toFixed(1)}px)`; return; }
     g.gx = Math.max(-W, Math.min(W, (g.dir > 0 ? W : -W) + dx * 1.85)); const q = 1 - Math.abs(g.gx) / W; g.gy = g.cy + dy * .8 * q + (g.cy ? -1 : 1) * q * H * .1; };
   // la hoja persigue al dedo con un poco de retraso: da sensación de plástico
   const loop = s => { if (s.end) return; s.px += (s.gx - s.px) * .32; s.py += (s.gy - s.py) * .32; fold(s.tr.top, s.px, s.py, s.cy); requestAnimationFrame(() => loop(s)); };
   const up = async () => { const s = g; g = null; if (!s || !s.on) return; bx.dataset.moved = 1; setTimeout(() => delete bx.dataset.moved, 80);
-    if (!s.tr){ ab.busy = false; const x = bx.style.transform; bx.style.transform = ''; bx.animate([{transform:x}, {transform:'none'}], {duration:320, easing:'cubic-bezier(.2,1.3,.4,1)'}); if (s.dir < 0 && s.rub > 110) closeAlbum(); return; }
+    if (!s.tr){ S.busy = false; const x = bx.style.transform; bx.style.transform = ''; bx.animate([{transform:x}, {transform:'none'}], {duration:320, easing:'cubic-bezier(.2,1.3,.4,1)'}); if (s.dir < 0 && s.rub > 110 && cierra) cierra(); return; }
     s.end = true; const go = s.dir > 0 ? (s.v < -.3 || (s.gx < W * .25 && s.v < .3)) : (s.v > .3 || (s.gx > -W * .25 && s.v > -.3)), x0 = s.px, y0 = s.py, x1 = go === (s.dir > 0) ? -W : W, dist = Math.abs(x1 - x0) / (2 * W); holdAnim(900); if (go) vib(8);
-    await tween(160 + 420 * dist, k => fold(s.tr.top, mixN(x0, x1, k), mixN(y0, s.cy, k) , s.cy), E_OUT); settle(s.tr, go); ab.busy = false; };
+    await tween(160 + 420 * dist, k => fold(s.tr.top, mixN(x0, x1, k), mixN(y0, s.cy, k) , s.cy), E_OUT); settle(s.tr, go); S.busy = false; };
   bx.onpointerup = bx.onpointercancel = up;
+  size(); return flip;
+}
+function bindBook(open, pages){
+  ab.cards = open;
+  const bx = $('#bkPg'), P = [...bx.querySelectorAll('.pg')], pn = $('#alPn');
+  const paint = () => { P.forEach((p, i) => { p.className = 'pg' + (i === ab.page ? ' on' : ''); p.inert = i !== ab.page; }); pn.textContent = `Hoja ${ab.page + 1} de ${pages}`; $('#bk').style.setProperty('--left', pages - 1 - ab.page);
+    document.querySelectorAll('[data-alp]').forEach(b => { b.disabled = Number(b.dataset.alp) < 0 ? ab.page === 0 : ab.page === pages - 1; }); };
+  const flip = pasaHojas(bx, ab, pages, paint, closeAlbum);
   document.querySelectorAll('[data-alp]').forEach(b => b.onclick = () => flip(Number(b.dataset.alp)));
   bx.querySelectorAll('[data-alc]').forEach(b => b.onclick = () => { if (!bx.dataset.moved && !ab.busy) takeCard(open, Number(b.dataset.alc)); });
   bx.querySelectorAll('[data-lock]').forEach(b => b.onclick = () => { if (bx.dataset.moved) return; if (!RM) b.firstElementChild.animate([0, -5, 5, -3, 2, 0].map(x => ({transform:`translateX(${x}px)`})), {duration:340}); toast(b.dataset.lock === 'sealed' ? 'Está en un sobre que no has abierto.' : 'Este cromo llega en el sobre del domingo.'); });
-  size(); paint();
+  paint();
 }
 /* ---- sacar el cromo: sube por la abertura de la funda, sale del plástico y viene a tu mano. Se gira con el dedo y vuelve a su sitio ---- */
 function takeCard(cards, idx, gira){
@@ -5085,14 +5091,14 @@ const msFicha = o => `<div class="ms-f" style="--k:${o.color}"><div class="ms-n"
     <div class="ms-t"><h2>${o.tit}</h2><strong>${o.val || ''}</strong></div>${o.txt ? `<p>${o.txt}</p>` : ''}${o.chips && o.chips.length ? `<div class="ms-c">${o.chips.map(c => `<span>${c}</span>`).join('')}</div>` : ''}${o.medio || ''}${o.cta || ''}</div></div>`;
 const msPeriodo = r => `<div class="ms-s" role="group" aria-label="Periodo">${Object.entries(MS_R).map(([k, v]) => `<button data-mr="${k}" aria-pressed="${k === r}">${v}</button>`).join('')}</div>`;
 const msCta = (id, ico, txt, dcha) => `<button class="ms-x" id="${id}">${icoV(ico)}<b>${txt}</b><span>${dcha || ''}</span></button>`;
-let ms = {r:null, quien:null, cat:'puntos', foto:null, modo:'new', de:0}, msViejo = {};
+let ms = {r:null, quien:null, cat:'puntos', foto:null, modo:'album', de:0, nueva:null}, msViejo = {};
 const msBebe = (r, pid) => { const f = periodFilter(r); return allDrinks().filter(d => DMAP[d.t] && person(d.pid) && (!pid || d.pid === pid) && f(d)); };
 const msCuenta = l => Object.fromEntries([...DRINKS.map(d => d.k), 'agua'].map(k => [k, l.filter(d => d.t === k).length]));
 function msRango(){ if (!ms.r) ms.r = ['night', 'month', 'all'].find(r => msBebe(r).some(d => d.t !== 'agua')) || 'night'; return ms.r; }
 // deslizar el protagonista a los lados: lo sigue el dedo y, si pasa de un punto, cambia
 function msDesliza(el, capa, pasa){
   let x0 = null, y0 = 0, dx = 0, on = false, t0 = 0; const C = () => typeof capa === 'function' ? capa() : capa;
-  el.onpointerdown = e => { if (e.button || e.target.closest('label,[data-like]')) return; x0 = e.clientX; y0 = e.clientY; dx = 0; on = false; t0 = performance.now(); };
+  el.onpointerdown = e => { if (e.button || e.target.closest('label,[data-like],#foB')) return; x0 = e.clientX; y0 = e.clientY; dx = 0; on = false; t0 = performance.now(); };
   el.onpointermove = e => { if (x0 == null) return; dx = e.clientX - x0; if (!on){ if (Math.abs(dx) < 7) return; if (Math.abs(e.clientY - y0) > Math.abs(dx)){ x0 = null; return; } on = true; try { el.setPointerCapture(e.pointerId); } catch(z){} } holdAnim(600); const c = C(); c.style.transition = 'none'; c.style.transform = `translateX(${dx}px) rotate(${dx * .02}deg)`; };
   const fin = e => { if (x0 == null) return; x0 = null; if (!on) return; el.dataset.movido = 1; setTimeout(() => delete el.dataset.movido, 60); const v = Math.abs(dx) / Math.max(1, performance.now() - t0), c = C(), ok = e.type === 'pointerup' && (Math.abs(dx) > 70 || (Math.abs(dx) > 24 && v > .45)); if (ok && pasa(dx < 0 ? 1 : -1, dx) !== false) return; c.style.transition = 'transform .45s cubic-bezier(.2,1.4,.4,1)'; c.style.transform = ''; };
   el.onpointerup = el.onpointercancel = fin;
@@ -5202,7 +5208,7 @@ function renderTop(){
 }
 
 /* ---------- Pruebas: la foto manda ---------- */
-function prLista(){ const l = fotoList(); return ms.modo === 'top' ? l.map(f => ({...f, q:likeCount(f.id)})).sort((a, b) => b.q - a.q || b.ts - a.ts) : [...l].sort((a, b) => (b.ts || 0) - (a.ts || 0)); }
+function prLista(modo = ms.modo){ const l = fotoList(); return modo === 'top' ? l.map(f => ({...f, q:likeCount(f.id)})).sort((a, b) => b.q - a.q || b.ts - a.ts) : [...l].sort((a, b) => (b.ts || 0) - (a.ts || 0)); }
 const prFrases = () => frases().filter(f => abiertas(f.night)).reverse();
 const prSube = `<label class="ms-q sube" aria-label="Hacer una foto"><i>${icoV(msI.foto)}</i>Foto<input type="file" accept="image/*" capture="environment" hidden data-upfoto></label><label class="ms-q sube" aria-label="Subir de la galería"><i>${icoV(msI.galeria)}</i>Galería<input type="file" accept="image/*" hidden data-upfoto></label>`;
 function prFicha(){
@@ -5210,7 +5216,7 @@ function prFicha(){
     return msFicha({color:f.de && person(f.de) ? msColor(f.de) : '#241A16', etq:`${icoV(msI.cita)}Consta en acta`, dcha:dcha || `${ms.de + 1} de ${l.length}`, tit:esc(quienDijo(f)), val:fmtTime(f.ts), txt:`${fmtNight(f.night)}. Lo apuntó ${esc(person(f.pid)?.name || 'alguien')}, que estaba delante.`, medio:f.pid === me ? `<button class="ms-y" data-frq="${f.ts}" data-frd="${f.doc}">Quitar esta frase</button>` : f.de === me ? `<button class="ms-y" data-frv="${f.ts}" data-frp="${esc(f.pid)}">Yo no dije eso</button>` : '', cta}); }
   const l = prLista(), f = l[ms.de]; if (!f) return msFicha({color:'#241A16', etq:'Archivo vacío', tit:'Aún no hay pruebas', txt:'Sospechoso. Sube la primera y que empiece el juicio.', medio:`<div class="ms-m"><span><b>Aportar una prueba</b><small>con marco de broma incluido</small></span>${prSube}</div>`});
   const p = person(f.pid), n = likeCount(f.id), q = Object.values(likes).filter(x => x.photo === f.id).map(x => person(x.pid)).filter(Boolean), mia = f.pid === me;
-  return msFicha({color:msColor(f.pid), etq:`Prueba n.º ${String(f.n).padStart(3, '0')}`, dcha:`${ms.de + 1} de ${l.length}`, tit:esc(p.name), val:fmtNight(f.night), txt:q.length ? `Culpable según ${esc(nombres(q))}.` : mia ? 'Es tuya. Nadie te ha condenado todavía.' : 'Sin condena todavía. En tu mano está.', medio:`<div class="ms-m"><span><b>Aportar otra</b><small>que no se libre nadie</small></span>${prSube}</div>`,
+  return msFicha({color:msColor(f.pid), etq:`Prueba n.º ${String(f.n).padStart(3, '0')}`, dcha:`${ms.de + 1} de ${l.length}`, tit:esc(p.name), val:fmtNight(f.night), txt:q.length ? `Culpable según ${esc(nombres(q))}.` : mia ? 'Es tuya. Nadie te ha condenado todavía.' : 'Sin condena todavía. En tu mano está.', medio:ms.modo === 'new' ? `<button class="ms-y" id="prV">Volver a pegarla en el álbum</button>` : '',
     cta:`<button class="ms-x${iLiked(f.id) ? ' si' : ''}" id="prL">${icoV(msI.pulgar)}<b>${mia ? 'No vale votarse' : iLiked(f.id) ? 'Declarado culpable' : 'Declarar culpable'}</b><span>${n ? plural(n, 'voto', 'votos') : ''}</span></button>`});
 }
 function prMonta(h){ // la actual delante y dos asomando por detrás
@@ -5218,16 +5224,85 @@ function prMonta(h){ // la actual delante y dos asomando por detrás
   const idx = [...new Set([0, 1, 2].map(i => (ms.de + i) % l.length))]; h.innerHTML = idx.map((j, i) => `<div class="pr-c" data-i="${i}" style="z-index:${3 - i}">${fr ? `<div class="pr-f"><p>${esc(l[j].txt)}</p></div>` : frameHtml(l[j], {flat:true, tagName:'div'})}</div>`).reverse().join(''); if (!fr) idx.forEach(j => needImg(l[j].id)); prAjusta(h);
 }
 function prAjusta(h){ h.querySelectorAll('.pr-c').forEach(c => { const f = c.firstElementChild; if (!f || !f.offsetHeight) return; f.style.zoom = ''; f.style.scale = Math.min(1, (h.clientHeight - 14) / f.offsetHeight).toFixed(3); }); }
+/* ---------- El álbum de fotos: tapa de tela, hojas gruesas y copias pegadas con cinta ----------
+   Cada hoja es de un mes y lleva de una a cuatro fotos. Tocar una la despega y la pone en grande para votarla. */
+const fa = {page:0, busy:false, visto:false}, FA_MES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+// huecos de cada composición: [x, y, ancho, alto, giro, sujeción], en centésimas del ancho de la hoja
+const FA_L = {1:[[[15, 24, 70, 86, -2.5, 'c']], [[9, 32, 82, 64, 1.8, 'e']]], 2:[[[7, 21, 60, 50, -3.2, 'c'], [34, 76, 59, 50, 2.6, 'e']], [[36, 21, 57, 50, 3, 'c'], [7, 73, 57, 53, -2.4, 'd']]],
+  3:[[[7, 21, 50, 60, -2.8, 'c'], [61, 28, 33, 40, 3.6, 'd'], [38, 82, 55, 42, 1.6, 'e']], [[43, 21, 50, 60, 2.6, 'e'], [7, 28, 32, 38, -4, 'c'], [8, 82, 56, 42, -1.8, 'd']]],
+  4:[[[7, 21, 45, 53, -2.6, 'c'], [56, 25, 37, 37, 3.4, 'd'], [8, 80, 38, 44, 2.4, 'd'], [50, 68, 44, 54, -2, 'e']], [[49, 21, 44, 53, 2.6, 'c'], [7, 26, 37, 36, -3.6, 'd'], [55, 80, 38, 43, -2.4, 'd'], [7, 68, 44, 54, 2, 'e']]]};
+const FA_C = ['#E9A23B', '#D9573F', '#4E8C74', '#5B7FB8', '#D98BA3'];
+function faHojas(){ // reparte las fotos por meses, de la más nueva a la más vieja
+  const m = {}; [...fotoList()].sort((a, b) => (b.ts || 0) - (a.ts || 0)).forEach(f => { const k = (f.night || tonightKey()).slice(0, 7); (m[k] = m[k] || []).push(f); }); const out = [], ritmo = [3, 2, 4, 2, 3, 1]; let i = 0;
+  Object.keys(m).sort().reverse().forEach(k => { const l = m[k]; let a = 0, h = 0; while (a < l.length){ const q = l.length - a; let n = Math.min(q, ritmo[i % ritmo.length]); if (q - n === 1 && n < 4) n = q <= 4 ? q : n; out.push({k, fs:l.slice(a, a + n), v:i % 2, sigue:h++}); a += n; i++; } }); return out;
+}
+function faCopia(f, s, j){ // una copia en papel, con su cinta o sus esquinas y su nombre a boli
+  const [x, y, w, h, g, t] = s, n = likeCount(f.id), c = FA_C[hashStr(f.id) % FA_C.length], ancha = w > 42, p = person(f.pid);
+  const pie = f.caption || (ancha ? `${p.name}, ${fmtNight(f.night).replace(/^\S+ /, '')}` : p.name);
+  return `<button class="fo-c${ancha ? '' : ' peq'}" style="--x:${x};--y:${y};--w:${w};--al:${h};--g:${g}deg;--j:${j};--c:${c}" data-fo="${f.id}" aria-label="Foto de ${esc(p.name)}${f.caption ? ': ' + esc(f.caption) : ''}, ${plural(n, 'voto', 'votos')}"><span class="fo-i"><img class="loading" data-foto="${f.id}" alt=""></span><span class="fo-p">${esc(pie)}</span>${t === 'e' ? '<i class="fo-e a"></i><i class="fo-e b"></i><i class="fo-e c"></i><i class="fo-e d"></i>' : `<i class="fo-t ${t}"></i>`}${n ? `<em class="fo-v">${icoV(msI.pulgar)}${n}</em>` : ''}</button>`;
+}
+function faAdorno(h, i){ // lo que se va quedando en las hojas: un cerco de vaso, una bebida recortada o un garabato
+  const q = hashStr(h.k + i) % 3, k = DRINKS[hashStr(h.k + 'b' + i) % DRINKS.length].k, n = h.fs.length; if (q === 0) return `<i class="fo-cer" style="left:${h.v ? 58 : -9}%;bottom:-5%"></i>`;
+  return n < 4 ? `<span class="fo-pg" style="${n === 1 ? 'right:4%;bottom:3%' : n === 2 ? h.v ? 'right:9%;bottom:7%' : 'left:7%;bottom:9%' : h.v ? 'right:5%;bottom:5%' : 'left:6%;bottom:7%'};rotate:${h.v ? 9 : -11}deg">${rwArt(k)}</span>` : '';
+}
+function faHoja(h, i, tot){
+  const [y, m] = h.k.split('-'), L = FA_L[h.fs.length][h.v]; return `<section class="pg" data-pg="${i}" aria-label="Hoja ${i + 1} de ${tot}, ${FA_MES[m - 1]} de ${y}"><div class="pg-f fo-h"><h3>${h.sigue ? 'más de ' + FA_MES[m - 1].toLowerCase() : FA_MES[m - 1] + ' ' + y}<svg viewBox="0 0 120 8" preserveAspectRatio="none" aria-hidden="true"><path d="M2 5C24 1 38 7 58 4S96 2 118 5"/></svg></h3>${faAdorno(h, i)}${h.fs.map((f, j) => faCopia(f, L[j], j)).join('')}</div><div class="pg-b fo-h" aria-hidden="true"><i class="fs fs-b"></i></div></section>`;
+}
+const faFicha = H => `<div class="ms-f plano"><p>Hoja ${fa.page + 1} de ${H.length} · ${plural(fotoList().length, 'foto', 'fotos')}</p><div class="fo-s"><label class="ms-x">${icoV(msI.foto)}<b>Pegar una foto</b><input type="file" accept="image/*" capture="environment" hidden data-upfoto></label><label class="ms-q sube" aria-label="Subir de la galería"><i>${icoV(msI.galeria)}</i><input type="file" accept="image/*" hidden data-upfoto></label></div></div>`;
+// solo se cargan las fotos de la hoja que miras y las de al lado
+function faCarga(bx){ bx.querySelectorAll('.pg').forEach((p, i) => { if (Math.abs(i - fa.page) > 1) return; p.querySelectorAll('img[data-foto]').forEach(im => { const v = imgCache[im.dataset.foto]; if (im.src) return; if (isImg(v)){ im.src = v; im.classList.remove('loading'); } else needImg(im.dataset.foto); }); }); }
+function faTapa(H){ const c = document.createElement('div'), f = H[0].fs[0], v = imgCache[f.id]; c.className = 'bk-cv fo-cv'; c.innerHTML = `<div class="cv-o"><span class="fo-ven"><img ${isImg(v) ? `src="${v}"` : 'class="loading"'} data-foto="${f.id}" alt=""></span><b>Pruebas<br>del delito</b><small>${esc(grpName(curG))} · ${new Date().getFullYear()}</small></div><div class="cv-i"><span>Este álbum es de</span><b>${esc(grpName(curG))}</b><small>Lo que se pega aquí no se despega.</small></div>`; if (!isImg(v)) needImg(f.id); return c; }
+function faMonta(S){ // pinta el álbum en el hueco del protagonista
+  const H = faHojas(), h = S.querySelector('#pr'); h.classList.add('fo'); fa.page = Math.max(0, Math.min(H.length - 1, fa.page));
+  h.innerHTML = `<div class="abk fo-b" id="foB" style="--left:${H.length - 1 - fa.page}"><i class="bk-bd"></i><i class="bk-ed"></i><div class="bk-pg" id="foP">${H.map((x, i) => faHoja(x, i, H.length)).join('')}<span class="fs-w u" aria-hidden="true"><i class="fs fs-u"></i></span><span class="fs-w e" aria-hidden="true"><i class="fs fs-e"></i></span></div></div>`;
+  const B = h.querySelector('#foB'), bx = h.querySelector('#foP'); let antes = fa.page;
+  const pinta = () => { bx.querySelectorAll('.pg').forEach((p, i) => { p.className = 'pg' + (i === fa.page ? ' on' : ''); p.inert = i !== fa.page; }); B.style.setProperty('--left', H.length - 1 - fa.page); faCarga(bx); if (fa.page !== antes){ const d = Math.sign(fa.page - antes); antes = fa.page; msCambia(S, faFicha(H), d); prLiga(S); } };
+  pasaHojas(bx, fa, H.length, pinta, null); pinta();
+  bx.querySelectorAll('[data-fo]').forEach(b => b.onclick = () => { if (!bx.dataset.moved && !fa.busy) faDespega(b); });
+  return {B, bx, H};
+}
+async function faAbre(m){ // la primera vez que entras, el álbum llega cerrado y se abre solo
+  if (fa.visto || RM || quietly) return; fa.visto = true; fa.busy = true; const cv = faTapa(m.H); m.B.appendChild(cv); holdAnim(2600);
+  await m.B.animate([{transform:'translateY(46px) rotate(-5deg) scale(.9)', opacity:0}, {transform:'translateY(0) rotate(-1.500deg) scale(1)', opacity:1, offset:.6}, {transform:'none'}], {duration:620, easing:'cubic-bezier(.2,.9,.3,1)'}).finished.catch(() => {}); await new Promise(r => setTimeout(r, 420));
+  if (!m.B.isConnected){ fa.busy = false; return; } vib([6, 30, 12]); const s = swingOpen(m.B, cv); faCaen(m.bx, 260); await s; fa.busy = false;
+}
+// las copias se posan una a una y la cinta las sujeta
+function faCaen(bx, d0 = 0){ if (RM) return; bx.querySelectorAll('.pg.on .fo-c').forEach((c, j) => { const g = getComputedStyle(c).getPropertyValue('--g'), d = d0 + j * 110; c.animate([{transform:`translateY(-46px) rotate(calc(${g} - 9deg)) scale(1.12)`, opacity:0}, {transform:`rotate(${g}) scale(.985)`, opacity:1, offset:.7}, {transform:`rotate(${g})`}], {duration:460, delay:d, easing:'cubic-bezier(.3,.8,.3,1)', fill:'backwards'}); c.querySelectorAll('.fo-t,.fo-e').forEach(t => t.animate([{opacity:0, scale:'1.6'}, {opacity:1, scale:'1'}], {duration:220, delay:d + 330, easing:'ease-out', fill:'backwards'})); }); }
+// de la hoja a la mano: la copia vuela hasta el centro y se convierte en la prueba en grande. Y de vuelta a su hueco
+function faVuela(de, a, giro, src, ms = 420){
+  const c = document.createElement('div'); c.className = 'fo-vu'; c.innerHTML = src ? `<img src="${src}" alt="">` : ''; Object.assign(c.style, {left:a.left + 'px', top:a.top + 'px', width:a.width + 'px', height:a.height + 'px'}); document.body.appendChild(c); holdAnim(ms + 300);
+  const T = `translate(${de.left + de.width / 2 - a.left - a.width / 2}px,${de.top + de.height / 2 - a.top - a.height / 2}px) rotate(${giro[0]}deg) scale(${de.width / a.width},${de.height / a.height})`;
+  return c.animate([{transform:T}, {transform:`rotate(${giro[1]}deg)`}], {duration:ms, easing:'cubic-bezier(.3,.9,.25,1.04)', fill:'forwards'}).finished.catch(() => {}).then(() => c);
+}
+const faCaja = e => { const r = e.getBoundingClientRect(), w = e.offsetWidth, h = e.offsetHeight; return {left:r.left + r.width / 2 - w / 2, top:r.top + r.height / 2 - h / 2, width:w, height:h}; };
+async function faDespega(b){
+  const id = b.dataset.fo, l = prLista('new'), i = l.findIndex(f => f.id === id); if (i < 0) return; vib(10); const im = b.querySelector('img'), de = faCaja(b), g = parseFloat(getComputedStyle(b).getPropertyValue('--g')) || 0; fa.vuelta = id;
+  ms.modo = 'new'; ms.de = i; ms.foto = id; const S = $('#ms'), H = S.querySelector('#pr'); H.classList.remove('fo'); prMonta(H); prLiga(S); msCambia(S, prFicha(), 1); prLiga(S); if (RM) return;
+  const f = H.querySelector('.pr-c[data-i="0"]>.frame'), ph = f && f.querySelector('.ph'); if (!ph) return; const r = ph.getBoundingClientRect(); H.querySelectorAll('.pr-c').forEach(c => c.animate([{opacity:0}, {opacity:0, offset:.55}, {opacity:1}], {duration:460}));
+  const c = await faVuela(de, r, [g, 0], im.src); c.animate([{opacity:1}, {opacity:0}], {duration:140}).onfinish = () => c.remove();
+}
+async function faVuelve(){ // otra vez al álbum, por la hoja donde está la foto que mirabas
+  const S = $('#ms'), H = S.querySelector('#pr'), ph = H.querySelector('.pr-c[data-i="0"] .ph'), id = ms.foto, de = ph && ph.getBoundingClientRect(), src = ph && ph.src, hs = faHojas(), p = hs.findIndex(h => h.fs.some(f => f.id === id)); if (p >= 0) fa.page = p; ms.modo = 'album';
+  const m = faMonta(S); msCambia(S, faFicha(m.H), -1); prLiga(S); const b = m.bx.querySelector(`.pg.on [data-fo="${id}"]`); if (RM || !b || !de) return; const g = parseFloat(getComputedStyle(b).getPropertyValue('--g')) || 0; b.style.visibility = 'hidden';
+  m.B.animate([{opacity:0, transform:'translateY(18px)'}, {opacity:1, transform:'none'}], {duration:260, easing:EASE}); const c = await faVuela(de, faCaja(b), [0, g], src, 440); b.style.visibility = ''; c.remove(); vib(8); b.querySelectorAll('.fo-t,.fo-e').forEach(t => t.animate([{opacity:0, scale:'1.6'}, {opacity:1, scale:'1'}], {duration:200}));
+}
+
+function prLiga(S){
+  S.querySelectorAll('input[data-upfoto]').forEach(i => i.onchange = () => { const f = i.files && i.files[0]; i.value = ''; if (f) startUpload(f); }); bindDeclaraciones(S);
+  const a = S.querySelector('#prL'), b = S.querySelector('#prF'), v = S.querySelector('#prV'); if (b) b.onclick = () => openFrase(); if (v) v.onclick = faVuelve; if (a) a.onclick = () => { const f = prLista()[ms.de], ya = iLiked(f.id); toggleLike(f.id); if (!ya && f.pid !== me) prSello(); };
+}
 function renderFotos(){
-  const el = $('#view'), M = {new:'Recientes', top:'Más votadas', frases:'Frases'}, l = ms.modo === 'frases' ? prFrases() : prLista(), id = x => x && (x.id || x.ts); if (quietly && ms.foto){ const i = l.findIndex(x => id(x) === ms.foto); ms.de = i < 0 ? 0 : i; } if (ms.de >= l.length) ms.de = 0; ms.foto = id(l[ms.de]) || null;
-  el.innerHTML = `<section class="ms" id="ms"><div class="ms-p" role="tablist" aria-label="Qué ver">${Object.entries(M).map(([k, v]) => `<button role="tab" data-m="${k}" aria-selected="${k === ms.modo}">${v}</button>`).join('')}</div><div class="ms-h pr" id="pr"></div>${prFicha()}</section>`;
-  const S = el.querySelector('#ms'), H = S.querySelector('#pr'); prMonta(H); msEntra(S);
-  const lista = () => ms.modo === 'frases' ? prFrases() : prLista();
-  const liga = () => { S.querySelectorAll('input[data-upfoto]').forEach(i => i.onchange = () => { const f = i.files && i.files[0]; i.value = ''; if (f) startUpload(f); }); bindDeclaraciones(S); const a = S.querySelector('#prL'), b = S.querySelector('#prF'); if (b) b.onclick = () => openFrase(); if (a) a.onclick = () => { const f = lista()[ms.de], ya = iLiked(f.id); toggleLike(f.id); if (!ya && f.pid !== me) prSello(); }; };
-  const va = (d, dx = 0) => { const n = lista().length; if (n < 2) return false; ms.de = (ms.de + d + n) % n; ms.foto = id(lista()[ms.de]); vib(8); const c = H.querySelector('.pr-c[data-i="0"]'); if (c && !RM){ holdAnim(700); const g = c.cloneNode(true); g.dataset.i = 'x'; g.style.zIndex = 5; prMonta(H); H.append(g); g.style.transform = ''; g.animate([{transform:`translateX(${dx}px) rotate(${dx * .02}deg)`}, {transform:`translateX(${-d * 460}px) rotate(${-d * 16}deg)`}], {duration:300, easing:'cubic-bezier(.4,.1,.9,.6)', fill:'forwards'}).onfinish = () => g.remove(); H.querySelectorAll('.pr-c:not([data-i="x"])').forEach(e => { const i = Number(e.dataset.i), T = q => `translate(${q ? (q === 1 ? 13 : -12) : 0}px,${q * -7}px) rotate(${q ? (q === 1 ? 5 : -5) : 0}deg) scale(${1 - q * .04})`; e.animate([{transform:T(i + 1), opacity:i > 1 ? 0 : 1}, {transform:T(i), opacity:1}], {duration:380, easing:'cubic-bezier(.2,1.2,.4,1)'}); }); } else prMonta(H); msCambia(S, prFicha(), d); liga(); };
-  S.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { if (b.dataset.m === ms.modo) return; vib(6); ms.modo = b.dataset.m; ms.de = 0; ms.foto = id(lista()[0]) || null; S.querySelectorAll('[data-m]').forEach(x => x.setAttribute('aria-selected', String(x === b))); prMonta(H); if (!RM) H.querySelectorAll('.pr-c').forEach(e => e.animate([{opacity:0, translate:'0 -40px'}, {opacity:1, translate:'0 0'}], {duration:360, delay:(2 - Number(e.dataset.i || 0)) * 60, easing:EASE, fill:'backwards'})); msCambia(S, prFicha(), 1); liga(); });
-  H.onclick = () => { if (H.dataset.movido || ms.modo === 'frases') return; const f = lista()[ms.de]; if (f) openFoto(f.id); };
-  msDesliza(H, () => H.querySelector('.pr-c[data-i="0"]') || H, va); liga();
+  const el = $('#view'), M = {album:'Álbum', top:'Más votadas', frases:'Frases'}, id = x => x && (x.id || x.ts), lista = () => ms.modo === 'frases' ? prFrases() : prLista(); if (ms.modo === 'album' && !fotoList().length) ms.modo = 'new'; const album = ms.modo === 'album', l = lista();
+  if (!album){ if (quietly && ms.foto){ const i = l.findIndex(x => id(x) === ms.foto); ms.de = i < 0 ? 0 : i; } if (ms.de >= l.length) ms.de = 0; ms.foto = id(l[ms.de]) || null; }
+  el.innerHTML = `<section class="ms" id="ms"><div class="ms-p" role="tablist" aria-label="Qué ver">${Object.entries(M).map(([k, v]) => `<button role="tab" data-m="${k}" aria-selected="${k === ms.modo || (k === 'album' && ms.modo === 'new')}">${v}</button>`).join('')}</div><div class="ms-h pr" id="pr"></div>${album ? faFicha((fa.page = Math.min(fa.page, faHojas().length - 1), faHojas())) : prFicha()}</section>`;
+  const S = el.querySelector('#ms'), H = S.querySelector('#pr');
+  if (album){ const m = faMonta(S); msEntra(S); if (!quietly){ if (ms.nueva){ const c = m.bx.querySelector(`[data-fo="${ms.nueva}"]`); ms.nueva = null; if (c && !RM){ holdAnim(1600); const g = getComputedStyle(c).getPropertyValue('--g'); c.style.zIndex = 9; c.animate([{transform:`translateY(-150px) rotate(calc(${g} + 14deg)) scale(1.7)`, opacity:0}, {transform:`translateY(-60px) rotate(calc(${g} + 6deg)) scale(1.35)`, opacity:1, offset:.4}, {transform:`rotate(${g}) scale(.97)`, offset:.8}, {transform:`rotate(${g})`}], {duration:900, delay:350, easing:'cubic-bezier(.4,.1,.3,1)', fill:'backwards'}).onfinish = () => { c.style.zIndex = ''; vib([12, 30, 20]); }; } } else if (fa.visto) faCaen(m.bx, 200); else faAbre(m); } } else { prMonta(H); msEntra(S); }
+  const va = (d, dx = 0) => { const n = lista().length; if (ms.modo === 'album' || n < 2) return false; ms.de = (ms.de + d + n) % n; ms.foto = id(lista()[ms.de]); vib(8); const c = H.querySelector('.pr-c[data-i="0"]'); if (c && !RM){ holdAnim(700); const g = c.cloneNode(true); g.dataset.i = 'x'; g.style.zIndex = 5; prMonta(H); H.append(g); g.style.transform = ''; g.animate([{transform:`translateX(${dx}px) rotate(${dx * .02}deg)`}, {transform:`translateX(${-d * 460}px) rotate(${-d * 16}deg)`}], {duration:300, easing:'cubic-bezier(.4,.1,.9,.6)', fill:'forwards'}).onfinish = () => g.remove(); H.querySelectorAll('.pr-c:not([data-i="x"])').forEach(e => { const i = Number(e.dataset.i), T = q => `translate(${q ? (q === 1 ? 13 : -12) : 0}px,${q * -7}px) rotate(${q ? (q === 1 ? 5 : -5) : 0}deg) scale(${1 - q * .04})`; e.animate([{transform:T(i + 1), opacity:i > 1 ? 0 : 1}, {transform:T(i), opacity:1}], {duration:380, easing:'cubic-bezier(.2,1.2,.4,1)'}); }); } else prMonta(H); msCambia(S, prFicha(), d); prLiga(S); };
+  S.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const k = b.dataset.m; if (k === ms.modo) return; fa.busy = false; vib(6); if (k === 'album' && ms.modo === 'new' && fotoList().length) return faVuelve(); ms.modo = k === 'album' && !fotoList().length ? 'new' : k; ms.de = 0; ms.foto = id(lista()[0]) || null; S.querySelectorAll('[data-m]').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+    if (ms.modo === 'album'){ const m = faMonta(S); msCambia(S, faFicha(m.H), -1); if (!RM) m.B.animate([{opacity:0, transform:'translateY(26px)'}, {opacity:1, transform:'none'}], {duration:320, easing:EASE}); faCaen(m.bx, 120); prLiga(S); return; }
+    H.classList.remove('fo'); prMonta(H); if (!RM) H.querySelectorAll('.pr-c').forEach(e => e.animate([{opacity:0, translate:'0 -40px'}, {opacity:1, translate:'0 0'}], {duration:360, delay:(2 - Number(e.dataset.i || 0)) * 60, easing:EASE, fill:'backwards'})); msCambia(S, prFicha(), 1); prLiga(S); });
+  H.onclick = e => { if (H.dataset.movido || ms.modo === 'frases' || ms.modo === 'album' || e.target.closest('#foB')) return; const f = lista()[ms.de]; if (f) openFoto(f.id); };
+  msDesliza(H, () => H.querySelector('.pr-c[data-i="0"]') || H, va); prLiga(S);
 }
 function prSello(){ const h = $('#pr'); if (!h || RM) return; holdAnim(1300); const s = document.createElement('b'); s.className = 'pr-s'; s.textContent = 'Culpable'; h.append(s); vib([10, 30, 40]); s.animate([{transform:'translate(-50%,-50%) rotate(-13deg) scale(3.2)', opacity:0}, {transform:'translate(-50%,-50%) rotate(-13deg) scale(1)', opacity:1, offset:.2, easing:'ease-out'}, {transform:'translate(-50%,-50%) rotate(-13deg) scale(1.04)', opacity:1, offset:.8}, {transform:'translate(-50%,-50%) rotate(-13deg) scale(1)', opacity:0}], {duration:1250, easing:'cubic-bezier(.5,0,.9,.4)'}).onfinish = () => s.remove(); }
 
@@ -5825,7 +5900,7 @@ const TUTO = [
   {ill:'fichar',  tab:'mine', t:'Ficha al entrar', p:'Clava tu pin en el sitio donde estás, o únete a un amigo. Al salir, desfichas y le pones nota, entonces o más tarde. «Me voy a casa» avisa a los demás. ¿Se te olvidó? A las 12 h te desficha la app.', joke:'Como en el curro, pero aquí vas con ganas.'},
   {ill:'perfil',  tab:'stats', t:'Tus stats y El Banco', p:'Tus mejores fiestas y récords, y en El Banco (en Vicio) lo que llevas fundido en euros. Toca tu careto arriba para cambiar foto, nombre o estado.', joke:'Si te pusiste un nombre absurdo, aún estás a tiempo.'},
   {ill:'podium',  tab:'group', t:'El grupo y El top', p:'En El grupo, la bandeja con lo que lleva cada uno y dónde está. En El top, los vasos dicen quién manda. La cuenta es el tique de la noche, para mandarlo al grupo.', joke:'Spoiler: el problema del grupo eres tú.'},
-  {ill:'fotos',   tab:'fotos', t:'Pruebas del Delito', p:'Sube fotos con un marco de broma y dales pulgar arriba. ¿Alguien suelta una barbaridad? Guárdala desde el +: se abre a las 10:00.', joke:'Lo que se sube, no se olvida.'},
+  {ill:'fotos',   tab:'fotos', t:'Pruebas del Delito', p:'Vuestro álbum de fotos: pega una, pasa las hojas y toca la que quieras para declararla culpable. ¿Alguien suelta una barbaridad? Guárdala desde el +: se abre a las 10:00.', joke:'Lo que se sube, no se olvida.'},
   {ill:'casino',  tab:'casino', t:'Gran Casino Resaca', p:'Póker y ajedrez con la cuadrilla, tragaperras pirata, ruleta, blackjack, más o menos, dados y La Verdad con 500 preguntas picantes.', joke:'La banca siempre gana. Tú, a veces bebes.'},
   {ill:'tabernia', tab:'album', t:'El Álbum, Tabernia y Comilonas', p:'Cada sitio es un cromo y los nuevos llegan en sobre los domingos. Los de discoteca llevan vuestra foto detrás. Bares y discotecas, en Tabernia; restaurantes, en Comilonas.', joke:'Que los dioses del vermut nos protejan.'},
   {ill:'neon',    tab:'burdel', t:'El Burdel', p:'Solteros: +20 por lío y +10 si hay koito. En pareja: +25 por ayudar a otro. ¿Dudas? El botón ? de arriba.', joke:'Lo que pasa en el burdel, se queda en el burdel.'}
