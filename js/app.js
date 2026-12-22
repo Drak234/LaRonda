@@ -1247,7 +1247,7 @@ const VIEWS = {
   stats:{n:'Mis stats', hub:'barra', i:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'},
   group:{n:'El grupo', hub:'cuadrilla', theme:'mesa', i:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'},
   top:{n:'El top', hub:'cuadrilla', theme:'mesa', i:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>'},
-  fotos:{n:'Pruebas', hub:'cuadrilla', theme:'mesa', i:'<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>'},
+  fotos:{n:'Snapmatic', hub:'cuadrilla', theme:'snap', i:'<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>'},
   album:{n:'Álbum', hub:'album', theme:'album', i:'<rect x="3" y="5" width="11" height="15" rx="2"/><path d="M14 7.5l4.6 1.4a1.6 1.6 0 0 1 1.1 2l-3 9.6a1.6 1.6 0 0 1-2 1.1L11 20.6"/><path d="M6.5 15.5h4"/>'},
   tabernia:{n:'Tabernia', hub:'album', theme:'fantasy', i:'<path d="M4 21V9l2-1V4h2v2h2V4h4v2h2V4h2v4l2 1v12z"/><path d="M10 21v-4a2 2 0 0 1 4 0v4"/>'},
   comer:{n:'Comilonas', hub:'album', theme:'gastro', i:'<path d="M5 3v5a2.5 2.5 0 0 0 5 0V3M7.5 3v18"/><path d="M18 21V3c-2.4 1.3-3.8 3.9-3.8 7v4.2H18"/>'},
@@ -2011,39 +2011,6 @@ function inRange(nightK, range){
   return diff < Number(range) && diff >= 0;
 }
 /* ================= PRUEBAS DEL DELITO ================= */
-const FRAMES = {
-  polaroid: {n:'📸 Polaroid'},
-  sebusca:  {n:'🤠 Se busca'},
-  prueba:   {n:'🔎 Bolsa de pruebas'},
-  ficha:    {n:'🚔 Ficha policial'},
-  museo:    {n:'🖼️ Obra de museo'},
-  revista:  {n:'📰 ¡Exclusiva!'},
-  cine:     {n:'🎞️ Cine'},
-  tv:       {n:'📺 Tele de la abuela'},
-  movil:    {n:'📱 Móvil'},
-  post:     {n:'❤️ Postureo'},
-  neon:     {n:'💡 Neón'},
-  entrada:  {n:'🎟️ Entrada VIP'},
-  diploma:  {n:'🎓 Diploma'},
-  periodico:{n:'🗞️ Portada'},
-  sello:    {n:'✉️ Sello'},
-  cromo:    {n:'⚽ Cromo'},
-  naipe:    {n:'🃏 Naipe'},
-  tarot:    {n:'🔮 Tarot'},
-  retro:    {n:'👾 8 bits'},
-  comic:    {n:'💥 Cómic'},
-  barroco:  {n:'👑 Barroco'},
-  pizarra:  {n:'🧑‍🏫 Pizarra'},
-  album:    {n:'📒 Álbum'},
-  fiesta:   {n:'🎉 Fiesta'},
-  etiqueta: {n:'🍺 Etiqueta'},
-  carnet:   {n:'🪪 Carnet'}
-};
-const TAROT = ['El Borracho','La Resaca','El Mago del Chupito','La Torre de Cañas','La Luna (de fiesta)','El Loco','La Rueda de Rondas','El Juicio Final'];
-const ROMAN = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI'];
-const SUITS4 = ['♥','♦','♠','♣'], RANKS4 = ['A','K','Q','J','10','7'];
-const CAP_IDEAS = ['Esto no pasó.','Nadie se acuerda de nada.','Pruebas irrefutables.','El momento exacto en que todo se torció.','Sin comentarios.','Mañana lo negará.','Aquí empezó todo.','Hubo testigos.'];
-const BURSTS = ['¡PILLADO!','¡TOMA YA!','¡ESCÁNDALO!','¡LO NIEGA!'];
 let fotos = {}, likes = {}, fotosFirst = true;
 const imgCache = {}; let imgQueue = [], imgActive = 0;
 const likeCount = id => Object.values(likes).filter(l => l.photo === id).length;
@@ -2052,7 +2019,7 @@ function fotoList(){ return Object.values(fotos).filter(f => person(f.pid) && !f
 function subscribeFotos(){
   db.collection('fotos').onSnapshot(snap => {
     const next = {}; snap.docs.forEach(d => { const v = d.data(); if (v && v.pid) next[d.id] = {id:d.id, ...v}; });
-    if (!fotosFirst) snap.docChanges().forEach(ch => { if (ch.type !== 'added') return; const v = ch.doc.data(); if (!v || v.pid === me || (v.g || MIB) !== curG || Date.now() - v.ts > 180000) return; const p = person(v.pid); if (p) toast(v.k ? `📸 ${emoTxt(p)} ${p.name} ha subido una foto de ${v.place || 'un sitio'}` : `📸 ${emoTxt(p)} ${p.name} ha aportado una prueba`); });
+    if (!fotosFirst) snap.docChanges().forEach(ch => { if (ch.type !== 'added') return; const v = ch.doc.data(); if (!v || v.pid === me || (v.g || MIB) !== curG || Date.now() - v.ts > 180000) return; const p = person(v.pid); if (p) toast(v.k ? `📸 ${emoTxt(p)} ${p.name} ha subido una foto de ${v.place || 'un sitio'}` : `📸 ${emoTxt(p)} ${p.name} ha publicado en Snapmatic`); });
     fotosFirst = false; fotos = next; if (view === 'comer') render(); else if (view === 'album' || view === 'fotos') softRender();
   }, () => {});
   db.collection('likes').onSnapshot(snap => {
@@ -2078,63 +2045,8 @@ function paintImg(id){
   document.querySelectorAll(`img[data-foto="${id}"]`).forEach(i => { i.classList.remove('loading'); if (v && v !== 'error' && v !== 'loading') i.src = v; else if (v === 'error') i.alt = 'Esta prueba ha desaparecido misteriosamente'; });
 }
 const isImg = v => typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(v);
-function frameHtml(f, opts = {}){
-  const p = person(f.pid); const src = opts.src || imgCache[f.id];
-  const img = `<img class="ph ${isImg(src) ? '' : 'loading'} ${opts.develop ? 'develop' : ''}" ${f.id ? `data-foto="${f.id}"` : ''} ${isImg(src) ? `src="${src}"` : ''} alt="${esc(f.caption || 'Prueba de la noche')}">`;
-  const cap = esc(f.caption || CAP_IDEAS[(f.n || 1) % CAP_IDEAS.length]);
-  const date = f.night ? fmtNight(f.night) : fmtNight(tonightKey());
-  const num = String(f.n || '???').padStart(3, '0');
-  const name = esc(p?.name || '¿?');
-  const tilt = opts.flat ? 0 : (((f.n || 0) * 37) % 7) - 3;
-  const nn = f.n || 1, year = new Date(f.ts || Date.now()).getFullYear();
-  const tag = opts.tagName || 'button';
-  const attrs = `class="frame f-${f.frame || 'polaroid'}" style="transform:rotate(${tilt}deg)" ${f.id && tag === 'button' ? `data-open="${f.id}" aria-label="Ver la prueba ${num} en grande"` : ''}`;
-  const inner = {
-    polaroid: `${img}<span class="fcap">${cap}</span>`,
-    sebusca:  `<span class="hd">SE BUSCA</span>${img}<span class="fcap">${cap}</span><span class="ft">Recompensa: una caña</span>`,
-    prueba:   `${img}<span class="tag">EVIDENCIA Nº ${num}<br>CASO: ${esc(date.toUpperCase())}</span><span class="fcap">${cap}</span>`,
-    ficha:    `<span class="wall">${img}</span><span class="placa">LA RONDA · DPTO. DE RESACAS<br>${name.toUpperCase()} · ${esc(date.toUpperCase())}</span>`,
-    museo:    `${img}<span class="fcap">«${cap}» · ${name}, ${new Date(f.ts || Date.now()).getFullYear()}</span>`,
-    revista:  `<span class="mast">¡EXCLUSIVA!<span class="burst">${BURSTS[(f.n || 0) % BURSTS.length]}</span></span>${img}<span class="fcap">${cap}</span>`,
-    cine:     `<span class="fx">▶ ESCENA ${num}</span>${img}<span class="fcap">${cap}</span>`,
-    tv:       `${img}<span class="tv-bar"><i></i><i></i><span class="fcap">${cap}</span></span>`,
-    movil:    `${img}<span class="fcap">${cap}</span>`,
-    post:     `<span class="ps-hd"><i>${esc((p?.name || '?').charAt(0).toUpperCase())}</i><b>${name}</b><em>···</em></span>${img}<span class="ps-act">♡ 💬 ➤</span><span class="ps-likes">${(nn * 137) % 900 + 101} me gusta</span><span class="fcap"><b>${name}</b> ${cap}</span>`,
-    neon:     `<span class="fx">¡ABIERTO!</span>${img}<span class="fcap">${cap}</span>`,
-    entrada:  `<span class="fx"><span>ENTRADA VIP</span><span>FILA 0 · Nº ${num}</span></span>${img}<span class="stub"><span class="code"></span><span class="fcap">${cap}</span></span>`,
-    diploma:  `<span class="fx">Diploma</span><span class="sub">al más perjudicado de la noche · ${esc(date)}</span>${img}<span class="dp-ft"><span class="seal"></span><span class="fcap">«${cap}» — ${name}</span></span>`,
-    periodico:`<span class="fx">El Cronista de la Ronda</span><span class="dl"><span>Edición de madrugada</span><span>${esc(date)}</span></span><span class="fcap">${cap}</span>${img}<span class="cr">Foto: ${name}</span>`,
-    sello:    `${img}<span class="sl-ft"><span class="fcap">${cap}</span><b>0,50 €</b></span>`,
-    cromo:    `<span class="fx"><span>Nº ${num}</span><span>TEMPORADA ${year}</span></span>${img}<span class="nm">${name}</span><span class="fcap">${cap}</span>`,
-    naipe:    `<span class="cn a"><b>${RANKS4[nn % RANKS4.length]}</b>${SUITS4[nn % 4]}</span>${img}<span class="fcap">${cap}</span><span class="cn b"><b>${RANKS4[nn % RANKS4.length]}</b>${SUITS4[nn % 4]}</span>`,
-    tarot:    `<span class="fx">✦ ${ROMAN[nn % ROMAN.length]} ✦</span>${img}<span class="tt">${esc(TAROT[nn % TAROT.length].toUpperCase())}</span><span class="fcap">${cap}</span>`,
-    retro:    `<span class="fx"><span><b>1UP</b> ${name.toUpperCase()}</span><span>${String((nn * 7919) % 99999).padStart(5, '0')}</span></span>${img}<span class="ps">PRESS START</span><span class="fcap">${cap}</span>`,
-    comic:    `<span class="bub">${cap}</span>${img}<span class="zas">¡ZAS!</span>`,
-    barroco:  `${img}<span class="fcap">${cap}</span>`,
-    pizarra:  `<span class="fx">Menú de la noche</span>${img}<span class="fcap">${cap}</span>`,
-    album:    `${img}<span class="fcap">${cap}</span>`,
-    fiesta:   `<span class="fx">¡Que empiece la fiesta!</span>${img}<span class="fcap">${cap}</span>`,
-    etiqueta: `<span class="fx">Cerveza de la Casa</span><span class="sub">Edición limitada · ${year}</span>${img}<span class="et-ft"><span>5,2 % VOL.</span><span>33 CL</span></span><span class="fcap">${cap}</span>`,
-    carnet:   `<span class="fx"><span>CARNET DE FIESTERO</span><i></i></span>${img}<span class="dt"><span>TITULAR: ${name.toUpperCase()}</span><span>EXPEDIDO: ${esc(date.toUpperCase())}</span><span>CADUCA: CON LA RESACA</span></span><span class="fcap">${cap}</span>`
-  }[f.frame] || `${img}<span class="fcap">${cap}</span>`;
-  return `<${tag} ${attrs}>${inner}</${tag}>`;
-}
 const THUMB = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v11H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z"/><path d="M7 10l4-7a2.5 2.5 0 0 1 2.5 3L13 10h6a2 2 0 0 1 2 2.3l-1.3 7A2 2 0 0 1 17.7 21H7"/></svg>';
 const likeBtn = f => `<button class="like" data-like="${f.id}" aria-pressed="${iLiked(f.id)}" aria-label="Pulgar arriba, ${likeCount(f.id)}">${THUMB}<span>${likeCount(f.id)}</span></button>`;
-function toggleLike(id, btn){
-  const f = fotos[id]; if (!f) return;
-  if (f.pid === me){ toast(rand(['No vale votarte a ti mismo, tramposo.','Autovotarse es delito. Y aquí de delitos sabemos.','Buen intento.'])); return; }
-  if (!canWrite()) return;
-  const key = `${id}__${me}`; const ref = db.collection('likes').doc(key);
-  const pinta = () => view === 'fotos' ? quiet() : render();
-  if (likes[key]){ delete likes[key]; pinta(); ref.delete().catch(e => toast(writeErrMsg(e))); }
-  else {
-    likes[key] = {photo:id, pid:me, ts:Date.now()}; pinta();
-    const nb = document.querySelector(`[data-like="${id}"]`); if (nb){ nb.classList.add('boom'); }
-    try { navigator.vibrate && navigator.vibrate(20); } catch(e){}
-    ref.set({photo:id, pid:me, ts:Date.now()}).catch(e => { delete likes[key]; pinta(); toast(writeErrMsg(e)); });
-  }
-}
 function compressPhoto(img){
   let side = 900, q = .82, url = '';
   for (let tries = 0; tries < 8; tries++){
@@ -2156,66 +2068,6 @@ async function guardaFoto(url, meta){
   return conPrisa(p, 3000);
 }
 const EN_COLA = 'Hay poca cobertura: la foto se subirá sola en cuanto pueda.';
-async function startUpload(file){
-  if (!canWrite(!isFB())) return;
-  let img; try { img = await loadImage(file); } catch(e){ toast(e.message); return; }
-  let url; try { url = compressPhoto(img); } catch(e){ toast('No se ha podido preparar esta foto. Prueba con otra.'); return; }
-  let frame = rand(Object.keys(FRAMES)), caption = '';
-  const box = $('#fotoModal'); box.hidden = false;
-  const draft = () => ({frame, caption, pid:me, ts:Date.now(), night:tonightKey(), n:fotoList().length + 1});
-  const paint = (develop) => { $('#upPrev').innerHTML = frameHtml(draft(), {src:url, develop, flat:true, tagName:'div'}); };
-  box.innerHTML = `<div class="tcard up-card">
-    <div class="ttop"><button class="tskip" data-x>← Volver</button><span class="tstep">Nueva prueba</span><button class="tskip" data-x>Cancelar</button></div>
-    <div id="upPrev"></div>
-    <div class="up-back"><label class="seg">${CAM_I} Repetir foto<input type="file" accept="image/*" capture="environment" hidden data-redo></label><label class="seg">${GAL_I} Otra de la galería<input type="file" accept="image/*" hidden data-redo></label></div>
-    <div class="tbody">
-      <div class="hint" id="upDev">Revelando la prueba…</div>
-      <div style="display:grid;gap:8px"><span class="lbl">Elige el marco</span><div class="frames-pick">${Object.entries(FRAMES).map(([k,v]) => `<button type="button" data-fr="${k}" aria-pressed="${k === frame}">${esc(v.n)}</button>`).join('')}</div></div>
-      <div style="display:grid;gap:6px"><label class="lbl" for="upCap">Pie de foto (opcional)</label><input class="txt" id="upCap" maxlength="60" placeholder="${esc(rand(CAP_IDEAS))}"></div>
-      <div class="err" id="upErr" role="alert"></div>
-    </div>
-    <div class="tfoot"><span class="hint">${esc(rand(['El jurado está deseando verla.','Esto va a doler.','Que no se entere nadie. Bueno, todos.']))}</span><button class="btn sm" data-ok>Archivar prueba</button></div></div>`;
-  paint(true); setTimeout(() => { const d = $('#upDev'); if (d) d.textContent = '¡Revelada! Ahora ponle marco.'; }, 2600);
-  box.querySelectorAll('[data-fr]').forEach(b => b.onclick = () => { frame = b.dataset.fr; box.querySelectorAll('[data-fr]').forEach(x => x.setAttribute('aria-pressed', x === b)); paint(false); });
-  $('#upCap').oninput = e => { caption = e.target.value.trim(); paint(false); };
-  const close = () => { shut(box); };
-  box.querySelectorAll('[data-x]').forEach(b => b.onclick = close);
-  box.onclick = e => { if (e.target === box) close(); };
-  box.querySelectorAll('input[data-redo]').forEach(inp => inp.onchange = () => { const nf = inp.files && inp.files[0]; inp.value = ''; if (nf){ close(); startUpload(nf); } });
-  box.querySelector('[data-ok]').onclick = async () => {
-    const btn = box.querySelector('[data-ok]'); btn.disabled = true; btn.textContent = 'Archivando…';
-    try {
-      const r = await guardaFoto(url, {pid:me, g:curG || MIB, ts:Date.now(), night:tonightKey(), frame, caption});
-      if (r === 'cola') toast(EN_COLA);
-      close(); ms.modo = 'album'; fa.page = 0; fa.visto = true; ms.nueva = [...fotoList()].sort((a, b) => b.ts - a.ts)[0]?.id; render(); stamp('Archivada', rand(['Prueba nº ' + String(fotoList().length).padStart(3,'0'),'Caso abierto','Ya no hay vuelta atrás']));
-    } catch(e){ btn.disabled = false; btn.textContent = 'Archivar prueba'; $('#upErr').textContent = writeErrMsg(e); }
-  };
-}
-function openFoto(id){
-  const f = fotoList().find(x => x.id === id); if (!f) return;
-  const p = person(f.pid); const box = $('#fotoModal'); box.hidden = false;
-  let armed = false;
-  const draw = () => {
-    box.innerHTML = `<div class="tcard lb">
-      <div class="ttop"><span class="tstep">Prueba nº ${String(f.n).padStart(3,'0')}</span><button class="tskip" data-x>Cerrar</button></div>
-      ${frameHtml(f, {flat:true, tagName:'div'})}
-      <div class="tbody"><div class="lb-row"><span class="fwho">${av(p)}<span>${esc(p.name)} · ${fmtNightLong(f.night)} · ${fmtTime(f.ts)}</span></span>${likeBtn(f)}</div>
-        <div class="hint">${(() => { const who = Object.values(likes).filter(l => l.photo === f.id).map(l => person(l.pid)).filter(Boolean); return who.length ? 'Pulgares de: ' + who.map(x => esc(emoTxt(x) + ' ' + x.name)).join(', ') : 'Nadie le ha dado pulgar todavía.'; })()}</div></div>
-      ${f.pid === me ? `<div class="tfoot"><span class="hint">Es tuya. Puedes retirarla del archivo.</span><button class="del ${armed ? 'arm' : ''}" data-del>${armed ? '¿Seguro? Toca otra vez' : 'Retirar prueba'}</button></div>` : ''}</div>`;
-    box.querySelector('[data-x]').onclick = close;
-    box.querySelector('[data-like]').onclick = e => { toggleLike(f.id); draw(); };
-    const d = box.querySelector('[data-del]'); if (d) d.onclick = async () => {
-      if (!armed){ armed = true; draw(); return; }
-      if (!canWrite()) return;
-      try { await db.collection('fotos').doc(f.id).delete(); db.collection('fotoimg').doc(f.id).delete().catch(() => {}); delete fotos[f.id]; close(); render(); toast('Prueba retirada. Aquí no ha pasado nada.'); }
-      catch(e){ toast(writeErrMsg(e)); }
-    };
-    paintImg(f.id); needImg(f.id);
-  };
-  const close = () => { shut(box); };
-  box.onclick = e => { if (e.target === box) close(); };
-  draw();
-}
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#fotoModal').hidden){ shut($('#fotoModal')); } });
 
 /* ================= LAS CRÓNICAS DE TABERNIA ================= */
@@ -2969,7 +2821,7 @@ function openDiscoFoto(k){
   const nights = new Set(c.visits.map(v => v.night || nightKey(v.ts))), l = fotoList().filter(f => !f.dk).sort((a, b) => nights.has(b.night) - nights.has(a.night) || b.ts - a.ts).slice(0, 12), hay = l.some(f => nights.has(f.night));
   const s = sheet(`<div class="nc-sheet"><h2>La foto de ${esc(c.name)}</h2><p>Va en la parte de atrás del cromo y la ve toda la cuadrilla.</p>
     <div class="nc-up"><label class="btn">${CAM_I} Hacer foto<input type="file" accept="image/*" capture="environment" hidden></label><label class="btn ghost">${GAL_I} De la galería<input type="file" accept="image/*" hidden></label></div>
-    ${l.length ? `<h3>${hay ? 'O una de las Pruebas de aquella noche' : 'O una de las Pruebas'}</h3><div class="nc-grid">${l.map(f => `<button data-ncf="${esc(f.id)}" aria-label="Usar esta foto: ${esc(f.caption || 'sin pie')}">${ncImg({...f, pos:''})}${nights.has(f.night) ? '<i>Esa noche</i>' : ''}</button>`).join('')}</div>` : ''}</div>`, {label:'Foto del cromo'});
+    ${l.length ? `<h3>${hay ? 'O una de Snapmatic de aquella noche' : 'O una de Snapmatic'}</h3><div class="nc-grid">${l.map(f => `<button data-ncf="${esc(f.id)}" aria-label="Usar esta foto: ${esc(f.caption || 'sin pie')}">${ncImg({...f, pos:''})}${nights.has(f.night) ? '<i>Esa noche</i>' : ''}</button>`).join('')}</div>` : ''}</div>`, {label:'Foto del cromo'});
   l.forEach(f => needImg(f.id));
   s.el.querySelectorAll('input[type=file]').forEach(i => i.onchange = async () => { const file = i.files && i.files[0]; if (!file) return; let url; try { url = compressPhoto(await loadImage(file)); } catch(e){ toast(e.message || 'No se ha podido preparar esta foto. Prueba con otra.'); return; }
     s.close(); discoPrev(c, k, {pid:me, night:nightKey(c.last), caption:''}, url); });
@@ -5080,8 +4932,8 @@ let statsPart = 'resumen';
 const periodFilter = r => { const nowK = tonightKey(); return {night: d => d.night === nowK, month: d => d.night.slice(0,7) === nowK.slice(0,7), all: () => true}[r]; };
 const LITROS = {cerveza:.25, copa:.25, chupito:.04, tinto:.3, vino:.15, otros:.2, agua:0};
 
-/* ================= CUADRILLA: El grupo, El top y Pruebas =================
-   Las tres pantallas comparten plantilla: un selector, un objeto protagonista y una sola ficha de color con lo importante. */
+/* ================= CUADRILLA: El grupo y El top =================
+   Las dos pantallas comparten plantilla: un selector, un objeto protagonista y una sola ficha de color con lo importante. */
 const MS_C = ['#C8412B', '#1F5B43', '#24509C', '#7A2B52', '#A35A12', '#146B70', '#4B3A8C', '#8A3324'], MS_R = {night:'Esta noche', month:'Este mes', all:'Siempre'};
 const msColor = pid => MS_C[Math.max(0, [...people].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0) || a.id.localeCompare(b.id)).findIndex(p => p.id === pid)) % MS_C.length];
 const MS_UN = {cerveza:['cerveza', 'cervezas'], copa:['copa', 'copas'], chupito:['chupito', 'chupitos'], tinto:['tinto', 'tintos'], vino:['vino', 'vinos'], otros:['rara', 'raras'], agua:['agua', 'aguas']};
@@ -5091,7 +4943,7 @@ const msFicha = o => `<div class="ms-f" style="--k:${o.color}"><div class="ms-n"
     <div class="ms-t"><h2>${o.tit}</h2><strong>${o.val || ''}</strong></div>${o.txt ? `<p>${o.txt}</p>` : ''}${o.chips && o.chips.length ? `<div class="ms-c">${o.chips.map(c => `<span>${c}</span>`).join('')}</div>` : ''}${o.medio || ''}${o.cta || ''}</div></div>`;
 const msPeriodo = r => `<div class="ms-s" role="group" aria-label="Periodo">${Object.entries(MS_R).map(([k, v]) => `<button data-mr="${k}" aria-pressed="${k === r}">${v}</button>`).join('')}</div>`;
 const msCta = (id, ico, txt, dcha) => `<button class="ms-x" id="${id}">${icoV(ico)}<b>${txt}</b><span>${dcha || ''}</span></button>`;
-let ms = {r:null, quien:null, cat:'puntos', foto:null, modo:'album', de:0, nueva:null}, msViejo = {};
+let ms = {r:null, quien:null, cat:'puntos'}, msViejo = {};
 const msBebe = (r, pid) => { const f = periodFilter(r); return allDrinks().filter(d => DMAP[d.t] && person(d.pid) && (!pid || d.pid === pid) && f(d)); };
 const msCuenta = l => Object.fromEntries([...DRINKS.map(d => d.k), 'agua'].map(k => [k, l.filter(d => d.t === k).length]));
 function msRango(){ if (!ms.r) ms.r = ['night', 'month', 'all'].find(r => msBebe(r).some(d => d.t !== 'agua')) || 'night'; return ms.r; }
@@ -5207,104 +5059,223 @@ function renderTop(){
   ligaP(); liga(); S.querySelector('#msPt').onclick = () => sheet(`<div class="bar-sh"><div class="bar-h"><h2>Cómo se puntúa</h2></div><p class="hint">Cuanto más fuerte, más puntos. El agua no suma, pero mañana se agradece.</p><div class="pt-l">${[...DRINKS].sort((a, b) => b.pts - a.pts).map(d => `<div>${rwArt(d.k)}<span>${esc(d.n)}</span><b>${fmtPts(d.pts)}</b></div>`).join('')}</div><p class="hint">Cada noche va de las ${NIGHT_CUTOFF_H}:00 a las ${NIGHT_CUTOFF_H}:00 del día siguiente: lo de las 4 de la mañana cuenta para la noche de antes.</p></div>`, {label:'Cómo se puntúa'});
 }
 
-/* ---------- Pruebas: la foto manda ---------- */
-function prLista(modo = ms.modo){ const l = fotoList(); return modo === 'top' ? l.map(f => ({...f, q:likeCount(f.id)})).sort((a, b) => b.q - a.q || b.ts - a.ts) : [...l].sort((a, b) => (b.ts || 0) - (a.ts || 0)); }
-const prFrases = () => frases().filter(f => abiertas(f.night)).reverse();
-const prSube = `<label class="ms-q sube" aria-label="Hacer una foto"><i>${icoV(msI.foto)}</i>Foto<input type="file" accept="image/*" capture="environment" hidden data-upfoto></label><label class="ms-q sube" aria-label="Subir de la galería"><i>${icoV(msI.galeria)}</i>Galería<input type="file" accept="image/*" hidden data-upfoto></label>`;
-function prFicha(){
-  if (ms.modo === 'frases'){ const l = prFrases(), f = l[ms.de], cerr = frases().length - l.length, dcha = cerr ? `${cerr} bajo llave hasta las ${FRASE_H}:00` : '', cta = msCta('prF', msI.cita, 'Apuntar una frase', ''); if (!f) return msFicha({color:'#241A16', etq:`${icoV(msI.cita)}Frases`, dcha, tit:'Nadie ha dicho nada', txt:'O nadie se ha atrevido a apuntarlo. Cuando alguien suelte una barbaridad, aquí.', cta});
-    return msFicha({color:f.de && person(f.de) ? msColor(f.de) : '#241A16', etq:`${icoV(msI.cita)}Consta en acta`, dcha:dcha || `${ms.de + 1} de ${l.length}`, tit:esc(quienDijo(f)), val:fmtTime(f.ts), txt:`${fmtNight(f.night)}. Lo apuntó ${esc(person(f.pid)?.name || 'alguien')}, que estaba delante.`, medio:f.pid === me ? `<button class="ms-y" data-frq="${f.ts}" data-frd="${f.doc}">Quitar esta frase</button>` : f.de === me ? `<button class="ms-y" data-frv="${f.ts}" data-frp="${esc(f.pid)}">Yo no dije eso</button>` : '', cta}); }
-  const l = prLista(), f = l[ms.de]; if (!f) return msFicha({color:'#241A16', etq:'Archivo vacío', tit:'Aún no hay pruebas', txt:'Sospechoso. Sube la primera y que empiece el juicio.', medio:`<div class="ms-m"><span><b>Aportar una prueba</b><small>con marco de broma incluido</small></span>${prSube}</div>`});
-  const p = person(f.pid), n = likeCount(f.id), q = Object.values(likes).filter(x => x.photo === f.id).map(x => person(x.pid)).filter(Boolean), mia = f.pid === me;
-  return msFicha({color:msColor(f.pid), etq:`Prueba n.º ${String(f.n).padStart(3, '0')}`, dcha:`${ms.de + 1} de ${l.length}`, tit:esc(p.name), val:fmtNight(f.night), txt:q.length ? `Culpable según ${esc(nombres(q))}.` : mia ? 'Es tuya. Nadie te ha condenado todavía.' : 'Sin condena todavía. En tu mano está.', medio:ms.modo === 'new' ? `<button class="ms-y" id="prV">Volver a pegarla en el álbum</button>` : '',
-    cta:`<button class="ms-x${iLiked(f.id) ? ' si' : ''}" id="prL">${icoV(msI.pulgar)}<b>${mia ? 'No vale votarse' : iLiked(f.id) ? 'Declarado culpable' : 'Declarar culpable'}</b><span>${n ? plural(n, 'voto', 'votos') : ''}</span></button>`});
+/* ================= SNAPMATIC: la red social de la cuadrilla =================
+   Portada: una foto cada vez. Al deslizar, la foto se encoge y se tiñe con los colores del logo, una cinta en S cruza la pantalla y la siguiente crece.
+   Perfil: el del grupo, con sus tableros. Las frases abiertas también son publicaciones. Los comentarios van en «fichajes» (t:'coment'), como las frases. */
+const SN = {pos:0, i:0, modo:'feed', f:{t:'todo'}, intro:false, id:null, entra:null}, SN_C = ['#F63087', '#F8676A', '#FF9A4D', '#9532C1', '#6B2BD9'];
+const fotoR = (() => { try { return JSON.parse(store.get('ronda_fr') || '{}'); } catch(e){ return {}; } })(); // proporción de cada foto: nunca se recortan
+document.addEventListener('load', e => { const i = e.target; if (!i.matches || !i.matches('.sn img[data-foto]') || !i.naturalWidth) return; const r = +(i.naturalWidth / i.naturalHeight).toFixed(4), id = i.dataset.foto; i.classList.add('ya'); const c = i.closest('.sn-c'), t = i.closest('.sn-ti'), va = fotoR[id] !== r; if (va){ fotoR[id] = r; store.set('ronda_fr', JSON.stringify(fotoR)); } if (c && va) snForma(c); else if (t) t.style.setProperty('--r', r); }, true);
+const snFrId = f => `fr-${f.pid}-${f.ts}`;
+function snPosts(){ return [...fotoList().map(f => ({k:'foto', id:f.id, pid:f.pid, ts:f.ts || 0, night:f.night, txt:f.caption || '', rot:f.rot, f})), ...frases().filter(f => abiertas(f.night)).map(f => ({k:'frase', id:snFrId(f), pid:f.de && person(f.de) ? f.de : null, por:f.pid, ts:f.ts, night:f.night, txt:f.txt, f}))].sort((a, b) => b.ts - a.ts); }
+function snLista(){ const l = snPosts(), f = SN.f; return f.t === 'top' ? l.filter(p => likeCount(p.id)).sort((a, b) => likeCount(b.id) - likeCount(a.id) || b.ts - a.ts) : f.t === 'p' ? l.filter(p => p.pid === f.v || p.por === f.v) : f.t === 'mes' ? l.filter(p => (p.night || '').startsWith(f.v)) : f.t === 'frases' ? l.filter(p => p.k === 'frase') : l; }
+const snCom = id => apuntes('coment').filter(c => c.f === id && c.txt && person(c.pid)).sort((a, b) => a.ts - b.ts);
+const snHace = ts => { const m = Math.max(0, Date.now() - ts) / 6e4; return m < 1 ? 'ahora' : m < 60 ? `${m | 0} min` : m < 1440 ? `${m / 60 | 0} h` : m < 1440 * 7 ? `${m / 1440 | 0} d` : `${m / 10080 | 0} sem`; };
+const snI = {com:'<path d="M20 11.500a7.5 7.5 0 0 1-11 6.600L4 19.500l1.5-4.600A7.5 7.5 0 1 1 20 11.500z"/>', env:'<path d="M20.5 3.500L10 14M20.5 3.500l-6.5 17-4-6.5-6.5-4z"/>', cor:'<path d="M12 20.500C5.5 16 3 12.7 3 9.200A4.7 4.7 0 0 1 12 7a4.7 4.7 0 0 1 9 2.200c0 3.5-2.5 6.8-9 11.300z"/>', mas:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>', cruz:'<path d="M6 6l12 12M18 6L6 18"/>', rot:'<path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M13 7l4 4"/>'};
+
+/* ---- rotulador ---- */
+const SN_T = {corona:'M12 80L7 34L30 56L50 16L70 56L93 34L88 80Z', chispa:'M50 6C54 38 62 46 94 50C62 54 54 62 50 94C46 62 38 54 6 50C38 46 46 38 50 6Z', rizo:'M4 60C14 20 26 20 30 50S44 84 52 50 66 16 74 48 90 76 97 40', rayos:'M22 90L6 66M46 74L38 36M72 72L84 42', flecha:'M8 16C34 6 66 20 72 70M52 58L73 76L88 50', cor:'M50 88C12 60 6 36 22 22C36 10 48 20 50 34C52 20 64 10 78 22C94 36 88 60 50 88Z', zig:'M3 66L19 32L35 66L51 32L67 66L83 32L97 60', rayo:'M60 4L22 54H48L38 96L80 40H53Z', equis:'M14 14L86 86M86 14L14 86', subr:'M3 40C30 26 70 26 97 34M14 64C40 54 66 54 88 60', ole:'M50 14C22 14 12 34 12 50S24 88 50 88 90 70 90 50 78 14 50 14Z'};
+// cada juego: [trazo, esquina, tamaño (% del lado corto), giro, color, grosor]
+const SN_J = {corona:{n:'Corona', l:[['corona', 'tr', 27, 13, 2, 9], ['chispa', 'bl', 15, -8, 0, 6], ['rayos', 'tl', 17, -14, 3, 7]]}, amor:{n:'Amor', l:[['cor', 'tr', 23, 14, 0, 9], ['cor', 'mr', 12, -16, 2, 7], ['rizo', 'bl', 30, -8, 3, 7]]}, caos:{n:'Caos', l:[['rayo', 'tr', 25, 10, 2, 8], ['zig', 'bl', 32, -7, 0, 8], ['equis', 'mr', 11, 8, 4, 8]]}, mira:{n:'Mira', l:[['flecha', 'tr', 27, 6, 0, 9], ['ole', 'ml', 12, 0, 2, 7], ['chispa', 'br', 17, 9, 3, 6]]}, brillo:{n:'Brillo', l:[['chispa', 'tr', 26, 6, 2, 7], ['chispa', 'mr', 13, 20, 0, 6], ['chispa', 'bl', 18, -12, 4, 6], ['subr', 'br', 26, -5, 1, 7]]}, nada:{n:'Sin nada', l:[]}};
+const snJuego = p => SN_J[p.rot] ? p.rot : ['corona', 'amor', 'caos', 'mira', 'brillo'][hashStr(p.id) % 5];
+function snTrazos(j, W, H){ // los trazos ya colocados sobre una foto de W×H, en píxeles
+  const m = Math.min(W, H * 1.15), out = [], b = 4, o = 9; // el marco, a mano: una vuelta y pico que no cierra del todo
+  if (j !== 'nada') out.push({d:`M${o} ${H * .1}C${b} ${H * .02} ${W * .06} ${b} ${W * .16} ${b + 2}C${W * .5} ${-b} ${W * .8} ${b * 2} ${W - b * 2} ${b}C${W + b} ${H * .3} ${W - b * 2} ${H * .7} ${W - b} ${H - b * 2}C${W * .7} ${H + b} ${W * .3} ${H - b * 2} ${b} ${H - b}C${-b} ${H * .7} ${b * 2} ${H * .35} ${b + 1} ${H * .05}`, c:'g', w:7, x:0, y:0, s:1, r:0, m:1});
+  SN_J[j].l.forEach(([t, e, z, r, c, w]) => { const S = m * z / 100, q = S * .34, x = e[1] === 'l' ? -q : W - S + q, y = e[0] === 't' ? -q : e[0] === 'b' ? H - S + q * .5 : H * .42; out.push({d:SN_T[t], c:SN_C[c], w:w * Math.min(1, m / 330) * 100 / S, x, y, s:S / 100, r}); }); return out;
 }
-function prMonta(h){ // la actual delante y dos asomando por detrás
-  const fr = ms.modo === 'frases', l = fr ? prFrases() : prLista(); if (!l.length){ h.innerHTML = `<div class="pr-c vacia"><div class="pr-v">${icoV(fr ? msI.cita : msI.foto)}</div></div>`; return; }
-  const idx = [...new Set([0, 1, 2].map(i => (ms.de + i) % l.length))]; h.innerHTML = idx.map((j, i) => `<div class="pr-c" data-i="${i}" style="z-index:${3 - i}">${fr ? `<div class="pr-f"><p>${esc(l[j].txt)}</p></div>` : frameHtml(l[j], {flat:true, tagName:'div'})}</div>`).reverse().join(''); if (!fr) idx.forEach(j => needImg(l[j].id)); prAjusta(h);
+const snDib = (j, W, H) => `<svg class="sn-d" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${snTrazos(j, W, H).map((t, i) => `<g transform="translate(${t.x.toFixed(1)} ${t.y.toFixed(1)}) rotate(${t.r} ${(t.s * 50).toFixed(1)} ${(t.s * 50).toFixed(1)}) scale(${t.s.toFixed(4)})" fill="none" stroke-linecap="round" stroke-linejoin="round" style="--k:${i}">${t.m ? '' : `<path d="${t.d}" pathLength="1" stroke="#fff" stroke-width="${(t.w * 1.7).toFixed(1)}"/>`}<path class="${t.m ? 'm' : ''}" d="${t.d}" pathLength="1" stroke="${t.c === 'g' ? 'url(#snM)' : t.c}" stroke-width="${t.w.toFixed(1)}"/></g>`).join('')}</svg>`;
+const SN_DEF = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="snM" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F63087"/><stop offset=".45" stop-color="#FF9A4D"/><stop offset="1" stop-color="#6B2BD9"/></linearGradient><linearGradient id="snK" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F63087"/><stop offset="1" stop-color="#FF9A4D"/></linearGradient></defs></svg>`;
+const snLogo = c => `<span class="sn-lg ${c || ''}"><img src="snap/logo.webp" alt=""><b>snap</b><i>matic</i></span>`;
+
+/* ---- una publicación ---- */
+const snVid = (cls, ico, n, lbl, x = '') => `<button class="sn-v ${cls}" aria-label="${lbl}" ${x}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ico}</svg><span>${n || ''}</span></button>`;
+function snCarta(p){
+  const c = document.createElement('article'), q = person(p.pid), n = likeCount(p.id), k = snCom(p.id).length, por = p.por && person(p.por), mia = p.k === 'foto' ? p.pid === me : p.por === me || p.pid === me; c.className = 'sn-c ' + p.k; c.dataset.id = p.id;
+  c.innerHTML = `<div class="sn-x">${p.k === 'foto' ? `<img data-foto="${p.id}" ${isImg(imgCache[p.id]) ? `src="${imgCache[p.id]}"` : ''} alt="${esc(p.txt || 'Foto de ' + (q ? q.name : ''))}" draggable="false">` : `<div class="sn-fr" style="--h:${hashStr(p.id) % 3}"><i>“</i><p>${esc(p.txt)}</p></div>`}<i class="sn-du"></i><div class="sn-dd"></div>
+    <div class="sn-au"><span>${q ? av(q) : '🤷'}</span><p><b>${esc(q ? q.name : 'Alguien de fuera')}</b><small>${p.k === 'frase' ? `lo dijo ${fmtNight(p.night).split(' ').slice(0, 3).join(' ')}` : snHace(p.ts)}</small></p></div>${mia ? `<button class="sn-ma" aria-label="Más opciones">${icoV(snI.mas)}</button>` : ''}
+    <div class="sn-ba"><div class="sn-co" aria-live="off"></div>${p.k === 'foto' && p.txt ? `<div class="sn-cap"><span>${esc(p.txt)}</span></div>` : ''}</div></div>
+    <div class="sn-ac">${snVid('lk', snI.cor, n, `Me gusta, ${n}`, `aria-pressed="${iLiked(p.id)}"`)}${snVid('co', snI.com, k, `Comentar, ${plural(k, 'comentario', 'comentarios')}`)}${p.k === 'foto' ? snVid('en', snI.env, '', 'Mandar al grupo') : `<em>apuntado por ${esc(por ? por.name : 'alguien')}</em>`}</div>`;
+  c._p = p; if (p.k === 'foto') needImg(p.id); return c;
 }
-function prAjusta(h){ h.querySelectorAll('.pr-c').forEach(c => { const f = c.firstElementChild; if (!f || !f.offsetHeight) return; f.style.zoom = ''; f.style.scale = Math.min(1, (h.clientHeight - 14) / f.offsetHeight).toFixed(3); }); }
-/* ---------- El álbum de fotos: tapa de tela, hojas gruesas y copias pegadas con cinta ----------
-   Cada hoja es de un mes y lleva de una a cuatro fotos. Tocar una la despega y la pone en grande para votarla. */
-const fa = {page:0, busy:false, visto:false}, FA_MES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
-// huecos de cada composición: [x, y, ancho, alto, giro, sujeción], en centésimas del ancho de la hoja
-const FA_L = {1:[[[15, 24, 70, 86, -2.5, 'c']], [[9, 32, 82, 64, 1.8, 'e']]], 2:[[[7, 21, 60, 50, -3.2, 'c'], [34, 76, 59, 50, 2.6, 'e']], [[36, 21, 57, 50, 3, 'c'], [7, 73, 57, 53, -2.4, 'd']]],
-  3:[[[7, 21, 50, 60, -2.8, 'c'], [61, 28, 33, 40, 3.6, 'd'], [38, 82, 55, 42, 1.6, 'e']], [[43, 21, 50, 60, 2.6, 'e'], [7, 28, 32, 38, -4, 'c'], [8, 82, 56, 42, -1.8, 'd']]],
-  4:[[[7, 21, 45, 53, -2.6, 'c'], [56, 25, 37, 37, 3.4, 'd'], [8, 80, 38, 44, 2.4, 'd'], [50, 68, 44, 54, -2, 'e']], [[49, 21, 44, 53, 2.6, 'c'], [7, 26, 37, 36, -3.6, 'd'], [55, 80, 38, 43, -2.4, 'd'], [7, 68, 44, 54, 2, 'e']]]};
-const FA_C = ['#E9A23B', '#D9573F', '#4E8C74', '#5B7FB8', '#D98BA3'];
-function faHojas(){ // reparte las fotos por meses, de la más nueva a la más vieja
-  const m = {}; [...fotoList()].sort((a, b) => (b.ts || 0) - (a.ts || 0)).forEach(f => { const k = (f.night || tonightKey()).slice(0, 7); (m[k] = m[k] || []).push(f); }); const out = [], ritmo = [3, 2, 4, 2, 3, 1]; let i = 0;
-  Object.keys(m).sort().reverse().forEach(k => { const l = m[k]; let a = 0, h = 0; while (a < l.length){ const q = l.length - a; let n = Math.min(q, ritmo[i % ritmo.length]); if (q - n === 1 && n < 4) n = q <= 4 ? q : n; out.push({k, fs:l.slice(a, a + n), v:i % 2, sigue:h++}); a += n; i++; } }); return out;
-}
-function faCopia(f, s, j){ // una copia en papel, con su cinta o sus esquinas y su nombre a boli
-  const [x, y, w, h, g, t] = s, n = likeCount(f.id), c = FA_C[hashStr(f.id) % FA_C.length], ancha = w > 42, p = person(f.pid);
-  const pie = f.caption || (ancha ? `${p.name}, ${fmtNight(f.night).replace(/^\S+ /, '')}` : p.name);
-  return `<button class="fo-c${ancha ? '' : ' peq'}" style="--x:${x};--y:${y};--w:${w};--al:${h};--g:${g}deg;--j:${j};--c:${c}" data-fo="${f.id}" aria-label="Foto de ${esc(p.name)}${f.caption ? ': ' + esc(f.caption) : ''}, ${plural(n, 'voto', 'votos')}"><span class="fo-i"><img class="loading" data-foto="${f.id}" alt=""></span><span class="fo-p">${esc(pie)}</span>${t === 'e' ? '<i class="fo-e a"></i><i class="fo-e b"></i><i class="fo-e c"></i><i class="fo-e d"></i>' : `<i class="fo-t ${t}"></i>`}${n ? `<em class="fo-v">${icoV(msI.pulgar)}${n}</em>` : ''}</button>`;
-}
-function faAdorno(h, i){ // lo que se va quedando en las hojas: un cerco de vaso, una bebida recortada o un garabato
-  const q = hashStr(h.k + i) % 3, k = DRINKS[hashStr(h.k + 'b' + i) % DRINKS.length].k, n = h.fs.length; if (q === 0) return `<i class="fo-cer" style="left:${h.v ? 58 : -9}%;bottom:-5%"></i>`;
-  return n < 4 ? `<span class="fo-pg" style="${n === 1 ? 'right:4%;bottom:3%' : n === 2 ? h.v ? 'right:9%;bottom:7%' : 'left:7%;bottom:9%' : h.v ? 'right:5%;bottom:5%' : 'left:6%;bottom:7%'};rotate:${h.v ? 9 : -11}deg">${rwArt(k)}</span>` : '';
-}
-function faHoja(h, i, tot){
-  const [y, m] = h.k.split('-'), L = FA_L[h.fs.length][h.v]; return `<section class="pg" data-pg="${i}" aria-label="Hoja ${i + 1} de ${tot}, ${FA_MES[m - 1]} de ${y}"><div class="pg-f fo-h"><h3>${h.sigue ? 'más de ' + FA_MES[m - 1].toLowerCase() : FA_MES[m - 1] + ' ' + y}<svg viewBox="0 0 120 8" preserveAspectRatio="none" aria-hidden="true"><path d="M2 5C24 1 38 7 58 4S96 2 118 5"/></svg></h3>${faAdorno(h, i)}${h.fs.map((f, j) => faCopia(f, L[j], j)).join('')}</div><div class="pg-b fo-h" aria-hidden="true"><i class="fs fs-b"></i></div></section>`;
-}
-const faFicha = H => `<div class="ms-f plano"><p>Hoja ${fa.page + 1} de ${H.length} · ${plural(fotoList().length, 'foto', 'fotos')}</p><div class="fo-s"><label class="ms-x">${icoV(msI.foto)}<b>Pegar una foto</b><input type="file" accept="image/*" capture="environment" hidden data-upfoto></label><label class="ms-q sube" aria-label="Subir de la galería"><i>${icoV(msI.galeria)}</i><input type="file" accept="image/*" hidden data-upfoto></label></div></div>`;
-// solo se cargan las fotos de la hoja que miras y las de al lado
-function faCarga(bx){ bx.querySelectorAll('.pg').forEach((p, i) => { if (Math.abs(i - fa.page) > 1) return; p.querySelectorAll('img[data-foto]').forEach(im => { const v = imgCache[im.dataset.foto]; if (im.src) return; if (isImg(v)){ im.src = v; im.classList.remove('loading'); } else needImg(im.dataset.foto); }); }); }
-function faTapa(H){ const c = document.createElement('div'), f = H[0].fs[0], v = imgCache[f.id]; c.className = 'bk-cv fo-cv'; c.innerHTML = `<div class="cv-o"><span class="fo-ven"><img ${isImg(v) ? `src="${v}"` : 'class="loading"'} data-foto="${f.id}" alt=""></span><b>Pruebas<br>del delito</b><small>${esc(grpName(curG))} · ${new Date().getFullYear()}</small></div><div class="cv-i"><span>Este álbum es de</span><b>${esc(grpName(curG))}</b><small>Lo que se pega aquí no se despega.</small></div>`; if (!isImg(v)) needImg(f.id); return c; }
-function faMonta(S){ // pinta el álbum en el hueco del protagonista
-  const H = faHojas(), h = S.querySelector('#pr'); h.classList.add('fo'); fa.page = Math.max(0, Math.min(H.length - 1, fa.page));
-  h.innerHTML = `<div class="abk fo-b" id="foB" style="--left:${H.length - 1 - fa.page}"><i class="bk-bd"></i><i class="bk-ed"></i><div class="bk-pg" id="foP">${H.map((x, i) => faHoja(x, i, H.length)).join('')}<span class="fs-w u" aria-hidden="true"><i class="fs fs-u"></i></span><span class="fs-w e" aria-hidden="true"><i class="fs fs-e"></i></span></div></div>`;
-  const B = h.querySelector('#foB'), bx = h.querySelector('#foP'); let antes = fa.page;
-  const pinta = () => { bx.querySelectorAll('.pg').forEach((p, i) => { p.className = 'pg' + (i === fa.page ? ' on' : ''); p.inert = i !== fa.page; }); B.style.setProperty('--left', H.length - 1 - fa.page); faCarga(bx); if (fa.page !== antes){ const d = Math.sign(fa.page - antes); antes = fa.page; msCambia(S, faFicha(H), d); prLiga(S); } };
-  pasaHojas(bx, fa, H.length, pinta, null); pinta();
-  bx.querySelectorAll('[data-fo]').forEach(b => b.onclick = () => { if (!bx.dataset.moved && !fa.busy) faDespega(b); });
-  return {B, bx, H};
-}
-async function faAbre(m){ // la primera vez que entras, el álbum llega cerrado y se abre solo
-  if (fa.visto || RM || quietly) return; fa.visto = true; fa.busy = true; const cv = faTapa(m.H); m.B.appendChild(cv); holdAnim(2600);
-  await m.B.animate([{transform:'translateY(46px) rotate(-5deg) scale(.9)', opacity:0}, {transform:'translateY(0) rotate(-1.500deg) scale(1)', opacity:1, offset:.6}, {transform:'none'}], {duration:620, easing:'cubic-bezier(.2,.9,.3,1)'}).finished.catch(() => {}); await new Promise(r => setTimeout(r, 420));
-  if (!m.B.isConnected){ fa.busy = false; return; } vib([6, 30, 12]); const s = swingOpen(m.B, cv); faCaen(m.bx, 260); await s; fa.busy = false;
-}
-// las copias se posan una a una y la cinta las sujeta
-function faCaen(bx, d0 = 0){ if (RM) return; bx.querySelectorAll('.pg.on .fo-c').forEach((c, j) => { const g = getComputedStyle(c).getPropertyValue('--g'), d = d0 + j * 110; c.animate([{transform:`translateY(-46px) rotate(calc(${g} - 9deg)) scale(1.12)`, opacity:0}, {transform:`rotate(${g}) scale(.985)`, opacity:1, offset:.7}, {transform:`rotate(${g})`}], {duration:460, delay:d, easing:'cubic-bezier(.3,.8,.3,1)', fill:'backwards'}); c.querySelectorAll('.fo-t,.fo-e').forEach(t => t.animate([{opacity:0, scale:'1.6'}, {opacity:1, scale:'1'}], {duration:220, delay:d + 330, easing:'ease-out', fill:'backwards'})); }); }
-// de la hoja a la mano: la copia vuela hasta el centro y se convierte en la prueba en grande. Y de vuelta a su hueco
-function faVuela(de, a, giro, src, ms = 420){
-  const c = document.createElement('div'); c.className = 'fo-vu'; c.innerHTML = src ? `<img src="${src}" alt="">` : ''; Object.assign(c.style, {left:a.left + 'px', top:a.top + 'px', width:a.width + 'px', height:a.height + 'px'}); document.body.appendChild(c); holdAnim(ms + 300);
-  const T = `translate(${de.left + de.width / 2 - a.left - a.width / 2}px,${de.top + de.height / 2 - a.top - a.height / 2}px) rotate(${giro[0]}deg) scale(${de.width / a.width},${de.height / a.height})`;
-  return c.animate([{transform:T}, {transform:`rotate(${giro[1]}deg)`}], {duration:ms, easing:'cubic-bezier(.3,.9,.25,1.04)', fill:'forwards'}).finished.catch(() => {}).then(() => c);
-}
-const faCaja = e => { const r = e.getBoundingClientRect(), w = e.offsetWidth, h = e.offsetHeight; return {left:r.left + r.width / 2 - w / 2, top:r.top + r.height / 2 - h / 2, width:w, height:h}; };
-async function faDespega(b){
-  const id = b.dataset.fo, l = prLista('new'), i = l.findIndex(f => f.id === id); if (i < 0) return; vib(10); const im = b.querySelector('img'), de = faCaja(b), g = parseFloat(getComputedStyle(b).getPropertyValue('--g')) || 0; fa.vuelta = id;
-  ms.modo = 'new'; ms.de = i; ms.foto = id; const S = $('#ms'), H = S.querySelector('#pr'); H.classList.remove('fo'); prMonta(H); prLiga(S); msCambia(S, prFicha(), 1); prLiga(S); if (RM) return;
-  const f = H.querySelector('.pr-c[data-i="0"]>.frame'), ph = f && f.querySelector('.ph'); if (!ph) return; const r = ph.getBoundingClientRect(); H.querySelectorAll('.pr-c').forEach(c => c.animate([{opacity:0}, {opacity:0, offset:.55}, {opacity:1}], {duration:460}));
-  const c = await faVuela(de, r, [g, 0], im.src); c.animate([{opacity:1}, {opacity:0}], {duration:140}).onfinish = () => c.remove();
-}
-async function faVuelve(){ // otra vez al álbum, por la hoja donde está la foto que mirabas
-  const S = $('#ms'), H = S.querySelector('#pr'), ph = H.querySelector('.pr-c[data-i="0"] .ph'), id = ms.foto, de = ph && ph.getBoundingClientRect(), src = ph && ph.src, hs = faHojas(), p = hs.findIndex(h => h.fs.some(f => f.id === id)); if (p >= 0) fa.page = p; ms.modo = 'album';
-  const m = faMonta(S); msCambia(S, faFicha(m.H), -1); prLiga(S); const b = m.bx.querySelector(`.pg.on [data-fo="${id}"]`); if (RM || !b || !de) return; const g = parseFloat(getComputedStyle(b).getPropertyValue('--g')) || 0; b.style.visibility = 'hidden';
-  m.B.animate([{opacity:0, transform:'translateY(18px)'}, {opacity:1, transform:'none'}], {duration:260, easing:EASE}); const c = await faVuela(de, faCaja(b), [0, g], src, 440); b.style.visibility = ''; c.remove(); vib(8); b.querySelectorAll('.fo-t,.fo-e').forEach(t => t.animate([{opacity:0, scale:'1.6'}, {opacity:1, scale:'1'}], {duration:200}));
+function snForma(c){ // la caja toma la forma de la foto y se dibuja encima lo suyo
+  const f = c.parentElement; if (!f) return; const W = f.clientWidth - 30, H = f.clientHeight - 92, x = c.querySelector('.sn-x'), r = c._p.k === 'frase' ? .84 : fotoR[c._p.id] || .8, w = Math.min(W, H * r), h = w / r; x.style.width = w.toFixed(1) + 'px'; x.style.height = h.toFixed(1) + 'px'; c.querySelector('.sn-ac').style.width = Math.max(w, 268) + 'px'; c.querySelector('.sn-dd').innerHTML = snDib(snJuego(c._p), Math.round(w), Math.round(h));
 }
 
-function prLiga(S){
-  S.querySelectorAll('input[data-upfoto]').forEach(i => i.onchange = () => { const f = i.files && i.files[0]; i.value = ''; if (f) startUpload(f); }); bindDeclaraciones(S);
-  const a = S.querySelector('#prL'), b = S.querySelector('#prF'), v = S.querySelector('#prV'); if (b) b.onclick = () => openFrase(); if (v) v.onclick = faVuelve; if (a) a.onclick = () => { const f = prLista()[ms.de], ya = iLiked(f.id); toggleLike(f.id); if (!ya && f.pid !== me) prSello(); };
+/* ---- portada: el gesto ---- */
+const snS = k => k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k);
+let snM = null; // lo montado: {el, H, W, cs, cx, meta, v, drag, raf, rafagas, habla}
+function snPinta(){
+  const m = snM, {W, H, cx} = m, l = m.l, pos = SN.pos;
+  for (const [i, c] of m.cs){ const d = i - pos, q = Math.min(1, Math.abs(d)), a = d < 0 ? -1 : 1, k = snS(q * 2), z = 1 - .58 * k + (m.pop && Math.abs(d) < .2 ? m.pop : 0), y = a * (H * .25 * k + Math.max(0, q - .5) * H * 1.3), x = a * Math.sin(Math.PI * q) * W * .1, r = -a * Math.sin(Math.PI * q) * 8;
+    c.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) rotate(${r.toFixed(2)}deg) scale(${z.toFixed(4)})`; c.style.visibility = q >= .995 ? 'hidden' : ''; c.style.setProperty('--du', (snS(q * 2.2) * .92).toFixed(3)); c.style.setProperty('--ch', (1 - Math.min(1, q * 5)).toFixed(3)); if (q > .35 && c.classList.contains('viva')) snCalla(c); }
+  // cinta y figuritas
+  cx.clearRect(0, 0, W, m.HC); const b = Math.floor(pos), p = pos - b; if (p > .002 && p < .998 && b >= 0 && b < l.length - 1) snCinta(cx, W, m.HC, p, b % 2 ? -1 : 1, b); const t = performance.now(); m.rafagas = m.rafagas.filter(r => t - r.t < 900); m.rafagas.forEach(r => snFiguras(cx, r.x, r.y, (t - r.t) / 900, r.s, 112));
+  m.el.style.setProperty('--gy', (pos * -34).toFixed(1) + 'px'); m.el.style.setProperty('--gr', (pos * 47).toFixed(1) + 'deg');
 }
+function snCinta(c, W, H, p, s, seed){ // la S del logo, de abajo arriba
+  const N = 44, u1 = 1 - snS(p * 1.45), u0 = 1 - snS(p * 1.45 - .45), P = u => [W / 2 + Math.sin(u * Math.PI * 2) * W * .37 * s, -90 + (H + 180) * u], g = c.createLinearGradient(0, 0, W, H), e = Math.sin(Math.PI * p); g.addColorStop(0, '#9532C1'); g.addColorStop(.3, '#F63087'); g.addColorStop(.6, '#F8676A'); g.addColorStop(1, '#FF9A4D'); if (u0 - u1 < .01) return;
+  const traza = dx => { c.beginPath(); for (let i = 0; i <= N; i++){ const q = P(u1 + (u0 - u1) * i / N); i ? c.lineTo(q[0] + dx, q[1]) : c.moveTo(q[0] + dx, q[1]); } }; c.lineCap = c.lineJoin = 'round'; const w = 30 + 30 * e;
+  traza(0); c.lineWidth = w + 11; c.strokeStyle = '#fff'; c.stroke(); traza(0); c.lineWidth = w; c.strokeStyle = g; c.stroke(); traza(w * .27); c.lineWidth = w * .34; c.strokeStyle = 'rgba(80,10,110,.2)'; c.stroke(); traza(-w * .3); c.lineWidth = w * .12; c.strokeStyle = 'rgba(255,255,255,.42)'; c.stroke();
+  for (let i = 0; i < 10; i++){ const a = i / 10 * 6.283 + seed, R = 60 + rndN(seed * 9 + i) * W * .42; snFig(c, i % 4, W / 2 + Math.cos(a + p) * R, H / 2 + Math.sin(a + p) * R * 1.25, (7 + rndN(i + seed) * 9) * e, p * 5 + i, SN_C[i % 5]); }
+}
+const rndN = n => { const x = Math.sin(n * 91.7 + 47.3) * 43758.5; return x - Math.floor(x); };
+function snFig(c, k, x, y, r, a, col){ if (r < .6) return; c.save(); c.translate(x, y); c.rotate(a); c.strokeStyle = c.fillStyle = col; c.lineWidth = Math.max(1.6, r * .32); c.lineCap = 'round'; c.beginPath(); if (k === 0){ c.arc(0, 0, r, 0, 7); c.stroke(); } else if (k === 1){ c.strokeRect(-r * .75, -r * .75, r * 1.5, r * 1.5); } else if (k === 2){ c.moveTo(-r * 1.6, 0); c.bezierCurveTo(-r * .8, -r * 1.4, -r * .2, r * 1.2, r * .4, 0); c.quadraticCurveTo(r, -r, r * 1.6, 0); c.stroke(); } else { for (let i = 0; i < 4; i++){ c.rotate(Math.PI / 2); c.moveTo(0, -r * 1.5); c.quadraticCurveTo(r * .18, -r * .18, r * 1.5, 0); } c.moveTo(0, -r * 1.5); for (let i = 0; i < 4; i++){ const b = i * Math.PI / 2; c.quadraticCurveTo(Math.sin(b + .785) * r * .3, -Math.cos(b + .785) * r * .3, Math.sin(b + Math.PI / 2) * r * 1.5, -Math.cos(b + Math.PI / 2) * r * 1.5); } c.fill(); } c.restore(); }
+function snFiguras(c, x, y, k, s, R, col){ const e = 1 - (1 - k) ** 3, f = k > .55 ? 1 - (k - .55) / .45 : 1; for (let i = 0; i < 13; i++){ const a = col ? .42 - i / 12 * 3.95 : i / 13 * 6.283 + rndN(s + i) * .5, d = col ? 96 + rndN(s + i + 30) * (R - 96) * e : (.35 + rndN(s + i + 30) * .75) * R * e; snFig(c, i % 4, x + Math.cos(a) * d, y + Math.sin(a) * d + k * k * 16, (4 + rndN(s + i + 60) * 7) * R / 112 * f, k * 3 * (i % 2 ? 1 : -1) + i, col || SN_C[i % 5]); } c.beginPath(); c.arc(x, y, R * .92 * e, 0, 7); c.lineWidth = Math.max(.1, 20 * (1 - k) ** 2 * R / 112); c.strokeStyle = col || '#F63087'; c.globalAlpha = .5 * (1 - k); c.stroke(); c.globalAlpha = 1; }
+function snCartas(){ // solo tres en pantalla: la que miras, la de antes y la de después
+  const m = snM, b = Math.round(SN.pos), l = m.l; for (const [i, c] of [...m.cs]) if (Math.abs(i - b) > 1 || !l[i] || l[i].id !== c.dataset.id){ snCalla(c); c.remove(); m.cs.delete(i); }
+  for (let i = b - 1; i <= b + 1; i++) if (l[i] && !m.cs.has(i)){ const c = snCarta(l[i]); m.pista.appendChild(c); m.cs.set(i, c); snForma(c); } [2, 3].forEach(j => { const p = l[b + j]; if (p && p.k === 'foto') needImg(p.id); });
+}
+function snPaso(t){
+  const m = snM; if (!m || !m.el.isConnected) return; m.raf = 0; const dt = Math.min(.032, (t - m.t) / 1000 || .016); m.t = t; let vivo = m.rafagas.length > 0;
+  if (m.drag && m.drag.on){ const b0 = Math.round(SN.pos); SN.pos += (m.drag.to - SN.pos) * Math.min(1, dt * 30); if (Math.round(SN.pos) !== b0){ vib(7); snCartas(); } vivo = true; }
+  else if (m.meta != null){ const d = SN.pos - m.meta; m.v += (-d * 150 - m.v * 21) * dt; const b0 = Math.round(SN.pos); SN.pos += m.v * dt; if (Math.round(SN.pos) !== b0){ vib(7); snCartas(); } if (Math.abs(d) < .0012 && Math.abs(m.v) < .012){ SN.pos = m.meta; m.meta = null; m.v = 0; snLlega(); } else { if (Math.abs(d) < .06 && !m.lista){ m.lista = 1; snLlega(); } vivo = true; } }
+  snPinta(); if (vivo) snYa();
+}
+const snYa = () => { if (snM && !snM.raf){ snM.raf = requestAnimationFrame(snPaso); } };
+function snVe(i){ const m = snM, n = Math.max(0, Math.min(m.l.length - 1, i)); if (RM){ SN.pos = n; snCartas(); snPinta(); snLlega(); return; } m.meta = n; m.lista = 0; m.t = performance.now(); holdAnim(900); snYa(); }
+function snLlega(){ const m = snM, i = Math.round(m.meta ?? SN.pos), c = m.cs.get(i); if (!c || !m.l[i]) return; SN.i = i; SN.id = m.l[i].id; if (!c.classList.contains('viva')){ c.classList.add('viva'); snHabla(c); } const p = m.el.querySelector('.sn-pr'); if (p) p.style.setProperty('--n', m.l.length > 1 ? i / (m.l.length - 1) : 0); }
+
+/* ---- los comentarios hablan solos ---- */
+const snPal = t => esc(t).split(/(\s+)/).map((w, i) => /\s/.test(w) ? w : `<span style="--i:${i / 2}">${w}</span>`).join('');
+const snBur = (c, ani) => { const p = person(c.pid), b = document.createElement('div'); b.className = 'sn-bu' + (ani ? ' ani' : ''); b.innerHTML = `<span>${av(p)}</span><p><b>${esc(p.name)}</b> ${ani ? snPal(c.txt) : esc(c.txt)}</p>`; return b; };
+function snCalla(c){ c.classList.remove('viva'); clearTimeout(c._h); c._h = 0; const h = c.querySelector('.sn-co'); if (h) h.textContent = ''; }
+function snHabla(c, desde = 0){
+  const h = c.querySelector('.sn-co'), l = snCom(c._p.id).slice(desde ? desde : -6); clearTimeout(c._h); const mx = c.querySelector('.sn-x').offsetHeight < 320 ? 0 : 1; let i = 0; if (!l.length) return; if (RM){ l.slice(-1 - mx).forEach(x => h.append(snBur(x))); return; }
+  const sale = () => { if (!c.isConnected || !c.classList.contains('viva')) return; const b = snBur(l[i], true), v = [...h.children].filter(e => !e.dataset.f); h.append(b); const H = b.offsetHeight + 7; v.forEach((e, j) => { e.animate([{transform:`translateY(${H}px)`}, {transform:'none'}], {duration:420, easing:'cubic-bezier(.2,1.25,.4,1)'}); if (v.length - j > mx){ e.dataset.f = 1; e.animate([{opacity:1, filter:'blur(0)'}, {opacity:0, filter:'blur(6px)'}], {duration:300, fill:'forwards'}).onfinish = () => e.remove(); } }); vib(4); if (++i < l.length) c._h = setTimeout(sale, 1250 + Math.min(1500, l[i - 1].txt.length * 26)); };
+  c._h = setTimeout(sale, desde ? 60 : 850);
+}
+
+/* ---- me gusta, comentar, mandar ---- */
+function darLike(id, pid, pinta){
+  if (pid === me){ toast(rand(['No vale votarte a ti mismo, tramposo.', 'Darte me gusta a ti es muy triste.', 'Buen intento.'])); return false; } if (!canWrite()) return false; const key = `${id}__${me}`, ref = db.collection('likes').doc(key);
+  if (likes[key]){ delete likes[key]; pinta(); ref.delete().catch(e => toast(writeErrMsg(e))); return false; } const d = {photo:id, pid:me, ts:Date.now()}; likes[key] = d; pinta(); vib(20); ref.set(d).catch(e => { delete likes[key]; pinta(); toast(writeErrMsg(e)); }); return true;
+}
+const toggleLike = id => { const f = fotos[id]; if (f) darLike(id, f.pid, render); };
+function snLike(c, x, y, solo){ // solo: el doble toque nunca quita el me gusta
+  const p = c._p, m = snM, r = m.el.querySelector('.sn-f').getBoundingClientRect(), b = c.querySelector('.lk').getBoundingClientRect(); if (x == null){ x = b.left + 26; y = b.top + 20; } const ya = iLiked(p.id); if (!(solo && ya) && !darLike(p.id, p.pid || p.por, () => snCuenta(c)) ) return; if (RM) return;
+  if (!m.rafagas.length) m.t = performance.now(); m.rafagas.push({x:x - r.left, y:y - r.top, t:performance.now(), s:Math.random() * 99}); snYa(); const h = document.createElement('div'); h.className = 'sn-cz'; h.style.left = x + 'px'; h.style.top = y + 'px'; h.innerHTML = `<svg viewBox="0 0 100 100"><path class="a" d="${SN_T.cor}" pathLength="1"/><path class="b" d="${SN_T.cor}" pathLength="1"/></svg>`; document.body.appendChild(h); setTimeout(() => h.remove(), 1250); holdAnim(1300);
+}
+function snCuenta(c){ const p = c._p, n = likeCount(p.id), k = snCom(p.id).length, a = c.querySelector('.lk'), b = c.querySelector('.co'); [[a, n], [b, k]].forEach(([e, v]) => { const s = e.querySelector('span'), t = v ? String(v) : ''; if (s.textContent !== t){ s.textContent = t; if (!RM && t) s.animate([{transform:'translateY(9px) scale(.6)', opacity:0}, {transform:'none', opacity:1}], {duration:320, easing:'cubic-bezier(.2,1.5,.4,1)'}); } }); a.setAttribute('aria-pressed', String(iLiked(p.id))); }
+function snComenta(c){
+  const p = c._p, fila = x => `<div class="sn-li" data-t="${x.ts}"><span>${av(person(x.pid))}</span><p><b>${esc(person(x.pid).name)}</b> ${esc(x.txt)}<small>${snHace(x.ts)}${x.pid === me ? ` · <button type="button" data-q="${x.ts}" data-d="${x.doc}">Quitar</button>` : ''}</small></p></div>`, n0 = snCom(p.id).length;
+  const s = sheet(`<div class="bar-sh sn-sh"><div class="bar-h"><h2>Comentarios</h2></div><div class="sn-ls"></div><form class="sn-es" autocomplete="off"><span>${av(person(me))}</span><input class="txt" maxlength="140" placeholder="${esc(rand(['Di algo de lo que te arrepientas', 'Sé amable. O no.', 'Suelta la pulla']))}" aria-label="Tu comentario" enterkeyhint="send"><button aria-label="Publicar">${icoV(snI.env)}</button></form></div>`, {label:'Comentarios'}), L = s.el.querySelector('.sn-ls'), I = s.el.querySelector('input'); s.el.firstElementChild.style.touchAction = 'pan-y'; s.el.classList.add('sn-hoja');
+  const pinta = () => { const l = snCom(p.id); L.innerHTML = l.length ? l.map(fila).join('') : '<p class="sn-va">Todavía nadie ha abierto la boca.</p>'; L.scrollTop = L.scrollHeight; }; pinta(); let nuevos = 0;
+  L.onclick = e => { const b = e.target.closest('[data-q]'); if (!b) return; removeItem('fichajes', b.dataset.d, Number(b.dataset.q)); setTimeout(() => { pinta(); snCuenta(c); }, 0); };
+  s.el.querySelector('form').onsubmit = e => { e.preventDefault(); const txt = I.value.trim().replace(/\s+/g, ' '); if (!txt || !canWrite()) return; addItem('fichajes', 'coment', {f:p.id, txt, g:curG || MIB}); nuevos++; I.value = ''; pinta(); snCuenta(c); vib(12); const u = L.lastElementChild; if (u && !RM) u.animate([{opacity:0, transform:'translateY(16px) scale(.94)'}, {opacity:1, transform:'none'}], {duration:320, easing:'cubic-bezier(.2,1.3,.4,1)'}); };
+  const o = new MutationObserver(() => { if (s.el.isConnected && !s.el.classList.contains('yendo')) return; o.disconnect(); if (nuevos && c.isConnected && c.classList.contains('viva')) snHabla(c, n0); }); o.observe(document.body, {childList:true, subtree:true, attributes:true, attributeFilter:['class']}); if (!n0) setTimeout(() => I.focus(), 350);
+}
+async function snManda(c){ // la foto con su rotulador y la firma de Snapmatic
+  const p = c._p, src = imgCache[p.id]; if (!isImg(src)) return; const im = await loadSrc(src), lg = await loadSrc('snap/logo.webp'), W = 1080, H = Math.round(W * im.naturalHeight / im.naturalWidth), M = 64, cv = document.createElement('canvas'); cv.width = W + M * 2; cv.height = H + M * 2 + 96; const x = cv.getContext('2d'); x.fillStyle = '#F7F6FB'; x.fillRect(0, 0, cv.width, cv.height); x.translate(M, M); x.save(); x.beginPath(); x.roundRect ? x.roundRect(0, 0, W, H, 60) : x.rect(0, 0, W, H); x.clip(); x.drawImage(im, 0, 0, W, H); x.restore();
+  const e = W / 366, g = x.createLinearGradient(0, 0, 366, H / e); g.addColorStop(0, '#F63087'); g.addColorStop(.45, '#FF9A4D'); g.addColorStop(1, '#6B2BD9'); x.save(); x.scale(e, e); x.lineCap = x.lineJoin = 'round'; snTrazos(snJuego(p), 366, H / e).forEach(t => { x.save(); x.translate(t.x, t.y); x.translate(t.s * 50, t.s * 50); x.rotate(t.r * Math.PI / 180); x.translate(-t.s * 50, -t.s * 50); x.scale(t.s, t.s); const d = new Path2D(t.d); if (!t.m){ x.strokeStyle = '#fff'; x.lineWidth = t.w * 1.7; x.stroke(d); } x.strokeStyle = t.c === 'g' ? g : t.c; x.lineWidth = t.w; x.stroke(d); x.restore(); }); x.restore();
+  await document.fonts.load('700 50px Poppins'); x.drawImage(lg, 0, H + 44, 80 * lg.naturalWidth / lg.naturalHeight, 80); x.textBaseline = 'middle'; x.font = '700 50px Poppins'; x.fillStyle = '#401986'; x.fillText('snap', 112, H + 86); const w = x.measureText('snap').width; x.font = '400 50px Poppins'; x.fillStyle = '#F0506A'; x.fillText('matic', 112 + w, H + 86); x.textAlign = 'right'; x.font = '600 38px Poppins'; x.fillStyle = '#401986'; x.fillText('@' + person(p.pid).name, W, H + 86);
+  const bl = await new Promise(r => cv.toBlob(r, 'image/jpeg', .92)), f = new File([bl], 'snapmatic.jpg', {type:'image/jpeg'}); if (puedeEnviar(f)){ try { await navigator.share({files:[f]}); return; } catch(z){ if (z && z.name === 'AbortError') return; } } const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+}
+const loadSrc = s => new Promise((r, n) => { const i = new Image(); i.onload = () => r(i); i.onerror = n; i.src = s; });
+function snMas(c){
+  const p = c._p, f = p.f, ops = p.k === 'foto' ? [['borra', 'Retirar la foto']] : p.por === me ? [['quita', 'Quitar esta frase']] : [['veto', 'Yo no dije eso']]; const s = sheet(`<div class="bar-sh sn-sh"><div class="bar-h"><h2>¿Seguro?</h2></div><p class="hint">${p.k === 'foto' ? 'Se borra para todos y no se puede recuperar.' : 'Desaparece de Snapmatic para toda la cuadrilla.'}</p>${ops.map(([k, t]) => `<button class="sn-op" data-k="${k}">${t}</button>`).join('')}</div>`, {label:'Más opciones'}); s.el.classList.add('sn-hoja');
+  s.el.querySelector('[data-k]').onclick = async e => { const k = e.currentTarget.dataset.k; if (!canWrite()) return; s.close(); if (k === 'quita') return removeItem('fichajes', f.doc, f.ts); if (k === 'veto'){ const {id, item} = addItem('fichajes', 'veto', {f:f.ts, p:f.pid}); quiet(); toast('Borrada del acta. Todos sabemos lo que dijiste.', {label:'Deshacer', fn:() => undoAdd('fichajes', id, item.ts)}); return; }
+    try { await db.collection('fotos').doc(p.id).delete(); db.collection('fotoimg').doc(p.id).delete().catch(() => {}); delete fotos[p.id]; quiet(); toast('Foto retirada. Aquí no ha pasado nada.'); } catch(z){ toast(writeErrMsg(z)); } };
+}
+
+/* ---- montaje de la portada ---- */
+function snFeed(S){
+  const l = snLista(), F = S.querySelector('.sn-f'); if (!l.length){ snM = null; F.innerHTML = `<div class="sn-nada"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="${SN_T.ole}" pathLength="1"/></svg><h2>Aquí no hay nada</h2><p>Ni una foto, ni una frase. O sois muy buenos, o muy discretos.</p></div>`; return; }
+  const i = Math.max(0, l.findIndex(p => p.id === SN.id)); SN.pos = SN.i = i; SN.id = l[i].id;
+  F.innerHTML = `<canvas class="sn-cv" aria-hidden="true"></canvas><div class="sn-pi"></div><i class="sn-pr" aria-hidden="true"></i>`; const cv = F.querySelector('canvas'), W = F.clientWidth, H = F.clientHeight, D = Math.min(2, devicePixelRatio || 1); const HC = cv.clientHeight; cv.width = W * D; cv.height = HC * D; const cx = cv.getContext('2d'); cx.setTransform(D, 0, 0, D, 0, 0);
+  const m = snM = {el:S, pista:F.querySelector('.sn-pi'), W, H, HC, cx, l, cs:new Map(), meta:null, v:0, drag:null, raf:0, t:0, rafagas:[], pop:0}; snCartas(); snPinta();
+  let tap = 0, tt = 0;
+  F.onpointerdown = e => { if (e.button || (m.drag && m.drag.id !== e.pointerId)) return; m.drag = {id:e.pointerId, y:e.clientY, x:e.clientX, p:SN.pos, on:false, ly:e.clientY, lt:performance.now(), v:0, b:!!e.target.closest('button,a,label')}; };
+  F.onpointermove = e => { const g = m.drag; if (!g || g.id !== e.pointerId ) return; const dy = e.clientY - g.y; if (!g.on){ if (Math.abs(dy) < 8) return; g.on = true; g.p = g.to = SN.pos; g.y = e.clientY; m.meta = null; m.v = 0; m.t = performance.now(); try { F.setPointerCapture(e.pointerId); } catch(z){} snYa(); return; }
+    const n = performance.now(); g.v = g.v * .55 + (e.clientY - g.ly) / Math.max(1, n - g.lt) * .45; g.ly = e.clientY; g.lt = n; let to = g.p - dy / (H * .62); const mx = m.l.length - 1; if (to < 0) to *= .16; if (to > mx) to = mx + (to - mx) * .16; g.to = to; holdAnim(600); }; 
+  const fin = e => { const g = m.drag; m.drag = null; if (!g) return; if (g.on){ F.dataset.mov = 1; setTimeout(() => delete F.dataset.mov, 60); const b = Math.round(g.p), d = (g.to ?? SN.pos) - b; m.v = Math.max(-7, Math.min(7, -g.v * 1000 / (H * .62))); const paso = e.type === 'pointercancel' ? 0 : Math.abs(d) > .32 || Math.abs(g.v) > .35 && Math.sign(-g.v) === Math.sign(d) ? Math.sign(d) * Math.max(1, Math.round(Math.abs(d))) : 0; snVe(b + paso); return; }
+    if (e.type === 'pointercancel' || g.b) return; const c = m.cs.get(Math.round(SN.pos)), x = e.target.closest('.sn-x'); if (!c || !x) return; const n = performance.now(); if (n - tap < 290){ tap = 0; clearTimeout(tt); snLike(c, e.clientX, e.clientY, true); } else { tap = n; tt = setTimeout(() => { c.classList.toggle('limpia'); vib(4); }, 300); } };
+  F.onpointerup = F.onpointercancel = fin; F.onwheel = e => { e.preventDefault(); if (m.meta == null && Math.abs(e.deltaY) > 8) snVe(Math.round(SN.pos) + Math.sign(e.deltaY)); };
+  F.onclick = e => { if (F.dataset.mov) return; const b = e.target.closest('button'), c = b && b.closest('.sn-c'); if (!c) return; if (b.classList.contains('lk')) snLike(c); else if (b.classList.contains('co')) snComenta(c); else if (b.classList.contains('en')) snManda(c); else if (b.classList.contains('sn-ma')) snMas(c); };
+}
+document.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('.sn-v'); if (!b) return; const r = b.getBoundingClientRect(); b.style.setProperty('--px', (e.clientX - r.left) + 'px'); b.style.setProperty('--py', (e.clientY - r.top) + 'px'); }, true);
+document.addEventListener('keydown', e => { if (view !== 'fotos' || SN.modo !== 'feed' || !snM || document.querySelector('.sheet-w')) return; if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); snVe(Math.round(SN.pos) + (e.key === 'ArrowDown' ? 1 : -1)); } });
+
+/* ---- el perfil del grupo ---- */
+function snTabs(){ // los tableros
+  const l = snPosts(), T = [{t:'todo', n:'Todo', l}], top = l.filter(p => likeCount(p.id)).sort((a, b) => likeCount(b.id) - likeCount(a.id)), fr = l.filter(p => p.k === 'frase'), M = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']; if (top.length > 1) T.push({t:'top', n:'Lo más', l:top}); if (fr.length) T.push({t:'frases', n:'Frases', l:fr});
+  [...new Set(l.filter(p => p.k === 'foto').map(p => (p.night || '').slice(0, 7)))].filter(Boolean).slice(0, 12).forEach(k => T.push({t:'mes', v:k, n:M[k.slice(5) - 1], l:l.filter(p => (p.night || '').startsWith(k))})); return T;
+}
+const snMini = p => p.k === 'foto' ? `<img data-foto="${p.id}" ${isImg(imgCache[p.id]) ? `src="${imgCache[p.id]}"` : ''} alt="" draggable="false">` : `<span class="sn-fr" style="--h:${hashStr(p.id) % 3}"><i>“</i><p>${esc(p.txt)}</p></span>`;
+function snRejilla(){
+  const l = snLista(), C = [[], []], h = [0, .35]; l.forEach(p => { const r = p.k === 'frase' ? 1 : fotoR[p.id] || .8, j = h[0] <= h[1] ? 0 : 1; C[j].push([p, r]); h[j] += 1 / r + .06; }); let n = 0;
+  return l.length ? C.map((c, j) => `<div class="sn-cl" data-j="${j}">${c.map(([p, r]) => { const k = likeCount(p.id), m = snCom(p.id).length, q = person(p.pid); return `<button class="sn-ti ${p.k}" style="--r:${r};--i:${Math.min(12, n++)}" data-id="${esc(p.id)}" aria-label="${p.k === 'foto' ? 'Foto' : 'Frase'} de ${esc(q ? q.name : 'alguien')}">${snMini(p)}<span class="sn-tp">${q ? av(q) : ''}</span>${k || m ? `<span class="sn-tn">${k ? `${icoV(snI.cor)}${k}` : ''}${m ? `${icoV(snI.com)}${m}` : ''}</span>` : ''}</button>`; }).join('')}</div>`).join('') : '<p class="sn-va">Por aquí no hay nada todavía.</p>';
+}
+function snPerfil(S, sin){
+  const F = S.querySelector('.sn-f'), l = snPosts(), T = snTabs(), ids = new Set(l.map(p => p.id)), nl = Object.values(likes).filter(x => ids.has(x.photo)).length, nc = apuntes('coment').filter(c => ids.has(c.f)).length, on = t => t.t === SN.f.t && t.v === SN.f.v, dia = Date.now() - 864e5; snM = null;
+  const gente = people.map(p => [p, l.filter(x => x.pid === p.id).length, l.some(x => x.pid === p.id && x.ts > dia)]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
+  F.innerHTML = `<div class="sn-p${sin ? '' : ' entra'}"><div class="sn-ph"><span class="sn-gr"><i></i><b>${esc(grp(curG)?.emoji || '🍻')}</b></span><div><h2>${esc(grpName(curG))}</h2><p>La cuenta oficial de la cuadrilla</p></div></div>
+    <div class="sn-st">${[[l.length, 'publicaciones'], [nl, 'me gusta'], [nc, 'comentarios']].map(([n, t]) => `<span><b data-n="${n}">${sin || RM ? n : 0}</b>${t}</span>`).join('')}</div>
+    <div class="sn-mi">${gente.map(([p, n, h]) => `<button data-p="${esc(p.id)}" aria-pressed="${SN.f.t === 'p' && SN.f.v === p.id}"><span class="${h ? 'h' : ''}">${av(p)}</span><small>${esc(p.name)}</small></button>`).join('')}</div>
+    <div class="sn-bo" role="tablist" aria-label="Tableros">${T.map((t, i) => `<button role="tab" data-b="${i}" aria-selected="${on(t)}"><span class="sn-ab">${t.l.slice(0, 3).map((p, j) => `<i style="--j:${j}">${snMini(p)}</i>`).reverse().join('')}</span><b>${t.n}</b><small>${t.l.length}</small></button>`).join('')}</div>
+    <div class="sn-re">${snRejilla()}</div></div>`;
+  F.querySelectorAll('img[data-foto]:not([src])').forEach(i => needImg(i.dataset.foto)); if (!sin && !RM) F.querySelectorAll('[data-n]').forEach(e => tween(900, k => { e.textContent = Math.round(e.dataset.n * k); }, E_OUT));
+  const R = F.querySelector('.sn-re'), filtra = f => { SN.f = f; vib(6); F.querySelectorAll('[data-b]').forEach((b, i) => b.setAttribute('aria-selected', String(on(T[i])))); F.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', String(f.t === 'p' && f.v === b.dataset.p)));
+    // las que siguen se recolocan volando; las demás entran o se van
+    const A = {}; R.querySelectorAll('.sn-ti').forEach(e => { A[e.dataset.id] = e.getBoundingClientRect(); }); R.innerHTML = snRejilla(); R.querySelectorAll('img[data-foto]:not([src])').forEach(i => needImg(i.dataset.foto)); if (RM) return; holdAnim(700); R.querySelectorAll('.sn-ti').forEach((e, i) => { const a = A[e.dataset.id], b = e.getBoundingClientRect(); if (b.top > innerHeight + 200) return; e.style.animation = 'none'; if (a) e.animate([{transform:`translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.width / b.width})`, transformOrigin:'0 0'}, {transform:'none', transformOrigin:'0 0'}], {duration:480, easing:'cubic-bezier(.2,.9,.25,1)'}); else e.animate([{opacity:0, transform:'scale(.7) rotate(-5deg)'}, {opacity:1, transform:'none'}], {duration:380, delay:Math.min(i, 8) * 30, easing:'cubic-bezier(.2,1.2,.4,1)', fill:'backwards'}); }); };
+  F.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { const t = T[b.dataset.b]; filtra({t:t.t, v:t.v}); }); F.querySelectorAll('[data-p]').forEach(b => b.onclick = () => filtra(SN.f.t === 'p' && SN.f.v === b.dataset.p ? {t:'todo'} : {t:'p', v:b.dataset.p})); R.onclick = e => { const t = e.target.closest('.sn-ti'); if (t) snAbre(t); };
+}
+addEventListener('scroll', () => { if (view !== 'fotos' || SN.modo !== 'perfil' || RM) return; const c = document.querySelector('.sn-cl[data-j="1"]'); if (c) c.style.transform = `translateY(${(-Math.min(700, scrollY) * .07).toFixed(1)}px)`; }, {passive:true}); // las columnas no van a la misma velocidad
+function snVuela(a, b, src, r0, ms = 460){ const c = document.createElement('div'); c.className = 'sn-vu'; Object.assign(c.style, {left:b.left + 'px', top:b.top + 'px', width:b.width + 'px', height:b.height + 'px'}); c.innerHTML = src; document.body.appendChild(c); holdAnim(ms + 200); return c.animate([{transform:`translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.width / b.width},${a.height / b.height})`}, {transform:'none'}], {duration:ms, easing:'cubic-bezier(.25,1.05,.3,1)', fill:'forwards'}).finished.catch(() => {}).then(() => c); }
+async function snAbre(t){ // de la rejilla a la portada: la misma foto crece hasta su sitio
+  const a = t.getBoundingClientRect(), id = t.dataset.id, src = t.firstElementChild.outerHTML; vib(8); SN.id = id; snCambia('feed', true); const c = snM && snM.cs.get(SN.i); if (!c) return; if (RM) return snLlega(); const x = c.querySelector('.sn-x'), b = x.getBoundingClientRect(); c.style.opacity = 0; const g = await snVuela(a, b, src); c.style.opacity = ''; g.remove(); snLlega();
+}
+function snCambia(modo, sin){
+  const S = $('#sn'); SN.modo = modo; if (modo === 'feed' && !sin) SN.f = {t:'todo'}; S.dataset.m = modo; window.scrollTo(0, 0); snCab(S); if (modo === 'perfil') snPerfil(S); else { snFeed(S); if (!sin) snEntra(); }
+}
+function snCab(S){ const p = SN.modo === 'perfil', f = SN.f, t = !p && f.t !== 'todo' ? f.t === 'p' ? person(f.v)?.name : (snTabs().find(x => x.t === f.t && x.v === f.v) || {}).n : ''; S.querySelector('.sn-pf').setAttribute('aria-pressed', String(p)); const c = S.querySelector('.sn-fl'); c.hidden = !t; c.querySelector('b').textContent = t || ''; }
+function snEntra(){ const c = snM && snM.cs.get(SN.i); if (!c) return; if (RM) return snLlega(); const x = c.querySelector('.sn-x'); holdAnim(700); x.animate([{transform:'scale(.35) rotate(-9deg)', opacity:0}, {opacity:1, offset:.35}, {transform:'scale(1.03) rotate(.6deg)', offset:.7}, {transform:'none'}], {duration:620, easing:'cubic-bezier(.2,.9,.3,1)'}); setTimeout(snLlega, 330); }
+
+/* ---- el logo llega como una gota y lo inunda todo ---- */
+async function snIntro(S){
+  const cv = document.createElement('canvas'); cv.className = 'sn-in'; document.body.appendChild(cv); const W = innerWidth, H = innerHeight, D = Math.min(2, devicePixelRatio || 1); cv.width = W * D; cv.height = H * D; const c = cv.getContext('2d'); c.setTransform(D, 0, 0, D, 0, 0); c.fillStyle = '#F7F6FB'; c.fillRect(0, 0, W, H); holdAnim(4000);
+  const lg = await Promise.race([loadSrc('snap/logo.webp').catch(() => null), new Promise(r => setTimeout(r, 1500, null))]); await Promise.race([Promise.all([document.fonts.load('700 40px Poppins'), document.fonts.load('400 40px Poppins')]).catch(() => {}), new Promise(r => setTimeout(r, 900))]); if (!lg || !S.isConnected){ cv.remove(); return; }
+  const bl = document.createElement('canvas'); bl.width = lg.naturalWidth; bl.height = lg.naturalHeight; const b = bl.getContext('2d'); b.drawImage(lg, 0, 0); b.globalCompositeOperation = 'source-in'; b.fillStyle = '#fff'; b.fillRect(0, 0, bl.width, bl.height);
+  const X = W / 2, Y = H * .44, L = 128, r = L * lg.naturalHeight / lg.naturalWidth, tr = (t, a, z) => Math.max(0, Math.min(1, (t - a) / (z - a))), bk = k => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2, R = Math.hypot(W, H) * .62, d0 = S.querySelector('.sn-t .sn-lg img').getBoundingClientRect(), cola = []; let listo = false; S.style.setProperty('--lgo', 0);
+  const pinta = t => {
+    c.clearRect(0, 0, W, H); const g = c.createLinearGradient(X - W * .5, Y - H * .42, X + W * .5, Y + H * .5); g.addColorStop(0, '#F63087'); g.addColorStop(.5, '#F8676A'); g.addColorStop(.72, '#FF9A4D'); g.addColorStop(1, '#6B2BD9');
+    const cae = tr(t, .05, .52), ex = tr(t, .62, .98), sal = tr(t, 1.98, 2.45), xs = E_IO(sal); c.save(); if (ex < 1){ c.fillStyle = '#F7F6FB'; c.fillRect(0, 0, W, H); }
+    if (cae < 1 || ex === 0){ const y = -30 + (Y + 30) * cae ** 1.9, x = X + Math.sin(cae * 7) * 13 * (1 - cae); if (t < .56) cola.push([x, y]); if (cola.length > 13 || t > .5) cola.shift(); c.strokeStyle = '#F63087'; c.lineCap = 'round'; cola.forEach((q, i) => { if (!i) return; c.beginPath(); c.lineWidth = 1 + i * .42; c.moveTo(cola[i - 1][0] + Math.sin(i + t * 20) * 2, cola[i - 1][1]); c.lineTo(q[0] + Math.sin(i + 1 + t * 20) * 2, q[1]); c.stroke(); }); const s = tr(t, .5, .62), w = 9 + 13 * bk(s); c.fillStyle = '#F63087'; c.beginPath(); c.ellipse(x, y, w * (1 + .35 * Math.sin(s * 3.14)), w * (1 - .3 * Math.sin(s * 3.14)), 0, 0, 7); c.fill(); }
+    if (ex > 0){ c.fillStyle = g; c.beginPath(); c.arc(X, Y, 22 + R * E_IO(ex), 0, 7); c.fill(); }
+    if (t > .86){ [0, .14].forEach((q, i) => { const k = tr(t, .9 + q, 1.6 + q); if (k > 0 && k < 1){ c.beginPath(); c.arc(X, Y, 40 + 150 * E_OUT(k), 0, 7); c.lineWidth = 34 * (1 - k) ** 2 + .5; c.strokeStyle = `rgba(255,255,255,${(.36 * (1 - k)).toFixed(3)})`; c.stroke(); } }); const f = tr(t, .9, 1.85); if (f > 0 && f < 1) snFiguras(c, X, Y, f, 4, 205, '#ffffff'); }
+    // salida: el color se abre desde el objetivo de la cámara y el logo vuela a la cabecera
+    if (sal > 0){ c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(X, Y, R * 1.1 * xs, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over'; } c.restore();
+    const e = bk(tr(t, .84, 1.12)); if (e > 0.01){ const z = 1 + (d0.width / L - 1) * xs, x = X + (d0.left + d0.width / 2 - X) * xs, y = Y + (d0.top + d0.height / 2 - Y) * xs - Math.sin(sal * 3.14) * 30; c.save(); c.translate(x, y); c.rotate((1 - Math.min(1, e)) * -.7); c.scale(e * z, e * z); c.globalAlpha = 1; if (xs > 0){ c.drawImage(lg, -L / 2, -r / 2, L, r); c.globalAlpha = 1 - tr(sal, .15, .6); } if (c.globalAlpha > 0) c.drawImage(bl, -L / 2, -r / 2, L, r); c.restore(); }
+    const pa = 1 - tr(t, 1.95, 2.12); if (t > 1 && pa > 0){ c.save(); c.textBaseline = 'alphabetic'; c.fillStyle = '#fff'; c.font = '700 43px Poppins'; const wa = c.measureText('snap').width; c.font = '400 43px Poppins'; const wb = c.measureText('matic').width; let x = X - (wa + wb) / 2; [...'snapmatic'].forEach((q, i) => { c.font = `${i < 4 ? 700 : 400} 43px Poppins`; const k = tr(t, 1.02 + i * .032, 1.3 + i * .032), s = bk(k); c.globalAlpha = Math.min(1, k * 2.5) * pa; c.fillText(q, x, Y + r / 2 + 58 + (1 - s) * 34); x += c.measureText(q).width; }); const k = tr(t, 1.42, 1.7); c.globalAlpha = k * pa * .92; c.font = '400 15px Poppins'; c.textAlign = 'center'; c.fillText(`las fotos de ${grpName(curG)}`, X, Y + r / 2 + 88 + (1 - E_OUT(k)) * 10); c.restore(); }
+  };
+  await new Promise(ok => { let u = 0, l = 0, corta = false; cv.onpointerdown = () => { corta = true; }; const f = n => { if (!cv.isConnected || !S.isConnected) return ok(); u += Math.min(.05, l ? (n - l) / 1000 : 0); l = n; if (corta && u < 1.98){ u = 1.98; } pinta(u); if (u > 2.05 && !listo){ listo = true; cv.style.pointerEvents = 'none'; SN.modo === 'feed' ? snEntra() : 0; } u < 2.47 ? requestAnimationFrame(f) : ok(); }; requestAnimationFrame(f); }); S.style.removeProperty('--lgo'); cv.remove();
+}
+
+/* ---- publicar ---- */
+function snNuevo(){
+  const s = sheet(`<div class="bar-sh sn-sh"><div class="bar-h"><h2>Publicar</h2></div><div class="sn-nu"><label class="sn-op"><i>${icoV(msI.foto)}</i><b>Hacer una foto</b><input type="file" accept="image/*" capture="environment" hidden data-up></label><label class="sn-op"><i>${icoV(msI.galeria)}</i><b>Subir de la galería</b><input type="file" accept="image/*" hidden data-up></label><button class="sn-op" data-fra><i>${icoV(msI.cita)}</i><b>Apuntar una frase</b></button></div></div>`, {label:'Publicar'}); s.el.classList.add('sn-hoja');
+  s.el.querySelectorAll('[data-up]').forEach(i => i.onchange = () => { const f = i.files && i.files[0]; if (f){ s.close(); startUpload(f); } }); s.el.querySelector('[data-fra]').onclick = () => { s.close(); openFrase(); };
+}
+async function startUpload(file){
+  if (!canWrite(!isFB())) return; let img; try { img = await loadImage(file); } catch(e){ toast(e.message); return; } let url; try { url = compressPhoto(img); } catch(e){ toast('No se ha podido preparar esta foto. Prueba con otra.'); return; }
+  let rot = rand(Object.keys(SN_J).filter(k => k !== 'nada')), txt = ''; const R = img.width / img.height, s = sheet(`<div class="bar-sh sn-sh sn-su"><div class="sn-pv"><div class="sn-x"><img class="ya" src="${url}" alt=""><div class="sn-dd"></div><div class="sn-cap" hidden><span></span></div></div></div>
+    <input class="txt" id="snTx" maxlength="60" placeholder="Escribe algo encima (opcional)" aria-label="Texto sobre la foto"><div class="sn-ro" role="group" aria-label="Rotulador" data-nodrag>${Object.entries(SN_J).map(([k, v]) => `<button type="button" data-r="${k}">${v.l[0] ? `<svg viewBox="-8 -8 116 116"><path d="${SN_T[v.l[0][0]]}" stroke="${SN_C[v.l[0][4]]}"/></svg>` : icoV(snI.cruz)}<small>${v.n}</small></button>`).join('')}</div>
+    <div class="err" id="snEr" role="alert"></div><button class="sn-ok">Publicar en Snapmatic</button></div>`, {label:'Nueva foto'}); s.el.classList.add('sn-hoja'); s.el.firstElementChild.style.touchAction = 'pan-y';
+  const x = s.el.querySelector('.sn-x'), mw = s.el.querySelector('.sn-pv').clientWidth - 44, mh = Math.min(innerHeight * .42, 380), w = Math.min(mw, mh * R), h = w / R; x.style.width = w + 'px'; x.style.height = h + 'px'; const dib = () => { s.el.querySelectorAll('[data-r]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.r === rot))); x.querySelector('.sn-dd').innerHTML = snDib(rot, Math.round(w), Math.round(h)); x.classList.remove('viva'); void x.offsetWidth; x.classList.add('viva'); }; setTimeout(dib, 260);
+  s.el.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { rot = b.dataset.r; vib(6); dib(); }); const cap = x.querySelector('.sn-cap'); s.el.querySelector('#snTx').oninput = e => { txt = e.target.value.trim(); cap.hidden = !txt; cap.firstElementChild.textContent = txt; };
+  s.el.querySelector('.sn-ok').onclick = async e => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Publicando…'; try { const r = await guardaFoto(url, {pid:me, g:curG || MIB, ts:Date.now(), night:tonightKey(), frame:'polaroid', rot, caption:txt}); if (r === 'cola') toast(EN_COLA); s.close(); const n = [...fotoList()].sort((a, z) => z.ts - a.ts)[0]; if (n) fotoR[n.id] = R; SN.f = {t:'todo'}; SN.modo = 'feed'; SN.id = n && n.id; SN.entra = 1; if (view === 'fotos') render(); else setView('fotos', {arriba:true}); vib([10, 40, 20]); } catch(z){ b.disabled = false; b.textContent = 'Publicar en Snapmatic'; s.el.querySelector('#snEr').textContent = writeErrMsg(z); } };
+}
+function snRefresca(){ // han llegado datos: se actualiza lo que se ve, sin mover nada
+  const S = $('#sn'); if (SN.modo === 'perfil'){ const f = snPosts().map(p => p.id + likeCount(p.id) + '.' + snCom(p.id).length).join(); if (f !== S._f){ S._f = f; const y = scrollY; snPerfil(S, true); scrollTo(0, y); } return; }
+  const l = snLista(); if (!snM || !l.length){ snFeed(S); snLlega2(); return; } const m = snM, ids = l.map(p => p.id).join(); if (ids !== m.l.map(p => p.id).join() && !m.drag && m.meta == null){ const i = l.findIndex(p => p.id === SN.id); m.l = l; SN.pos = SN.i = i < 0 ? Math.min(SN.i, l.length - 1) : i; SN.id = l[SN.i].id; const ya = [...m.cs.values()]; m.cs.clear(); ya.forEach(c => { const j = l.findIndex(p => p.id === c.dataset.id); if (j >= 0 && Math.abs(j - SN.i) < 2) m.cs.set(j, c); else c.remove(); }); snCartas(); snPinta(); snLlega(); }
+  for (const c of m.cs.values()){ const n0 = Number(c.querySelector('.co span').textContent) || 0, n = snCom(c._p.id).length; snCuenta(c); if (n > n0 && c.classList.contains('viva') && !document.querySelector('.sn-ls')) snHabla(c, n0); }
+}
+const snLlega2 = () => { if (snM) snLlega(); };
 function renderFotos(){
-  const el = $('#view'), M = {album:'Álbum', top:'Más votadas', frases:'Frases'}, id = x => x && (x.id || x.ts), lista = () => ms.modo === 'frases' ? prFrases() : prLista(); if (ms.modo === 'album' && !fotoList().length) ms.modo = 'new'; const album = ms.modo === 'album', l = lista();
-  if (!album){ if (quietly && ms.foto){ const i = l.findIndex(x => id(x) === ms.foto); ms.de = i < 0 ? 0 : i; } if (ms.de >= l.length) ms.de = 0; ms.foto = id(l[ms.de]) || null; }
-  el.innerHTML = `<section class="ms" id="ms"><div class="ms-p" role="tablist" aria-label="Qué ver">${Object.entries(M).map(([k, v]) => `<button role="tab" data-m="${k}" aria-selected="${k === ms.modo || (k === 'album' && ms.modo === 'new')}">${v}</button>`).join('')}</div><div class="ms-h pr" id="pr"></div>${album ? faFicha((fa.page = Math.min(fa.page, faHojas().length - 1), faHojas())) : prFicha()}</section>`;
-  const S = el.querySelector('#ms'), H = S.querySelector('#pr');
-  if (album){ const m = faMonta(S); msEntra(S); if (!quietly){ if (ms.nueva){ const c = m.bx.querySelector(`[data-fo="${ms.nueva}"]`); ms.nueva = null; if (c && !RM){ holdAnim(1600); const g = getComputedStyle(c).getPropertyValue('--g'); c.style.zIndex = 9; c.animate([{transform:`translateY(-150px) rotate(calc(${g} + 14deg)) scale(1.7)`, opacity:0}, {transform:`translateY(-60px) rotate(calc(${g} + 6deg)) scale(1.35)`, opacity:1, offset:.4}, {transform:`rotate(${g}) scale(.97)`, offset:.8}, {transform:`rotate(${g})`}], {duration:900, delay:350, easing:'cubic-bezier(.4,.1,.3,1)', fill:'backwards'}).onfinish = () => { c.style.zIndex = ''; vib([12, 30, 20]); }; } } else if (fa.visto) faCaen(m.bx, 200); else faAbre(m); } } else { prMonta(H); msEntra(S); }
-  const va = (d, dx = 0) => { const n = lista().length; if (ms.modo === 'album' || n < 2) return false; ms.de = (ms.de + d + n) % n; ms.foto = id(lista()[ms.de]); vib(8); const c = H.querySelector('.pr-c[data-i="0"]'); if (c && !RM){ holdAnim(700); const g = c.cloneNode(true); g.dataset.i = 'x'; g.style.zIndex = 5; prMonta(H); H.append(g); g.style.transform = ''; g.animate([{transform:`translateX(${dx}px) rotate(${dx * .02}deg)`}, {transform:`translateX(${-d * 460}px) rotate(${-d * 16}deg)`}], {duration:300, easing:'cubic-bezier(.4,.1,.9,.6)', fill:'forwards'}).onfinish = () => g.remove(); H.querySelectorAll('.pr-c:not([data-i="x"])').forEach(e => { const i = Number(e.dataset.i), T = q => `translate(${q ? (q === 1 ? 13 : -12) : 0}px,${q * -7}px) rotate(${q ? (q === 1 ? 5 : -5) : 0}deg) scale(${1 - q * .04})`; e.animate([{transform:T(i + 1), opacity:i > 1 ? 0 : 1}, {transform:T(i), opacity:1}], {duration:380, easing:'cubic-bezier(.2,1.2,.4,1)'}); }); } else prMonta(H); msCambia(S, prFicha(), d); prLiga(S); };
-  S.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const k = b.dataset.m; if (k === ms.modo) return; fa.busy = false; vib(6); if (k === 'album' && ms.modo === 'new' && fotoList().length) return faVuelve(); ms.modo = k === 'album' && !fotoList().length ? 'new' : k; ms.de = 0; ms.foto = id(lista()[0]) || null; S.querySelectorAll('[data-m]').forEach(x => x.setAttribute('aria-selected', String(x === b)));
-    if (ms.modo === 'album'){ const m = faMonta(S); msCambia(S, faFicha(m.H), -1); if (!RM) m.B.animate([{opacity:0, transform:'translateY(26px)'}, {opacity:1, transform:'none'}], {duration:320, easing:EASE}); faCaen(m.bx, 120); prLiga(S); return; }
-    H.classList.remove('fo'); prMonta(H); if (!RM) H.querySelectorAll('.pr-c').forEach(e => e.animate([{opacity:0, translate:'0 -40px'}, {opacity:1, translate:'0 0'}], {duration:360, delay:(2 - Number(e.dataset.i || 0)) * 60, easing:EASE, fill:'backwards'})); msCambia(S, prFicha(), 1); prLiga(S); });
-  H.onclick = e => { if (H.dataset.movido || ms.modo === 'frases' || ms.modo === 'album' || e.target.closest('#foB')) return; const f = lista()[ms.de]; if (f) openFoto(f.id); };
-  msDesliza(H, () => H.querySelector('.pr-c[data-i="0"]') || H, va); prLiga(S);
+  const el = $('#view'); if (quietly && $('#sn')) return snRefresca();
+  el.innerHTML = `<section class="sn" id="sn" data-m="${SN.modo}">${SN_DEF}<i class="sn-g a"></i><i class="sn-g b"></i><header class="sn-t"><button class="sn-ho" aria-label="Snapmatic, portada">${snLogo()}</button><button class="sn-fl" hidden aria-label="Quitar el filtro"><b></b>${icoV(snI.cruz)}</button><span></span><button class="sn-ad" aria-label="Publicar">${icoV(msI.mas)}</button><button class="sn-pf" aria-label="Perfil de ${esc(grpName(curG))}"><i></i><span>${esc(grp(curG)?.emoji || '🍻')}</span></button></header><div class="sn-f"></div></section>`;
+  const S = el.querySelector('#sn'); snCab(S); S.querySelector('.sn-ho').onclick = () => { vib(6); if (SN.modo === 'perfil') snCambia('feed'); else if (snM) snVe(0); }; S.querySelector('.sn-pf').onclick = () => { vib(8); snCambia(SN.modo === 'perfil' ? 'feed' : 'perfil'); }; S.querySelector('.sn-ad').onclick = snNuevo; S.querySelector('.sn-fl').onclick = () => { SN.f = {t:'todo'}; snCab(S); snFeed(S); snLlega2(); };
+  if (SN.modo === 'perfil') snPerfil(S, quietly); else snFeed(S); let w = innerWidth, h = 0; new ResizeObserver(() => { const F = S.querySelector('.sn-f'); if (SN.modo === 'feed' && snM && F.clientHeight && (Math.abs(F.clientHeight - snM.H) > 2 || F.clientWidth !== snM.W) && !document.querySelector('.sheet-w')){ snFeed(S); snLlega2(); } }).observe(S.querySelector('.sn-f'));
+  if (SN.entra){ SN.entra = null; SN.intro = true; snEntra(); if (snM && !RM) setTimeout(() => { if (snM){ snM.rafagas.push({x:snM.W / 2, y:snM.H * .45, t:performance.now(), s:3}); snYa(); } }, 260); } else if (!SN.intro && !RM && !quietly){ SN.intro = true; snIntro(S); } else if (SN.modo === 'feed') quietly ? snLlega2() : snEntra();
 }
-function prSello(){ const h = $('#pr'); if (!h || RM) return; holdAnim(1300); const s = document.createElement('b'); s.className = 'pr-s'; s.textContent = 'Culpable'; h.append(s); vib([10, 30, 40]); s.animate([{transform:'translate(-50%,-50%) rotate(-13deg) scale(3.2)', opacity:0}, {transform:'translate(-50%,-50%) rotate(-13deg) scale(1)', opacity:1, offset:.2, easing:'ease-out'}, {transform:'translate(-50%,-50%) rotate(-13deg) scale(1.04)', opacity:1, offset:.8}, {transform:'translate(-50%,-50%) rotate(-13deg) scale(1)', opacity:0}], {duration:1250, easing:'cubic-bezier(.5,0,.9,.4)'}).onfinish = () => s.remove(); }
 
 /* ================= EL BANCO ================= */
 const PRICES = {cerveza:3, copa:12, chupito:3, tinto:3.5, vino:3.5, otros:4, agua:0};
@@ -5631,7 +5602,7 @@ function openFrase(){
     <div class="fr-who" role="group" aria-label="Quién lo ha dicho" data-nodrag>${list.map(p => `<button type="button" data-de="${esc(p.id)}" aria-pressed="false">${av(p)} ${p.id === me ? 'Yo' : esc(p.name)}</button>`).join('')}<button type="button" data-de="" aria-pressed="false">Alguien de fuera</button></div>
     <div class="err" id="frErr" role="alert"></div>
     <button class="btn" type="submit">${open ? 'Guardar' : 'Guardar bajo llave'}</button>
-    <p class="bar-tip">${open ? 'Se guarda en Pruebas, a la vista de todos.' : `Se abre mañana a las ${FRASE_H}:00, cuando ya no pueda defenderse.${n ? ` Ya hay ${plural(n, 'frase', 'frases')} dentro.` : ''}`}</p></form>`, {label:'Guardar una frase'});
+    <p class="bar-tip">${open ? 'Sale en Snapmatic, a la vista de todos.' : `Se abre mañana a las ${FRASE_H}:00, cuando ya no pueda defenderse.${n ? ` Ya hay ${plural(n, 'frase', 'frases')} dentro.` : ''}`}</p></form>`, {label:'Guardar una frase'});
   const ta = s.el.querySelector('#frTxt'), er = s.el.querySelector('#frErr'); ta.focus({preventScroll:true});
   s.el.querySelectorAll('[data-de]').forEach(b => b.onclick = () => { de = b.dataset.de; er.textContent = ''; s.el.querySelectorAll('[data-de]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
   s.el.querySelector('form').onsubmit = e => { e.preventDefault();
@@ -5640,14 +5611,8 @@ function openFrase(){
     if (de == null){ er.textContent = '¿Quién ha sido? No protejas a nadie.'; return; }
     if (!canWrite()) return;
     const {id, item} = addItem('fichajes', 'frase', {txt, de, g:curG || MIB}); vib(20); s.close(); render();
-    toast(open ? 'Guardada en Pruebas.' : `Bajo llave hasta las ${FRASE_H}:00.`, {label:'Deshacer', fn:() => undoAdd('fichajes', id, item.ts)});
+    toast(open ? 'Publicada en Snapmatic.' : `Bajo llave hasta las ${FRASE_H}:00.`, {label:'Deshacer', fn:() => undoAdd('fichajes', id, item.ts)});
   };
-}
-let declaN = 6;
-function bindDeclaraciones(el){
-  el.querySelectorAll('[data-frq]').forEach(b => b.onclick = () => removeItem('fichajes', b.dataset.frd, Number(b.dataset.frq)));
-  el.querySelectorAll('[data-frv]').forEach(b => b.onclick = () => { if (!canWrite()) return; const {id, item} = addItem('fichajes', 'veto', {f:Number(b.dataset.frv), p:b.dataset.frp}); render(); toast('Borrada del acta. Todos sabemos lo que dijiste.', {label:'Deshacer', fn:() => undoAdd('fichajes', id, item.ts)}); });
-  const m = $('#frMore'); if (m) m.onclick = () => { declaN += 12; softRender(); };
 }
 
 /* ---- Parte de resaca ---- */
@@ -5900,7 +5865,7 @@ const TUTO = [
   {ill:'fichar',  tab:'mine', t:'Ficha al entrar', p:'Clava tu pin en el sitio donde estás, o únete a un amigo. Al salir, desfichas y le pones nota, entonces o más tarde. «Me voy a casa» avisa a los demás. ¿Se te olvidó? A las 12 h te desficha la app.', joke:'Como en el curro, pero aquí vas con ganas.'},
   {ill:'perfil',  tab:'stats', t:'Tus stats y El Banco', p:'Tus mejores fiestas y récords, y en El Banco (en Vicio) lo que llevas fundido en euros. Toca tu careto arriba para cambiar foto, nombre o estado.', joke:'Si te pusiste un nombre absurdo, aún estás a tiempo.'},
   {ill:'podium',  tab:'group', t:'El grupo y El top', p:'En El grupo, la bandeja con lo que lleva cada uno y dónde está. En El top, los vasos dicen quién manda. La cuenta es el tique de la noche, para mandarlo al grupo.', joke:'Spoiler: el problema del grupo eres tú.'},
-  {ill:'fotos',   tab:'fotos', t:'Pruebas del Delito', p:'Vuestro álbum de fotos: pega una, pasa las hojas y toca la que quieras para declararla culpable. ¿Alguien suelta una barbaridad? Guárdala desde el +: se abre a las 10:00.', joke:'Lo que se sube, no se olvida.'},
+  {ill:'fotos',   tab:'fotos', t:'Snapmatic', p:'La red social de la cuadrilla. Desliza para pasar fotos, toca dos veces para darle me gusta y suelta tu comentario. ¿Alguien dice una barbaridad? Guárdala desde el +: se publica a las 10:00.', joke:'Lo que se sube, no se olvida.'},
   {ill:'casino',  tab:'casino', t:'Gran Casino Resaca', p:'Póker y ajedrez con la cuadrilla, tragaperras pirata, ruleta, blackjack, más o menos, dados y La Verdad con 500 preguntas picantes.', joke:'La banca siempre gana. Tú, a veces bebes.'},
   {ill:'tabernia', tab:'album', t:'El Álbum, Tabernia y Comilonas', p:'Cada sitio es un cromo y los nuevos llegan en sobre los domingos. Los de discoteca llevan vuestra foto detrás. Bares y discotecas, en Tabernia; restaurantes, en Comilonas.', joke:'Que los dioses del vermut nos protejan.'},
   {ill:'neon',    tab:'burdel', t:'El Burdel', p:'Solteros: +20 por lío y +10 si hay koito. En pareja: +25 por ayudar a otro. ¿Dudas? El botón ? de arriba.', joke:'Lo que pasa en el burdel, se queda en el burdel.'}
@@ -5956,7 +5921,7 @@ function tutoIll(k){
       ${['Escalera de color','Póker','Full','Color','Escalera','Trío','Doble pareja','Pareja','Carta alta'].map((h, i) => `<span style="animation-delay:${i*70}ms"><b>${i + 1}</b>${h}</span>`).join('')}
     </div></div>`;
   if (k === 'tabernia') return `<div class="till" style="background:radial-gradient(ellipse at 50% 50%,rgba(201,162,74,.2),transparent 70%),#100E12"><div class="t-scroll"><span class="seal" style="--rk:#D9A21B"><b>8,7</b></span><span style="display:grid;gap:2px;text-align:left"><b style="font-family:'Cinzel Decorative',Georgia,serif;font-size:15px">La Taberna del Pirata</b><i style="font-family:'IM Fell English',Georgia,serif;color:#8A5E00">Legendaria</i><small>5 notas · 7 visitas</small></span></div></div>`;
-  if (k === 'fotos') return `<div class="till"><div style="width:130px;transform:rotate(-5deg)"><div class="frame f-polaroid" style="cursor:default"><span class="ph" style="display:grid;place-items:center;font-size:54px;background:#2B3C34">${emo}</span><span class="fcap">Esto no pasó.</span></div></div></div>`;
+  if (k === 'fotos') return `<div class="till"><div class="sn" style="margin:0">${SN_DEF}<div class="sn-c viva" style="position:relative;display:block;width:150px;transform:rotate(-4deg)"><div class="sn-x" style="width:150px;height:168px"><div class="sn-fr" style="padding:14px"><p style="font-size:54px;transform:none;text-align:center">🤳</p></div><div class="sn-dd">${snDib('corona', 150, 168)}</div><div class="sn-ba"><div class="sn-cap"><span style="font-size:17px">Snapmatic</span></div></div></div></div></div></div>`;
   return `<div class="till neon"><div class="t-sign"><span class="el">EL</span><span class="bd">BU<span class="flick">R</span>DEL</span></div></div>`;
 }
 function renderTuto(dir){

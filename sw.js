@@ -1,9 +1,9 @@
 // La Ronda · la app se guarda entera en el móvil: abre al momento y funciona sin cobertura.
 // VERSION la pone scripts/version.mjs cada vez que cambia algo.
-const VERSION = '6497f90e90';
+const VERSION = '70732bc696';
 const SHELL = 'ronda-app-' + VERSION, MEDIA = 'ronda-media-v1';
 const CORE = ['./', 'css/app.css?v=' + VERSION, 'js/app.js?v=' + VERSION, 'config.js', 'vendor/firebase-app-compat.js', 'vendor/firebase-firestore-compat.js', 'manifest.webmanifest', 'icon-192.png'];
-const FONTS = ['anton', 'bricolage', 'bagel', 'jet5', 'jet7', 'caveat', 'gloock', 'boli'].map(f => `fonts/${f}.woff2`).concat('portadas/bar.webp', 'portadas/disco.webp', 'portadas/resto.webp', 'portadas/bar-m.webp', 'portadas/disco-m.webp', ...['cerveza', 'copa', 'chupito', 'tinto', 'vino', 'otros'].map(k => `bebidas/${k}.webp`), ...['jarras', 'chupitin', 'tinta', 'cubata', 'resaca', 'limon', 'pulpo', 'cubito', 'botellin', 'muerto', 'domingo', 'tintin'].map(k => `caretos/${k}.webp`), ...[0, 1, 2, 3, 4, 5, 6, 7].map(n => `niveles/${n}.webp`), ...['agua', 'bar', 'disco', 'resto', 'casa', 'corona', 'luna', 'reloj'].map(k => `iconos/${k}.webp`));
+const FONTS = ['anton', 'bricolage', 'bagel', 'jet5', 'jet7', 'caveat', 'gloock', 'pop400', 'pop600', 'pop700', 'marker'].map(f => `fonts/${f}.woff2`).concat('snap/logo.webp', 'portadas/bar.webp', 'portadas/disco.webp', 'portadas/resto.webp', 'portadas/bar-m.webp', 'portadas/disco-m.webp', ...['cerveza', 'copa', 'chupito', 'tinto', 'vino', 'otros'].map(k => `bebidas/${k}.webp`), ...['jarras', 'chupitin', 'tinta', 'cubata', 'resaca', 'limon', 'pulpo', 'cubito', 'botellin', 'muerto', 'domingo', 'tintin'].map(k => `caretos/${k}.webp`), ...[0, 1, 2, 3, 4, 5, 6, 7].map(n => `niveles/${n}.webp`), ...['agua', 'bar', 'disco', 'resto', 'casa', 'corona', 'luna', 'reloj'].map(k => `iconos/${k}.webp`));
 
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(SHELL);
@@ -42,5 +42,5 @@ self.addEventListener('fetch', e => {
     e.respondWith((async () => { const hit = await caches.match(req); const net = fetch(req, {cache:'no-cache'}).then(r => keep(MEDIA, req, r)).catch(() => null); if (hit){ e.waitUntil(net); return hit; } return (await net) || Response.error(); })()); return;
   }
   // lo demás (código con versión, letras, librerías): de la caché
-  e.respondWith((async () => (await caches.match(req)) || keep(/^(fonts|vendor|icon|slots)/.test(path) ? MEDIA : SHELL, req, await fetch(req)))());
+  e.respondWith((async () => (await caches.match(req)) || keep(/^(fonts|vendor|icon|slots|snap)/.test(path) ? MEDIA : SHELL, req, await fetch(req)))());
 });
