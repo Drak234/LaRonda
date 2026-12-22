@@ -1410,6 +1410,7 @@ function playBar(lv, progress){
   const nm = $('.bh-lv'), stars = [...document.querySelectorAll('.bh .vc-stars > span')], n0 = VC_WANTED[L.from] ?? 5, fresh = stars.slice(n0, VC_WANTED[L.to] ?? 5);
   const name = nm.textContent; nm.textContent = LEVELS[L.from][1]; fresh.forEach(e => { e.className = 'off'; });
   const goal = $('.bh-prog > span'), goalHtml = goal.innerHTML; goal.innerHTML = `Pasas a <b>${esc(LEVELS[L.to][1])}</b>`;
+  const mas = $('.bh-mas'); if (mas) mas.innerHTML = nvImg(L.from); // la nueva no se enseña hasta la escena
   holdAnim(1500);
   const live = () => bar.isConnected, wait = ms => new Promise(ok => setTimeout(ok, ms));
   (async () => {
@@ -1421,7 +1422,7 @@ function playBar(lv, progress){
     }
     await wait(fresh.length ? 300 : 120);
     if (live()){ nm.textContent = name; nm.animate([{transform:'skewX(-6deg) translateY(12px) scale(1.25)', opacity:0}, {transform:'skewX(-6deg)', opacity:1}], {duration:320, easing:'cubic-bezier(.2,1.4,.4,1)'}); }
-    nivelUp(L.to);
+    nivelUp(L.to); if (mas) setTimeout(() => { mas.innerHTML = nvImg(L.to); }, 400);
     if (live()){ bar.getAnimations().forEach(a => a.cancel()); goal.innerHTML = goalHtml; barRun(bar, 0, progress, 600, {delay:120}); }
   })();
 }
