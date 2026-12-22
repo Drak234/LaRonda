@@ -787,45 +787,78 @@ function setOut(s, out){
     const n = {...it}; if (out) n.out = out; else delete n.out; return n;
   }));
 }
-// al fichar siempre se pregunta el sitio (obligatorio)
-function askPlace(t, join){
-  if (!canWrite()) return;
-  const P = PLACES[t]; const box = $('#rateModal'); box.hidden = false;
-  const sugg = knownPlaces(t).slice(0, 8);
-  box.innerHTML = `<form class="tcard rate-card" id="placeForm" autocomplete="off">
-    <div class="ttop"><span class="tstep">${P.f}</span><button class="tskip" type="button" data-x>Cancelar</button></div>
-    <div class="tbody">
-      <div class="rate-ico" style="--fc:${P.hi}">${svgI(t)}</div>
-      <h2>${P.ask}</h2>
-      <input class="txt" id="placeIn" maxlength="40" placeholder="${P.ph}" aria-label="Nombre del sitio" enterkeyhint="done">
-      ${sugg.length ? `<div class="rate-sugg">${sugg.map(n => `<button type="button" class="seg" data-name="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
-      <div class="err" id="placeErr" role="alert"></div>
-      <button class="btn" type="submit">${svgI(t)} Fichar aquí</button>
-      <div class="hint">Así sabemos dónde estáis y ${t === 'resto' ? 'Comilonas' : 'Tabernia'} lleva la cuenta.</div>
-    </div></form>`;
-  const close = () => { shut(box); };
-  box.querySelector('[data-x]').onclick = close;
-  box.onclick = e => { if (e.target === box) close(); };
-  box.querySelectorAll('[data-name]').forEach(b => b.onclick = () => { $('#placeIn').value = b.dataset.name; $('#placeErr').textContent = ''; });
-  $('#placeForm').onsubmit = e => {
-    e.preventDefault();
-    const name = $('#placeIn').value.trim().replace(/\s+/g, ' ').slice(0, 40);
-    if (!name){ $('#placeErr').textContent = P.err; $('#placeIn').focus(); return; }
-    close(); checkIn(t, join, name);
-  };
-  setTimeout(() => $('#placeIn')?.focus({preventScroll:true}), 60);
+// sitios de la cuadrilla: primero los tres últimos míos, luego los más visitados
+function sitios(){
+  const m = {};
+  allFich().filter(x => x.place).forEach(x => { const k = x.t + '|' + placeKey(x.place), e = m[k] = m[k] || {t:x.t, key:placeKey(x.place), names:{}, n:0, mio:0, nota:null};
+    e.names[x.place] = (e.names[x.place] || 0) + 1; e.n++; if (x.pid === me){ e.mio = Math.max(e.mio, x.ts); if (x.nota) e.nota = x.nota; } });
+  const all = Object.values(m).map(e => ({...e, name:Object.entries(e.names).sort((a, b) => b[1] - a[1])[0][0]}));
+  const mios = all.filter(e => e.mio).sort((a, b) => b.mio - a.mio).slice(0, 3);
+  return [...mios, ...all.filter(e => !mios.includes(e)).sort((a, b) => b.n - a.n)];
 }
+/* ---- «¿Dónde estás?»: la hoja de fichar. Se abre desde el rótulo de la portada, la tarjeta de fichar y donde haga falta. ----
+   Tocar un sitio conocido ficha al momento; si ya estabas en otro, sales de aquel. */
+const askPlace = (t, join) => openDonde({t, join}); // al fichar siempre se dice el sitio
+function openDonde(o = {}){
+  if (!canWrite()) return;
+  const s = openSession(me), join = o.join, todos = sitios().filter(e => !s || e.t !== s.t || e.key !== placeKey(s.place));
+  let t = o.t || (s ? s.t : 'bar');
+  const h = sheet(`<div class="bar-sh donde"><div class="bar-h"><h2>${s && !o.t ? '¿Cambias de sitio?' : '¿Dónde estás?'}</h2></div>
+    ${s ? `<div class="dn-now" style="--fc:${PLACES[s.t].hi}"><span class="dn-ic">${svgI(s.t)}</span><span><small>Ahora estás en</small><b>${esc(s.place || PLACES[s.t].n)}</b><em data-since="${s.ts}">${clock(Date.now() - s.ts)}</em></span><button class="btn sm out" data-out>${svgI('logout')} Desfichar</button></div>${vueltaHtml()}` : ''}
+    ${join ? '' : withHtml()}
+    <form id="placeForm" autocomplete="off">
+      <div class="dn-tipos" role="group" aria-label="Tipo de sitio">${Object.values(PLACES).map(P => `<button type="button" data-t="${P.k}" style="--fc:${P.hi}">${svgI(P.k)}<span>${P.n}</span></button>`).join('')}</div>
+      <input class="txt" id="placeIn" maxlength="40" aria-label="Nombre del sitio" enterkeyhint="go">
+      <div class="err" id="placeErr" role="alert"></div>
+      <button class="btn" type="submit" hidden></button>
+      <div class="dn-list" id="dnList"></div>
+    </form></div>`, {label:'¿Dónde estás?'});
+  const q = h.el.querySelector('#placeIn'), list = h.el.querySelector('#dnList'), ok = h.el.querySelector('#placeForm .btn');
+  h.el.firstElementChild.style.touchAction = 'pan-y'; // la lista cambia de largo al escribir
+  const fichar = (tt, name) => { h.close(); checkIn(tt, join, name); };
+  const paint = () => {
+    const txt = q.value.trim(), k = placeKey(txt), P = PLACES[t];
+    h.el.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === t)));
+    q.placeholder = P.ph;
+    const hits = (k ? todos.filter(e => e.key.includes(k)).sort((a, b) => b.key.startsWith(k) - a.key.startsWith(k) || (b.t === t) - (a.t === t)) : todos.filter(e => e.t === t)).slice(0, 6);
+    ok.hidden = !txt || hits.some(e => e.key === k && e.t === t); ok.classList.toggle('flojo', !!hits.length); ok.innerHTML = txt ? `${svgI(t)} Fichar en «${esc(txt)}»` : '';
+    list.innerHTML = hits.length ? `<span class="lbl">${k ? '¿Es alguno de estos?' : 'Un toque y estás dentro'}</span>${hits.map(e => `<button type="button" class="dn-it" data-name="${esc(e.name)}" data-nt="${e.t}" style="--fc:${PLACES[e.t].hi}"><span class="dn-ic">${svgI(e.t)}</span><span><b>${esc(e.name)}</b><small>${e.mio ? `Tu última vez, el ${fmtNight(nightKey(e.mio))}${e.nota ? ` · le diste un ${e.nota}` : ''}` : `Aún no has ido · ${plural(e.n, 'visita', 'visitas')} de la cuadrilla`}</small></span></button>`).join('')}`
+      : k ? '' : `<p class="hint">Aún no hay ${t === 'bar' ? 'bares' : t === 'disco' ? 'discotecas' : 'restaurantes'} en la lista. Escribe el nombre y lo estrenas tú.</p>`;
+  };
+  paint(); q.oninput = () => { h.el.querySelector('#placeErr').textContent = ''; paint(); };
+  h.el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { vib(6); t = b.dataset.t; paint(); });
+  list.onclick = e => { const b = e.target.closest('[data-name]'); if (b) fichar(b.dataset.nt, b.dataset.name); };
+  h.el.querySelector('#placeForm').onsubmit = e => {
+    e.preventDefault();
+    const name = q.value.trim().replace(/\s+/g, ' ').slice(0, 40);
+    if (!name){ h.el.querySelector('#placeErr').textContent = PLACES[t].err; q.focus(); return; }
+    fichar(t, todos.find(x => x.t === t && x.key === placeKey(name))?.name || name); // si ya existe, con su nombre de siempre
+  };
+  h.el.querySelectorAll('[data-with]').forEach(b => b.onclick = () => { h.close(); joinFriend(b.dataset.with); });
+  const out = h.el.querySelector('[data-out]'); if (out) out.onclick = () => { h.close(); checkOut(Date.now()); };
+  h.el.addEventListener('click', e => { if (e.target.closest('[data-casa]')) h.close(); });
+}
+function joinFriend(pid){
+  const s = openSession(pid); if (!s){ toast('Ya no está fichado.'); render(); return; }
+  const join = {pid, place:s.place || ''};
+  if (join.place) checkIn(s.t, join); else askPlace(s.t, join);
+}
+let rateOf = 0; // de qué visita es la ventana de nota abierta
 function checkIn(t, join, placeName){
   if (!canWrite()) return;
   const place = (placeName || (join && join.place) || '').trim().slice(0, 40);
   const open = openSession(me);
-  const outAt = Date.now();
-  if (open) setOut(open, outAt);
-  addItem('fichajes', t, {...(place ? {place} : {}), ...(join ? {con:join.pid} : {})});
-  if (open) setTimeout(() => maybeRate({...open, out:outAt}), 1700);
-  try { navigator.vibrate && navigator.vibrate([40,60,40]); } catch(e){}
-  render();
+  if (open && open.t === t && placeKey(open.place) === placeKey(place)){ toast(`Ya estabas en ${place}. Sigue, sigue.`); return; }
+  if (open) setOut(open, Math.max(open.ts + 1000, Date.now()));
+  const {id, item} = addItem('fichajes', t, {...(place ? {place} : {}), ...(join ? {con:join.pid} : {})});
+  vib([40, 60, 40]);
+  morph('.fich', render);
   stamp(PLACES[t].st, join ? `Con ${person(join.pid)?.name || 'la cuadrilla'}` : open ? `Sales ${PLACES[open.t].de} y fichas` : 'Fichado', t === 'disco');
+  // la nota del sitio del que sales no salta ahora: queda en faltaPuntuar()
+  toast(`Fichado en ${place}`, {label:'Deshacer', fn:() => {
+    writeArr('fichajes', id, itemsOf('fichajes', id).filter(it => it.ts !== item.ts)); if (open) setOut(open, null);
+    render(); toast(open ? `Vale, sigues ${PLACES[open.t].en}${open.place ? ' (' + open.place + ')' : ''}.` : 'Deshecho. Aquí no ha pasado nada.');
+  }});
 }
 // amigos fichados ahora mismo en otro sitio distinto al mío
 function friendsInside(){
@@ -836,11 +869,13 @@ function friendsInside(){
 }
 function withHtml(){
   const fr = friendsInside(); if (!fr.length) return '';
-  const mine = openSession(me);
-  return `<div class="withs"><span class="lbl">${mine ? '¿Te mueves con alguien?' : '¿Estás con alguien?'}</span>
-    <div class="with-list">${fr.map(([p, s]) => `<button class="with-btn" data-with="${esc(p.id)}" style="--fc:${PLACES[s.t].hi}">
-      <span class="with-av">${av(p)}</span><span class="with-t"><b>Estoy con ${esc(p.name)}</b><span>${svgI(s.t)} ${s.place ? esc(s.place) : PLACES[s.t].n} · desde las ${fmtTime(s.ts)}</span></span></button>`).join('')}</div></div>`;
+  const by = {}; fr.forEach(([p, s]) => { const k = s.place ? s.t + '|' + placeKey(s.place) : p.id; (by[k] = by[k] || []).push([p, s]); });
+  return `<div class="withs"><span class="lbl">${openSession(me) ? '¿Te mueves con alguien?' : '¿Estás con alguien?'}</span>
+    <div class="with-list">${Object.values(by).map(l => { const s = l[0][1]; return `<button class="with-btn" data-with="${esc(l[0][0].id)}" style="--fc:${PLACES[s.t].hi}">
+      <span class="with-av">${av(l[0][0])}</span><span class="with-t"><b>Estoy con ${esc(nombres(l.map(x => x[0])))}</b><span>${svgI(s.t)} ${s.place ? esc(s.place) : PLACES[s.t].n} · desde las ${fmtTime(l[l.length - 1][1].ts)}</span></span></button>`; }).join('')}</div></div>`;
 }
+// «Okal», «Okal y Marta», «Okal, Marta y 2 más»
+const nombres = ps => { const n = ps.map(p => p.name); return n.length < 3 ? n.join(' y ') : n.length === 3 ? `${n[0]}, ${n[1]} y ${n[2]}` : `${n[0]}, ${n[1]} y ${n.length - 2} más`; };
 function checkOut(at, o = {}){ // o.nota:false no pregunta la nota; o.aviso:false no enseña el aviso
   if (!canWrite()) return;
   const s = openSession(me); if (!s) return;
@@ -849,9 +884,12 @@ function checkOut(at, o = {}){ // o.nota:false no pregunta la nota; o.aviso:fals
     out = sessBase(s) + AUTO_LEN; setFields(s, {out, auto:true, autoAt:sessBase(s) + AUTO_AFTER, asked:true}); render();
     toast('Más de 12 horas sin desfichar: te contamos 5 horas. Si estuviste más, corrígelo abajo.'); return;
   }
-  setOut(s, out); render();
-  if (o.aviso !== false) toast(`Desfichado: ${fmtDur(out - s.ts)} ${PLACES[s.t].en}`, {label:'Deshacer', fn:() => { setOut(s, null); render(); }});
-  if (o.nota !== false) setTimeout(() => maybeRate({...s, out}), 350);
+  setOut(s, out);
+  let vuelto = false; const listo = morph('.fich', render);
+  if (o.aviso !== false) toast(`Desfichado: ${fmtDur(out - s.ts)} ${PLACES[s.t].en}`, {label:'Deshacer', fn:() => {
+    vuelto = true; if (rateOf === s.ts) shut($('#rateModal'));
+    setOut(s, null); render(); toast('Vale, sigues dentro. El reloj no ha parado.'); }});
+  if (o.nota !== false) listo.then(() => setTimeout(() => { if (!vuelto && !openSession(me)) maybeRate({...s, out}); }, 350));
 }
 function checkOutAt(hhmm){
   const s = openSession(me); if (!s || !/^\d{1,2}:\d{2}$/.test(hhmm)) { toast('Pon una hora válida, por ejemplo 04:30.'); return; }
@@ -1147,13 +1185,14 @@ function countTo(el, from, to, ms = 700){
   if (!el || RM || from == null || from === to){ if (el) el.textContent = fmtPts(to); return; }
   const t0 = performance.now(); (function f(t){ const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = fmtPts(k === 1 ? to : Math.round((from + (to - from) * e) * 2) / 2); if (k < 1 && el.isConnected) requestAnimationFrame(f); })(t0);
 }
+const CHEV = '<svg class="chv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 function heroHtml(pts, lv, next, progress){
   const s = openSession(me), n = VC_WANTED[lv] ?? 5, title = s ? (s.place || PLACES[s.t]?.n || 'De fiesta') : 'La Ronda';
-  const day = new Date().toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long'}), sz = title.length > 18 ? 25 : title.length > 12 ? 29 : title.length > 9 ? 38 : 46;
+  const day = new Date().toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'short'}), sz = title.length > 18 ? 25 : title.length > 12 ? 29 : title.length > 9 ? 38 : 46;
   return `<section class="bh" aria-label="Tu noche">${VC_SCENE}<div class="bh-fade"></div>
     <canvas class="bh-cv" id="glass" role="img" aria-label="Tu caña, llena al ${Math.round(Math.min(1, pts / GLASS_MAX) * 100)}%"></canvas>
     <div class="bh-l">
-      <div class="vc-title"><small>${esc(s ? PLACES[s.t].kick : 'Bienvenido a')}</small><b style="font-size:${sz}px">${esc(title)}</b>${s ? `<i class="bh-clock"><span class="pulse-dot"></span><span data-since="${s.ts}">${clock(Date.now() - s.ts)}</span></i>` : `<i>${esc(day)}</i>`}</div>
+      <button class="vc-title" id="whereBtn" aria-label="${s ? `Estás en ${esc(title)}. Cambiar de sitio o desfichar` : '¿Dónde estás? Fichar en un sitio'}"><small>${esc(s ? PLACES[s.t].kick : day)}</small><b style="font-size:${sz}px">${esc(title)}</b>${s ? `<i class="bh-clock bh-where"><span class="pulse-dot"></span><span data-since="${s.ts}">${clock(Date.now() - s.ts)}</span>${CHEV}</i>` : `<i class="bh-where">${icoV(HUBS.sitios.i, 2.4)}<span>¿Dónde estás?</span>${CHEV}</i>`}</button>
       <div class="bh-pts"><b id="bhPts">${fmtPts(pts)}</b><small>puntos<br>de pedo</small></div>
       <div class="bh-lv">${esc(LEVELS[lv][1])}</div>
       <div class="vc-stars${lv >= LEVELS.length - 1 ? ' max' : ''}" role="img" aria-label="Nivel de búsqueda: ${n} de 5 estrellas">${Array.from({length:5}, (_, i) => `<span class="${i < n ? 'on' : 'off'}">${VC_STAR}</span>`).join('')}</div>
@@ -1215,13 +1254,10 @@ function renderMine(){
 }
 function bindFich(el){
   el.querySelectorAll('.del[data-n]').forEach(b => b.onclick = () => removeItem('nights', b.dataset.n, Number(b.dataset.ts)));
-  el.querySelectorAll('.del[data-fts]').forEach(b => b.onclick = () => removeItem('fichajes', b.dataset.fn, Number(b.dataset.fts)));
+  el.querySelectorAll('[data-fts]').forEach(b => b.onclick = () => removeItem('fichajes', b.dataset.fn, Number(b.dataset.fts)));
   el.querySelectorAll('[data-in]').forEach(b => b.onclick = () => askPlace(b.dataset.in));
-  el.querySelectorAll('[data-with]').forEach(b => b.onclick = () => {
-    const s = openSession(b.dataset.with); if (!s){ toast('Ya no está fichado.'); render(); return; }
-    const join = {pid:b.dataset.with, place:s.place || ''};
-    if (join.place) checkIn(s.t, join); else askPlace(s.t, join);
-  });
+  el.querySelectorAll('[data-with]').forEach(b => b.onclick = () => joinFriend(b.dataset.with));
+  el.querySelectorAll('#whereBtn,#fMove').forEach(b => b.onclick = () => openDonde());
   el.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => askRating(allFich().find(x => x.pid === me && x.ts === Number(b.dataset.rate))));
   const fo = $('#fOut'); if (fo) fo.onclick = () => checkOut(Date.now());
   const fe = $('#fEdit'); if (fe) fe.onclick = openEditFich;
@@ -1256,7 +1292,7 @@ function fichHtml(key){
   const tot = {bar:0, disco:0, resto:0}; mineF.forEach(x => tot[x.t] += sessDur(x));
   let body;
   if (s){
-    const P = PLACES[s.t]; const others = Object.keys(PLACES).filter(k => k !== s.t);
+    const P = PLACES[s.t];
     body = `<div class="fich on ${s.t}" style="--fc:${P.hi}">
       <div class="live"><span class="pulse-dot"></span><b>Fichado ${P.en}${s.place ? ' · ' + esc(s.place) : ''}</b></div>
       <div class="timer" data-since="${s.ts}" aria-label="Tiempo dentro">${clock(Date.now() - s.ts)}</div>
@@ -1264,7 +1300,7 @@ function fichHtml(key){
       ${Date.now() - sessBase(s) > 8*3600e3 ? `<div class="warn">Llevas más de 8 horas fichado. Si se te olvidó desfichar, hazlo ya: a las 12 horas la app te desficha sola y te cuenta 5 horas.</div>` : ''}
       <div class="fich-row">
         <button class="btn sm out" id="fOut">${svgI('logout')} Desfichar</button>
-        ${others.map(o => `<button class="btn sm ghost" data-in="${o}">${svgI(o)} Me muevo a ${PLACES[o].mv}</button>`).join('')}
+        <button class="btn sm ghost" id="fMove">${icoV(HUBS.sitios.i)} Me cambio de sitio</button>
       </div>
       ${vueltaHtml()}
       ${withHtml()}
@@ -1277,11 +1313,11 @@ function fichHtml(key){
   }
   const list = done.length ? `<div class="card" style="padding:2px 16px">${done.map(x => `<div class="sess"><span class="dot" style="background:${PLACES[x.t].hi}">${svgI(x.t)}</span>
     <div><div style="font-weight:600">${PLACES[x.t].n}${x.place ? ' · ' + esc(x.place) : ''}</div><div class="when">${fmtTime(x.ts)} → ${fmtTime(x.out)}</div></div>
-    <span class="d">${shortDur(sessDur(x))}</span>${(nn => nn ? `<button class="nota-chip" style="--nc:${notaColor(nn)}" data-rate="${x.ts}" aria-label="Nota ${nn}, cambiar">${nn}</button>` : `<button class="seg" data-rate="${x.ts}">Puntuar</button>`)(x.nota || myNota(x.t, x.place)?.nota)}<button class="del" data-fn="${x.doc}" data-fts="${x.ts}">Quitar</button></div>`).join('')}</div>` : '';
+    <span class="d">${shortDur(sessDur(x))}</span>${(nn => nn ? `<button class="nota-chip" style="--nc:${notaColor(nn)}" data-rate="${x.ts}" aria-label="Nota ${nn}, cambiar">${nn}</button>` : `<button class="seg" data-rate="${x.ts}">Puntuar</button>`)(x.nota || myNota(x.t, x.place)?.nota)}<button class="cr-x" data-fn="${x.doc}" data-fts="${x.ts}" aria-label="Quitar ${esc(x.place || PLACES[x.t].n)}">×</button></div>`).join('')}</div>` : '';
   const totTxt = [tot.bar && `bar ${shortDur(tot.bar)}`, tot.disco && `disco ${shortDur(tot.disco)}`, tot.resto && `restaurante ${shortDur(tot.resto)}`].filter(Boolean).join(' · ');
   const last = lastSession();
-  const edit = last ? `<button class="edit-fich" id="fEdit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span><b>Corregir mi último fichaje</b><small>${PLACES[last.t].n}${last.place ? ' · ' + esc(last.place) : ''} · ${fmtNight(last.night)} · ${last.out ? shortDur(sessDur(last)) : 'sigues dentro'}</small></span></button>` : '';
-  return `<div class="sec"><div class="sec-h"><h2>¿Dónde estás?</h2>${totTxt ? `<span class="eyebrow">Hoy: ${totTxt}</span>` : ''}</div>${body}${edit}${list}</div>`;
+  const edit = last ? `<button class="fix-fich" id="fEdit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span>${last.out ? `Corregir ${last.place ? esc(last.place) : 'mi último fichaje'} · ${fmtNight(last.night)}, ${shortDur(sessDur(last))}` : '¿Mal el nombre o la hora? Corrígelo'}</span></button>` : '';
+  return `<div class="sec"><div class="sec-h"><h2>¿Dónde estás?</h2>${totTxt ? `<span class="eyebrow">Hoy: ${totTxt}</span>` : ''}</div>${body}${list}${edit}</div>`;
 }
 const lastSession = () => allFich().filter(x => x.pid === me && Date.now() - x.ts < 14 * 86400e3).sort((a, b) => b.ts - a.ts)[0];
 function openEditFich(){
@@ -1829,10 +1865,11 @@ function setFields(s, fields){
 // mi última nota a un sitio (la nota se pone una vez por sitio; vale la última)
 const myNota = (t, place, pid = me) => place ? allFich().filter(x => x.pid === pid && x.t === t && x.nota && placeKey(x.place) === placeKey(place)).sort((a, b) => b.ts - a.ts)[0] : null;
 // al desfichar solo se pregunta la nota si aún no has puntuado ese sitio
-function maybeRate(s){ if (s && s.place && myNota(s.t, s.place)) return; askRating(s); }
+function maybeRate(s){ if ((s && s.place && myNota(s.t, s.place)) || !$('#rateModal').hidden || document.querySelector('.sheet-w')) return; askRating(s); }
 function askRating(s){
   if (!s || !PLACES[s.t]) return;
   if (s.t === 'resto') return askRestoRating(s);
+  rateOf = s.ts;
   const P = PLACES[s.t]; const box = $('#rateModal'); box.hidden = false;
   const sugg = knownPlaces(s.t).slice(0, 8);
   box.innerHTML = `<div class="tcard rate-card">
@@ -1934,7 +1971,7 @@ const restoTipo = name => { const k = placeKey(name), c = {}; allFich().filter(x
 const starsHtml = avg => `<span class="gd-stars" role="img" aria-label="${fmtPts(Math.round(avg) / 2)} de 5 estrellas"><span class="bg" aria-hidden="true">★★★★★</span><span class="fg" aria-hidden="true" style="width:${Math.max(0, Math.min(100, avg * 10)).toFixed(1)}%">★★★★★</span></span>`;
 const comentIn = (id, v) => `<div class="cr-q">Un comentario para la guía <small>(opcional)</small></div><input class="txt" id="${id}" maxlength="120" placeholder="Por ejemplo: la mejor carbonara de Madrid" value="${esc(v || '')}" aria-label="Comentario para la guía">`;
 function askRestoRating(s){
-  if (!canWrite()) return;
+  if (!canWrite()) return; rateOf = s.ts;
   const box = $('#rateModal'); box.hidden = false;
   const prev = (s.nota ? s : (s.place ? myNota('resto', s.place) : null)) || {};
   const sugg = knownPlaces('resto').slice(0, 8);
