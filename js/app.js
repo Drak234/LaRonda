@@ -2731,7 +2731,7 @@ function renderComer(){
 const AL = {
   bar:   {n:'Bares',        c:'#F2B33D', c2:'#2DD4BF', bind:'#3A0F3C', empty:'Ficha en un bar nuevo y aquí irá su carta'},
   disco: {n:'Discotecas',   c:'#B57BFF', c2:'#FF4FA3', bind:'#1E0F33', empty:'Ficha en una disco nueva y aquí irá su carta'},
-  resto: {n:'Restaurantes', c:'#FF5468', c2:'#FFC857', bind:'#330D13', empty:'Apunta un restaurante nuevo y aquí irá su carta'}
+  resto: {n:'Restaurantes', c:'#FF5468', c2:'#FFC857', bind:'#3B0F2E', empty:'Apunta un restaurante nuevo y aquí irá su carta'}
 };
 // rareza por nota, de común a hiper rara (oro)
 const TIERS = [
@@ -3181,16 +3181,10 @@ function sbOpen(pack){
    Tres tomos en abanico → se abre la tapa → hojas de plástico que se doblan con el dedo → el cromo sale por arriba de su funda.
    ab.open es el álbum abierto (o null si estás en la estantería) y ab.page su hoja. */
 const ab = {open:null, page:0, pos:null, out:null, busy:false};
-const TOMO_ART = {
-  bar:SB_MUG,
-  disco:'<svg viewBox="0 0 100 104" aria-hidden="true"><path d="M50 0v18" stroke="#15120F" stroke-width="4"/><circle cx="50" cy="56" r="38" fill="#C9B8FF" stroke="#15120F" stroke-width="3.5"/><path d="M50 18a38 38 0 0 1 0 76c24-14 24-62 0-76z" fill="#9A7BFF"/><path d="M13 48h74M13 64h74M20 33h60M20 79h60M50 18v76M34 22c-10 20-10 48 0 68M66 22c10 20 10 48 0 68" fill="none" stroke="#15120F" stroke-opacity=".32" stroke-width="2"/><path d="M27 38l9-3 1 8-9 3zM60 25l8 3-2 7-8-2zM70 67l9-1-3 9-8 1zM40 82l8 1v7l-8-2z" fill="#fff" opacity=".85"/><path d="M24 48h22v5a9 9 0 0 1-9 9h-4a9 9 0 0 1-9-9zM54 48h22v5a9 9 0 0 1-9 9h-4a9 9 0 0 1-9-9z" fill="#15120F"/><path d="M46 50h8" stroke="#15120F" stroke-width="4"/><path d="M29 52l6-2M59 52l6-2" stroke="#7DF9FF" stroke-width="2.6" stroke-linecap="round"/><path d="M39 70q11 12 22 0z" fill="#7A1F2B" stroke="#15120F" stroke-width="3" stroke-linejoin="round"/><path d="M6 16l2.5-7 2.5 7 7 2.5-7 2.5-2.5 7-2.5-7-7-2.5zM88 8l2-5 2 5 5 2-5 2-2 5-2-5-5-2z" fill="#FFF3B0"/></svg>'.replace(/\.500/g, '.5'),
-  resto:'<svg viewBox="0 0 100 104" aria-hidden="true"><path d="M14 16v16a7 7 0 0 0 14 0V16M21 16v72" fill="none" stroke="#15120F" stroke-width="9" stroke-linecap="round"/><path d="M14 16v16a7 7 0 0 0 14 0V16M21 16v72" fill="none" stroke="#FFE9B8" stroke-width="3.6" stroke-linecap="round"/><path d="M82 88V14c-9 5-13 15-13 27v13h13" fill="#FFE9B8" stroke="#15120F" stroke-width="3.5" stroke-linejoin="round"/><ellipse cx="50" cy="80" rx="39" ry="12" fill="#F4EFE4" stroke="#15120F" stroke-width="3.5"/><path d="M18 76a32 34 0 0 1 64 0z" fill="#F2F5FA" stroke="#15120F" stroke-width="3.5" stroke-linejoin="round"/><path d="M27 70c2-13 9-21 18-24" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="50" cy="37" r="6" fill="#FFC857" stroke="#15120F" stroke-width="3.5"/><ellipse cx="41" cy="61" rx="3.6" ry="4.6" fill="#15120F"/><path d="M55 61q5-6 10 0" fill="none" stroke="#15120F" stroke-width="3.2" stroke-linecap="round"/><path d="M51 70c-3-4-9-3-13 1 5 3 10 3 13 0 3 3 8 3 13 0-4-4-10-5-13-1z" fill="#15120F"/></svg>'
-};
-// portadas a toda página (portadas/*.webp). La que falte usa el tomo dibujado
-const TOMO_IMG = {bar:'portadas/bar.webp', disco:'portadas/disco.webp'};
+// portadas a toda página: portadas/*.webp
+const TOMO_IMG = {bar:'portadas/bar.webp', disco:'portadas/disco.webp', resto:'portadas/resto.webp'};
 const tomoCount = (got, all) => `<span class="tm-q">${got === all ? plural(all, 'cromo', 'cromos') : `${got} de ${all} cromos`}</span>`;
-const tomoHtml = (k, got, all, cls = '') => TOMO_IMG[k] ? `<span class="tm tm-img tm-${k} ${cls}" style="--kc:${AL[k].c}"><img src="${TOMO_IMG[k]}" alt="" draggable="false" decoding="sync"><i class="tm-sp"></i>${tomoCount(got, all)}<i class="tm-gl"></i></span>` : `<span class="tm tm-${k} ${cls}" style="--kc:${AL[k].c}"><i class="tm-sp"></i><i class="tm-fr"></i><i class="tm-c a"></i><i class="tm-c b"></i>
-  <span class="tm-k">La Ronda</span><span class="tm-art">${TOMO_ART[k]}</span><b class="tm-n" style="--f:${k === 'resto' ? 11.4 : k === 'disco' ? 13.4 : 19}">${AL[k].n}</b>${tomoCount(got, all)}<i class="tm-gl"></i></span>`;
+const tomoHtml = (k, got, all, cls = '') => `<span class="tm tm-img ${cls}" style="--kc:${AL[k].c}"><img src="${TOMO_IMG[k]}" alt="" draggable="false" decoding="sync"><i class="tm-sp"></i>${tomoCount(got, all)}<i class="tm-gl"></i></span>`;
 const alRev = c => { const f = c && !c.lock && c.t === 'disco' && discoFotos(c.ck.split('|')[1])[0]; return f ? `<div class="cc cc-rev cc-noche"><div class="cc-in">${ncImg(f)}</div></div>` : c && !c.lock ? `<div class="cc cc-rev t-${c.tier.k}" style="--tc:${AL[c.t].c}"><div class="cc-in"><i></i><span>LA RONDA</span></div></div>` : c ? '<div class="cc cc-rev lk"><div class="cc-in"></div></div>' : ''; };
 const AB_PER = 9, abPages = n => Math.max(1, Math.ceil((n + 1) / AB_PER));
 // hoja de la carpeta: por delante los cromos y por detrás sus reversos (en espejo, como en una hoja de verdad)
