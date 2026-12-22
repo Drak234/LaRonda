@@ -551,7 +551,7 @@ body.neon .sec-h h2{color:#FFE1F2;text-shadow:0 0 10px rgba(255,60,172,.6)}
 .t-mock .ic svg{width:24px;height:24px}
 .t-mock .stepper{margin:0 10px 10px}
 .t-mock .stepper .plus.tap{animation:tap .9s ease infinite}
-@keyframes tap{0%,100%{transform:scale(1)}30%{transform:scale(.8);background:var(--surface-2)}}
+@keyframes tap{0%,100%{transform:scale(1)}30%{transform:scale(.8)}}
 .t-finger{position:absolute;font-size:30px;right:calc(50% - 120px);bottom:26px;animation:finger .9s ease infinite;pointer-events:none}
 @keyframes finger{0%,100%{transform:translate(0,0)}30%{transform:translate(-4px,-6px) scale(.9)}}
 .t-board{background:#1A2420;border:7px solid #3A2A1A;border-radius:10px;padding:10px 18px;width:min(250px,84%);display:grid;gap:3px;transform:rotate(-2deg)}
@@ -1527,7 +1527,8 @@ body.gta .seg{background:rgba(23,12,52,.85)}
 .vc-stars .off path{fill:rgba(5,2,15,.35);stroke:rgba(255,255,255,.6)}
 .vc-stars.max .on path{animation:vcflash .9s steps(1) infinite}
 .vc-stars.max .on:nth-child(even) path{animation-delay:-.45s}
-@keyframes vcflash{0%{fill:#fff}50%{fill:#5AA9FF}}
+.vc-stars.max .on:nth-child(even) path{fill:#5AA9FF}
+@keyframes vcflash{50%{opacity:.3}}
 .vc-cash{font-size:25px;color:var(--vc-green);letter-spacing:.02em;text-shadow:2px 2px 0 #05020F,-1px -1px 0 #05020F,1px -1px 0 #05020F,-1px 1px 0 #05020F}
 .vc-title{position:absolute;left:14px;right:14px;bottom:12px;display:grid;gap:2px;min-width:0}
 .vc-title small{font:800 11px/1.2 var(--font-body);letter-spacing:.26em;text-transform:uppercase;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.7)}
@@ -2305,7 +2306,9 @@ body.gta .sheet{background:#170C36}
 .vc-stars>span{display:inline-block}
 /* ruleta: en el móvil, casillas de seis en seis para que quepa el dedo */
 .rl-grid button:not(.z){grid-row:var(--r);grid-column:var(--c)}
-@media (max-width:520px){.rl-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}.rl-grid .z{grid-row:auto;grid-column:1/-1;order:0;min-height:44px}.rl-grid button:not(.z){grid-row:auto;grid-column:auto;order:var(--n);min-height:44px;font-size:16px}.rl-out button{min-height:44px}}
+@media (max-width:520px){.rl-grid{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:none;gap:4px}.rl-grid .z{grid-row:auto;grid-column:1/-1;order:0;min-height:44px;font-size:16px}.rl-grid button:not(.z){grid-row:auto;grid-column:auto;order:var(--n);min-height:44px;font-size:16px}.rl-out button{min-height:44px}}
+/* en modo pedo bailan los títulos, no los botones */
+body[data-pedo] .bh button b,body[data-pedo] .bh button.vc-title b{animation:none!important}
 /* dejar el dedo puesto no selecciona texto */
 #view,.shell,.tabs{-webkit-user-select:none;user-select:none}#view :is(input,textarea){-webkit-user-select:text;user-select:text}
 
