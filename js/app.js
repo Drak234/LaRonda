@@ -27,6 +27,9 @@ const ICONS = {
   login:'<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5M15 12H3"/>',
   logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/>'
 };
+// iconos grandes: imagen de iconos/ o de bebidas/. Los diminutos siguen siendo de línea (svgI), que ahí se leen mejor
+const IG = {agua:'iconos/agua', bar:'iconos/bar', disco:'iconos/disco', resto:'iconos/resto', casa:'iconos/casa', crown:'iconos/corona', moon:'iconos/luna', clock:'iconos/reloj', cerveza:'bebidas/cerveza', copa:'bebidas/copa', chupito:'bebidas/chupito', tinto:'bebidas/tinto', vino:'bebidas/vino', otros:'bebidas/otros'};
+const icoG = k => IG[k] ? `<img class="ig" src="${IG[k]}.webp" alt="" draggable="false">` : svgI(k);
 const svgI = (k, sw=2) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg>`;
 const DRINKS = [
   {k:'cerveza', n:'Cerveza',  sub:'caña, tercio, jarra',      pts:1,   c:'#BE8418', hi:'#F2B33D', art:'una cerveza'},
@@ -903,16 +906,20 @@ function sitios(){
 }
 /* ---- «¿Dónde estás?»: la hoja de fichar. Se abre desde el rótulo de la portada, la tarjeta de fichar y donde haga falta. ----
    Tocar un sitio conocido ficha al momento; si ya estabas en otro, sales de aquel. */
+// en la lista de sitios, cada bar con el dibujo de su cromo (si ya lo has abierto) y cada restaurante con su foto
+let dnSt = null;
+const dnImg = e => { const k = `${e.t}|${e.key}`, im = e.t !== 'resto' && dnSt && dnSt.got.has(k) && dnSt.img[k], f = e.t === 'resto' && restoFotos(e.key)[0]; return im ? `<img class="dn-cr" src="${esc(im)}" alt="" loading="lazy">` : f && isImg(imgCache[f.id]) ? `<img class="dn-cr" src="${imgCache[f.id]}" alt="">` : icoG(e.t); };
 const askPlace = (t, join) => openDonde({t, join}); // al fichar siempre se dice el sitio
 function openDonde(o = {}){
   if (!canWrite()) return;
+  dnSt = cartaState();
   const s = openSession(me), join = o.join, todos = sitios().filter(e => !s || e.t !== s.t || e.key !== placeKey(s.place));
   let t = o.t || (s ? s.t : 'bar');
   const h = sheet(`<div class="bar-sh donde"><div class="bar-h"><h2>${s && !o.t ? '¿Cambias de sitio?' : '¿Dónde estás?'}</h2></div>
-    ${s ? `<div class="dn-now" style="--fc:${PLACES[s.t].hi}"><span class="dn-ic">${svgI(s.t)}</span><span><small>Ahora estás en</small><b>${esc(s.place || PLACES[s.t].n)}</b><em data-since="${s.ts}">${clock(Date.now() - s.ts)}</em></span><button class="btn sm out" data-out>${svgI('logout')} Desfichar</button></div>${vueltaHtml()}` : ''}
+    ${s ? `<div class="dn-now" style="--fc:${PLACES[s.t].hi}"><span class="dn-ic">${icoG(s.t)}</span><span><small>Ahora estás en</small><b>${esc(s.place || PLACES[s.t].n)}</b><em data-since="${s.ts}">${clock(Date.now() - s.ts)}</em></span><button class="btn sm out" data-out>${svgI('logout')} Desfichar</button></div>${vueltaHtml()}` : ''}
     ${join ? '' : withHtml()}
     <form id="placeForm" autocomplete="off">
-      <div class="dn-tipos" role="group" aria-label="Tipo de sitio">${Object.values(PLACES).map(P => `<button type="button" data-t="${P.k}" style="--fc:${P.hi}">${svgI(P.k)}<span>${P.n}</span></button>`).join('')}</div>
+      <div class="dn-tipos" role="group" aria-label="Tipo de sitio">${Object.values(PLACES).map(P => `<button type="button" data-t="${P.k}" style="--fc:${P.hi}">${icoG(P.k)}<span>${P.n}</span></button>`).join('')}</div>
       <input class="txt" id="placeIn" maxlength="40" aria-label="Nombre del sitio" enterkeyhint="go">
       <div class="err" id="placeErr" role="alert"></div>
       <button class="btn" type="submit" hidden></button>
@@ -927,7 +934,7 @@ function openDonde(o = {}){
     q.placeholder = P.ph;
     const hits = (k ? todos.filter(e => e.key.includes(k)).sort((a, b) => b.key.startsWith(k) - a.key.startsWith(k) || (b.t === t) - (a.t === t)) : todos.filter(e => e.t === t)).slice(0, 6);
     ok.hidden = !txt || hits.some(e => e.key === k && e.t === t); ok.classList.toggle('flojo', !!hits.length); ok.innerHTML = txt ? `${svgI(t)} Fichar en «${esc(txt)}»` : '';
-    list.innerHTML = hits.length ? `<span class="lbl">${k ? '¿Es alguno de estos?' : 'Un toque y estás dentro'}</span>${hits.map(e => `<button type="button" class="dn-it" data-name="${esc(e.name)}" data-nt="${e.t}" style="--fc:${PLACES[e.t].hi}"><span class="dn-ic">${svgI(e.t)}</span><span><b>${esc(e.name)}</b><small>${e.mio ? `Tu última vez, el ${fmtNight(nightKey(e.mio))}${e.nota ? ` · le diste un ${e.nota}` : ''}` : `Aún no has ido · ${plural(e.n, 'visita', 'visitas')} de la cuadrilla`}</small></span></button>`).join('')}`
+    list.innerHTML = hits.length ? `<span class="lbl">${k ? '¿Es alguno de estos?' : 'Un toque y estás dentro'}</span>${hits.map(e => `<button type="button" class="dn-it" data-name="${esc(e.name)}" data-nt="${e.t}" style="--fc:${PLACES[e.t].hi}"><span class="dn-ic">${dnImg(e)}</span><span><b>${esc(e.name)}</b><small>${e.mio ? `Tu última vez, el ${fmtNight(nightKey(e.mio))}${e.nota ? ` · le diste un ${e.nota}` : ''}` : `Aún no has ido · ${plural(e.n, 'visita', 'visitas')} de la cuadrilla`}</small></span></button>`).join('')}`
       : k ? '' : `<p class="hint">Aún no hay ${t === 'bar' ? 'bares' : t === 'disco' ? 'discotecas' : 'restaurantes'} en la lista. Escribe el nombre y lo estrenas tú.</p>`;
   };
   paint(); q.oninput = () => { h.el.querySelector('#placeErr').textContent = ''; paint(); };
@@ -1447,6 +1454,7 @@ function heroHtml(pts, lv, next, progress){
 const RW_IMG = Object.fromEntries(['cerveza', 'copa', 'chupito', 'tinto', 'vino', 'otros'].map(k => [k, `bebidas/${k}.webp`]));
 const RW_TXT = {cerveza:['Una cerveza', 'Otra cerveza'], copa:['Una copa', 'Otra copa'], chupito:['Un chupito', 'Otro chupito'], tinto:['Un tinto', 'Otro tinto'], vino:['Un vino', 'Otro vino'], otros:['Algo raro', 'Otra cosa rara']};
 const rw = {pos:null, v:0, tgt:0, raf:0, i:-1, el:null};
+RW_IMG.agua = 'iconos/agua.webp';
 const rwArt = k => RW_IMG[k] ? `<img src="${RW_IMG[k]}" alt="" draggable="false" decoding="sync">` : DART[k];
 const rwMod = i => ((Math.round(i) % DRINKS.length) + DRINKS.length) % DRINKS.length;
 // solo se dibuja el trozo de rueda que se ve: radio 380 en una franja de 400 de ancho, con una marca cada 4,5° (la gorda, una por bebida)
@@ -1541,7 +1549,7 @@ function renderMine(){
   el.innerHTML = heroHtml(pts, lv, next, progress) + `
     <div class="sec sec-dk"><div class="sec-h"><h2>¿Qué va a ser?</h2></div>
       ${ruedaHtml(cnt)}
-      <div class="wt ${thirsty ? 'nag' : ''}"><span class="wt-art">${DART.agua}</span><div><b>${thirsty ? 'Toca agua' : 'Vaso de agua'}</b><span>${thirsty ? WATER_NAG(dry) : lv >= 6 ? 'Hoy no conduces tú. Ni el coche ni el patinete.' : nAgua ? `Llevas ${nAgua}. Mañana te lo agradeces.` : 'No suma puntos, resta resaca.'}</span></div>
+      <div class="wt ${thirsty ? 'nag' : ''}"><span class="wt-art">${icoG('agua')}</span><div><b>${thirsty ? 'Toca agua' : 'Vaso de agua'}</b><span>${thirsty ? WATER_NAG(dry) : lv >= 6 ? 'Hoy no conduces tú. Ni el coche ni el patinete.' : nAgua ? `Llevas ${nAgua}. Mañana te lo agradeces.` : 'No suma puntos, resta resaca.'}</span></div>
         <span class="wt-b">${nAgua ? `<button class="dk-less" data-k="agua" aria-label="Quitar agua">−</button><b data-val="agua">${nAgua}</b>` : ''}<button class="wt-add" data-k="agua" aria-label="Añadir un vaso de agua">+</button></span></div>
     </div>
     ${momentoHtml()}
@@ -1593,7 +1601,7 @@ function openBar(){
   const s = sheet(`<div class="bar-sh"><div class="bar-h"><h2>${rand(ASKS)}</h2><span>${fmtPts(pts)} pts · ${esc(LEVELS[levelFor(pts)][1])}</span></div>
     ${l ? `<button class="again" data-k="${l.t}" style="--c:${DMAP[l.t].hi}"><span>${rwArt(l.t)}</span><span><b>Otra igual</b><small>${esc(DMAP[l.t].n)} · la última hace ${shortDur(Date.now() - l.ts)}</small></span><em>+${fmtPts(DMAP[l.t].pts)}</em></button>` : ''}
     <div class="dks">${DRINKS.map(d => drinkTile(d, cnt(d.k))).join('')}</div>
-    <button class="again wtr ${thirsty ? 'nag' : ''}" data-k="agua" style="--c:#7CC4EE"><span>${DART.agua}</span><span><b>Un vaso de agua</b><small>${thirsty ? WATER_NAG(dryStreak(tonight)) : 'Tu yo de mañana te invita a la siguiente'}</small></span></button>
+    <button class="again wtr ${thirsty ? 'nag' : ''}" data-k="agua" style="--c:#7CC4EE"><span>${icoG('agua')}</span><span><b>Un vaso de agua</b><small>${thirsty ? WATER_NAG(dryStreak(tonight)) : 'Tu yo de mañana te invita a la siguiente'}</small></span></button>
     ${barExtraHtml()}
     ${l ? '<p class="bar-tip">Truco: deja pulsado el + y te pones otra igual</p>' : ''}</div>`, {label:'Pedir una bebida'});
   s.el.querySelectorAll('[data-k]:not(.dk-less)').forEach(b => b.onclick = () => { s.close(); addDrink(b.dataset.k, $('#fab')); });
@@ -1623,7 +1631,7 @@ function fichHtml(key){
   } else {
     const w = withHtml();
     body = `<div class="fich">${w}${w ? '<span class="lbl">O ficha tú en otro sitio</span>' : ''}
-      <div class="fich-btns">${Object.values(PLACES).map(P => `<button class="fbtn" data-in="${P.k}" style="--fc:${P.hi}" aria-label="${P.f}"><span class="fi">${svgI(P.k)}</span><b>${P.n}</b></button>`).join('')}</div>
+      <div class="fich-btns">${Object.values(PLACES).map(P => `<button class="fbtn" data-in="${P.k}" style="--fc:${P.hi}" aria-label="${P.f}"><span class="fi">${icoG(P.k)}</span><b>${P.n}</b></button>`).join('')}</div>
     </div>`;
   }
   const list = done.length ? `<div class="card" style="padding:2px 16px">${done.map(x => `<div class="sess"><span class="dot" style="background:${PLACES[x.t].hi}">${svgI(x.t)}</span>
@@ -1643,7 +1651,7 @@ function openEditFich(){
   box.innerHTML = `<div class="tcard rate-card edit-card">
     <div class="ttop"><span class="tstep">Modificar fichaje</span><button class="tskip" data-x>Cancelar</button></div>
     <div class="tbody">
-      <div class="rate-ico" style="--fc:${P.hi}">${svgI(s.t)}</div>
+      <div class="rate-ico" style="--fc:${P.hi}">${icoG(s.t)}</div>
       <h2>${esc(s.place || P.n)}</h2>
       <label class="ef-f ef-name"><span>Nombre del sitio</span><input class="txt" id="efName" maxlength="40" value="${esc(s.place || '')}" placeholder="¿Cómo se llama?"></label>
       ${s.out ? '<div class="hint">Ajusta las horas a lo que estuviste de verdad.</div>' : `<div class="dn-tipos ef-stay" role="group" aria-label="¿Sigues dentro?"><button type="button" data-stay="1" style="--fc:${P.hi}">Sigo dentro</button><button type="button" data-stay="0" style="--fc:${P.hi}">Ya me fui</button></div>`}
@@ -2160,7 +2168,7 @@ function tellAuto(s){
   box.innerHTML = `<div class="tcard rate-card auto-card">
     <div class="ttop"><span class="tstep">Fichaje cerrado solo</span></div>
     <div class="tbody">
-      <div class="rate-ico" style="--fc:${P.hi}">${svgI(s.t)}</div>
+      <div class="rate-ico" style="--fc:${P.hi}">${icoG(s.t)}</div>
       <h2>Tu último fichaje no se cerró</h2>
       <p class="auto-txt">Fichaste ${P.en}${s.place ? ' (' + esc(s.place) + ')' : ''} el ${esc(fmtNightLong(s.night))} y no desfichaste, así que te hemos contado</p>
       <div class="auto-big"><b>5</b><span>horas</span></div>
@@ -2176,7 +2184,7 @@ function askStill(s){
   box.innerHTML = `<div class="tcard rate-card">
     <div class="ttop"><span class="tstep">Fichaje cerrado solo</span></div>
     <div class="tbody">
-      <div class="rate-ico" style="--fc:${P.hi}">${svgI(s.t)}</div>
+      <div class="rate-ico" style="--fc:${P.hi}">${icoG(s.t)}</div>
       <h2>¿Sigues ${P.still}${s.place ? ' (' + esc(s.place) + ')' : ''}?</h2>
       <div class="hint">Llevabas 12 horas fichado sin desfichar, así que la app te desfichó y te contó 5 horas.</div>
       <div class="row" style="justify-content:center;gap:10px;margin-top:6px"><button class="btn" data-yes>Sí, sigo aquí</button><button class="btn ghost" data-no>No, ya me fui</button></div>
@@ -2214,7 +2222,7 @@ function askRating(s){
   box.innerHTML = `<div class="tcard rate-card">
     <div class="ttop"><span class="tstep">${P.rate} visitada</span><button class="tskip" data-x>Ahora no</button></div>
     <div class="tbody">
-      <div class="rate-ico" style="--fc:${P.hi}">${svgI(s.t)}</div>
+      <div class="rate-ico" style="--fc:${P.hi}">${icoG(s.t)}</div>
       <h2>¿Qué nota le das ${s.place ? 'a ' + esc(s.place) : 'al sitio'}?</h2>
       ${s.place ? '' : `<input class="txt" id="rateName" maxlength="40" placeholder="¿Cómo se llama el sitio?" aria-label="Nombre del sitio">
         ${sugg.length ? `<div class="rate-sugg">${sugg.map(n => `<button type="button" class="seg" data-name="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}`}
@@ -2344,7 +2352,7 @@ function askRestoRating(s){
   box.innerHTML = `<form class="tcard rate-card" id="crRateF" autocomplete="off">
     <div class="ttop"><span class="tstep">Comilona ${s.out ? 'terminada' : 'en marcha'}</span><button class="tskip" type="button" data-x>Ahora no</button></div>
     <div class="tbody">
-      <div class="rate-ico" style="--fc:${PLACES.resto.hi}">${svgI('resto')}</div>
+      <div class="rate-ico" style="--fc:${PLACES.resto.hi}">${icoG('resto')}</div>
       <h2>¿Qué tal ${s.place ? esc(s.place) : 'el restaurante'}?</h2>
       ${s.place ? '' : `<input class="txt" id="rateName" maxlength="40" placeholder="¿Cómo se llama el restaurante?" aria-label="Nombre del restaurante">
         ${sugg.length ? `<div class="rate-sugg">${sugg.map(n => `<button type="button" class="seg" data-name="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}`}
@@ -2444,7 +2452,7 @@ function addRestoManual(pre = {}){
   box.innerHTML = `<form class="tcard rate-card" id="crAddF" autocomplete="off">
     <div class="ttop"><span class="tstep">${fixed ? 'Yo también estuve' : 'Añadir restaurante'}</span><button class="tskip" type="button" data-x>Cancelar</button></div>
     <div class="tbody">
-      <div class="rate-ico" style="--fc:${PLACES.resto.hi}">${svgI('resto')}</div>
+      <div class="rate-ico" style="--fc:${PLACES.resto.hi}">${icoG('resto')}</div>
       <h2>${fixed ? `¿Estuviste en ${esc(fixed)}?` : '¿Dónde comisteis?'}</h2>
       <input class="txt" id="caName" maxlength="40" placeholder="Nombre del restaurante" aria-label="Nombre del restaurante" value="${esc(fixed)}" ${fixed ? 'hidden' : ''}>
       ${!fixed && sugg.length ? `<div class="rate-sugg">${sugg.map(n => `<button type="button" class="seg" data-name="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
@@ -5023,7 +5031,7 @@ function okupasHtml(){
   const block = (t, title, quip) => {
     const list = top(t); const P = PLACES[t]; const max = list[0]?.[1] || 1;
     return `<div class="card okupa" style="--fc:${P.hi}">
-      <div class="ok-head"><span class="ok-ico">${svgI(t)}</span><div><h3>${title}</h3><span class="hint">Horas fichadas ${t === 'bar' ? 'en bares' : 'en discotecas'}</span></div></div>
+      <div class="ok-head"><span class="ok-ico">${icoG(t)}</span><div><h3>${title}</h3><span class="hint">Horas fichadas ${t === 'bar' ? 'en bares' : 'en discotecas'}</span></div></div>
       ${list.length ? `<div class="ok-hero"><span class="ok-av">${av(list[0][0])}</span><div><b>${esc(list[0][0].name)}</b> ha pasado <b class="ok-big">${fmtLong(list[0][1])}</b> ${t === 'bar' ? 'en bares' : 'en discotecas'} ${when}.<div class="ok-quip">${quip}</div></div></div>
       <ol class="ok-list">${list.map(([p, ms], i) => `<li class="${p.id === me ? 'me' : ''}"><span class="ok-pos">${i + 1}</span><span class="ok-av2">${av(p)}</span><span class="ok-name"><b>${esc(p.name)}</b><span class="ok-bar"><i style="width:${Math.max(4, Math.round(ms / max * 100))}%"></i></span></span><span class="ok-t">${fmtLong(ms)}</span></li>`).join('')}</ol>`
       : `<p class="empty" style="padding:8px 0">Nadie ha fichado ${t === 'bar' ? 'en un bar' : 'en una discoteca'} ${when}. Sospechoso.</p>`}
@@ -5188,7 +5196,7 @@ function renderGroup(){
 }
 
 /* ================= TOP ================= */
-const CROWN = `<svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z" fill="#F2B33D" stroke="#7A5005" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
+const CROWN = '<img class="crown" src="iconos/corona.webp" alt="">';
 const periodFilter = r => { const nowK = tonightKey(); return {night: d => d.night === nowK, month: d => d.night.slice(0,7) === nowK.slice(0,7), all: () => true}[r]; };
 function renderTop(){
   const el = $('#view');
@@ -5234,7 +5242,7 @@ function renderTop(){
     ${nochesG().length && !(topRange === 'night' && rows.length) ? '<div class="sec"><button class="seg ct-abre" data-cuenta="todas">Ver las cuentas, noche a noche</button></div>' : ''}
     ${anoCuenta() ? `<div class="sec"><button class="seg ct-abre" data-cuenta="ano">La cuenta de ${anoCuenta()}</button></div>` : ''}
     ${awards.length ? `<div class="sec"><div class="sec-h"><h2>Premios</h2><span class="eyebrow">${esc(rangeLbl[topRange])}</span></div>
-      <div class="awards">${awards.map(a => { const d = DMAP[a.k] || PLACES[a.k]; return `<div class="award"><span class="medal" style="background:${d ? d.hi : '#F2B33D'}">${svgI(a.k)}</span><h3>${esc(a.title)}</h3><div class="w">${av(a.who)} ${esc(a.who.name)}</div><div class="why">${esc(a.why)}</div></div>`; }).join('')}</div></div>` : ''}
+      <div class="awards">${awards.map(a => { const d = DMAP[a.k] || PLACES[a.k]; return `<div class="award"><span class="medal" style="background:${d ? d.hi : '#F2B33D'}">${icoG(a.k)}</span><h3>${esc(a.title)}</h3><div class="w">${av(a.who)} ${esc(a.who.name)}</div><div class="why">${esc(a.why)}</div></div>`; }).join('')}</div></div>` : ''}
     <div class="sec board" style="padding-block:18px 22px">
       <h2 style="font-size:32px">Así puntúa el bar</h2>
       <div class="sub">Cuanto más fuerte, más puntos de pedo</div>
@@ -5333,7 +5341,7 @@ function renderBank(){
     ${nightsK.length ? `<div class="sec card chart-card" style="background:var(--surface);border-color:var(--line)">
       <h3>Índice La Ronda <span style="font-family:var(--font-mono);color:var(--gold);font-size:13px">LRDX</span></h3><p>Euros acumulados en la barra, noche a noche.</p>
       <div class="chart-box" style="height:220px"><canvas id="cBank"></canvas></div></div>` : ''}
-    ${byType.length ? `<div class="sec"><div class="sec-h"><h2>Cartera de gastos</h2></div><div class="bk-ladder">${byType.map(([d, n]) => `<div class="lad"><span class="e" style="color:${d.hi}">${svgI(d.k)}</span><span>${n} × ${esc(d.n)}</span><span class="p">${eur(n * PRICES[d.k])}</span></div>`).join('')}</div></div>` : ''}
+    ${byType.length ? `<div class="sec"><div class="sec-h"><h2>Cartera de gastos</h2></div><div class="bk-ladder">${byType.map(([d, n]) => `<div class="lad"><span class="e" style="color:${d.hi}">${icoG(d.k)}</span><span>${n} × ${esc(d.n)}</span><span class="p">${eur(n * PRICES[d.k])}</span></div>`).join('')}</div></div>` : ''}
     <div class="sec"><div class="sec-h"><h2>La escalera del capricho</h2><span class="eyebrow">${esc(who === 'tú' ? 'Tu progreso' : 'Progreso del grupo')}</span></div>
       ${(() => { const bi = best ? BUYS.indexOf(best) : -1; const got = BUYS.filter(x => x[0] <= total).length;
         const lo = bankLadderAll ? 0 : Math.max(0, bi - 5), hi = bankLadderAll ? BUYS.length : Math.min(BUYS.length, bi + 6);
@@ -5556,7 +5564,7 @@ function irACasa(){
 function enCasa(){
   if (!canWrite()) return;
   addItem('fichajes', 'casa'); vib([40, 60, 40]); render();
-  const s = sheet(`<div class="bar-sh vc-sh"><div class="sello vc-sello"><small>${esc(person(me)?.name || '')} · ${fmtTime(Date.now())}</small>Sano y salvo</div>
+  const s = sheet(`<div class="bar-sh vc-sh"><div class="vc-dib" aria-hidden="true">${icoG('moon')}${icoG('casa')}</div><div class="sello vc-sello"><small>${esc(person(me)?.name || '')} · ${fmtTime(Date.now())}</small>Sano y salvo</div>
     <p>Un vaso de agua y a dormir. Lo decimos en serio.</p>
     <button class="btn" data-agua>${svgI('agua')} Beberme un vaso de agua</button>
     <button class="btn ghost" data-decir>${svgI('share')} Decirlo en el grupo</button></div>`, {label:'Ya en casa'});
@@ -5675,13 +5683,13 @@ function momentoCard(){
   const m = momento(); momentoCard.q = m ? m.q + (m.k || '') : '';
   if (!m) return '';
   const card = (q, ico, b, small, btn, x = true) => `<div class="mom mom-${q}"><span class="mom-i">${ico}</span><span class="mom-t"><b>${b}</b><small>${small}</small></span>${btn}${x ? '<button class="mom-x" data-momx aria-label="Quitar esta tarjeta">×</button>' : ''}</div>`;
-  if (m.q === 'vuelta') return card('vuelta', svgI('casa'), 'De camino a casa', 'Avisa al llegar, que luego nos preocupamos.', '<button class="btn" data-casa="casa">Ya estoy en casa</button>', false);
+  if (m.q === 'vuelta') return card('vuelta', icoG('casa'), 'De camino a casa', 'Avisa al llegar, que luego nos preocupamos.', '<button class="btn" data-casa="casa">Ya estoy en casa</button>', false);
   if (m.q === 'sobre'){ const t = m.st.todo, n = t.reduce((a, p) => a + p.cards.length, 0);
     return `<div class="mom-w"><button class="pack-tease" data-mom="sobre"><span aria-hidden="true">${sbArt(t[0], true)}</span><span><b>${t.length === 1 ? 'Tienes un sobre sin abrir' : `Tienes ${t.length} sobres sin abrir`}</b><small>${plural(n, 'cromo', 'cromos')} esperándote en el Álbum</small></span><em>Abrir</em></button><button class="mom-x" data-momx aria-label="Quitar esta tarjeta">×</button></div>`; }
   if (m.q === 'cuenta'){ const fr = abiertas(m.k) ? frases(m.k).length : 0, r = tocaResaca(m.k) && !partes(m.k).some(x => x.pid === me);
     return card('cuenta', TIQUE_I, r ? 'Buenos días, o lo que sea' : fr ? `Se ${fr === 1 ? 'ha abierto 1 frase' : `han abierto ${fr} frases`} de anoche` : 'La cuenta de anoche está lista', r ? 'Parte de resaca y la cuenta de anoche.' : 'Siéntate antes de mirarla.', '<button class="btn sm" data-mom="cuenta">Ver</button>'); }
   if (m.q === 'ano') return card('cuenta', TIQUE_I, `La cuenta de ${m.y}`, 'Todo el año en un tique. Respira hondo.', '<button class="btn sm" data-mom="ano">Ver</button>');
-  return card('nota', svgI(m.s.t), `Te falta puntuar ${esc(m.s.place)}`, `Estuviste el ${fmtNight(m.s.night)}.`, '<button class="btn sm" data-mom="nota">Nota</button>');
+  return card('nota', icoG(m.s.t), `Te falta puntuar ${esc(m.s.place)}`, `Estuviste el ${fmtNight(m.s.night)}.`, '<button class="btn sm" data-mom="nota">Nota</button>');
 }
 function bindMomentoCard(el){
   const m = momento(), on = (q, fn) => { const b = el.querySelector(`[data-mom="${q}"]`); if (b) b.onclick = fn; }; if (!m) return;
