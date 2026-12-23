@@ -287,10 +287,17 @@ function pullDown(host, cardOf, close){
   const box = document.getElementById(id), btn = () => box.querySelector('.ttop .tskip:last-of-type');
   pullDown(box, () => btn() && box.querySelector('.tcard'), v => { const b = btn(); if (!b) return; shutV = v; try { b.click(); } finally { shutV = 0; } if (!box.hidden) box.querySelector('.tcard')?.style.removeProperty('transform'); });
 });
+// iOS, con la app en la pantalla de inicio, a veces calcula la pantalla más corta de lo que es y la barra de abajo se queda a media altura.
+// Si hay margen seguro arriba y abajo, la app ocupa la pantalla entera: lo que falte hasta el borde se baja (--bb).
+if (navigator.standalone){
+  const pr = document.createElement('i'); pr.style.cssText = 'position:fixed;inset:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)'; document.documentElement.appendChild(pr); let bb = 0, q = 0;
+  const mide = () => { q = 0; const c = getComputedStyle(pr), llena = parseFloat(c.paddingTop) > 0 && parseFloat(c.paddingBottom) > 0 && matchMedia('(orientation:portrait)').matches, d = Math.round(Math.max(screen.height, screen.width) - pr.getBoundingClientRect().height), n = llena && d > 4 && d < 130 ? d : 0; if (n !== bb){ bb = n; document.documentElement.style.setProperty('--bb', n + 'px'); } };
+  const pide = () => { q = q || setTimeout(mide, 60); }; mide(); [400, 1500].forEach(t => setTimeout(mide, t)); ['resize', 'orientationchange', 'pageshow', 'focusout'].forEach(e => addEventListener(e, pide)); addEventListener('scroll', pide, {passive:true}); document.addEventListener('visibilitychange', pide);
+}
 // el teclado del móvil tapa lo que hay debajo: --kb es su altura y las hojas suben ese tanto
 if (window.visualViewport){
   const vv = visualViewport; let kb = 0;
-  const upd = () => { const h = vv.scale > 1.05 ? 0 : Math.round(innerHeight - vv.height - vv.offsetTop), n = h > 80 ? h : 0; if (n !== kb){ kb = n; document.documentElement.style.setProperty('--kb', n + 'px'); } };
+  const upd = () => { const h = vv.scale > 1.05 ? 0 : Math.round(innerHeight - vv.height - vv.offsetTop), n = h > 80 ? h : 0; if (n !== kb){ if (!n) setTimeout(() => { scrollBy(0, 1); scrollBy(0, -1); }, 60); kb = n; document.documentElement.style.setProperty('--kb', n + 'px'); } }; // al cerrarse, un empujón para que lo fijo vuelva a su sitio
   vv.addEventListener('resize', upd); vv.addEventListener('scroll', upd);
 }
 
@@ -912,39 +919,39 @@ const PZ_G = {
   pizza:'M3 6c6-3 12-3 18 0l-9 15zM10 10h.01M14 11h.01M12 15h.01'};
 const PZ_DE = {bar:['jarra', 'dado', 'copa'], disco:['nota', 'estrella', 'rayo'], resto:['tenedor', 'vino', 'pizza']}, PZ_K = ['bar', 'disco', 'resto'], PZ_AIRE = 44; // PZ_AIRE: lo que sube el lienzo por encima, para la estela
 let pzP = null;
-const plazaHtml = (t, am = {}) => `<div class="plz${t ? ' mini elegido' : ' cielo'}" id="${t ? 'plzHoja' : 'plz'}"${t ? ` data-de="${t}"` : ''}><canvas class="plz-cv" aria-hidden="true"></canvas>
+const plazaHtml = t => `<div class="plz${t ? ' mini elegido' : ''}" id="${t ? 'plzHoja' : 'plz'}"${t ? ` data-de="${t}"` : ''}><canvas class="plz-cv" aria-hidden="true"></canvas>
   <div class="plz-base" role="group" aria-label="Tipo de sitio"><svg class="plz-suelo" viewBox="0 0 360 70" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="pzA" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#33206A"/><stop offset="1" stop-color="#6A40B4"/></linearGradient><linearGradient id="pzB" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#4B2A8C"/><stop offset="1" stop-color="#24124C"/></linearGradient></defs>
     <path d="M26 0H334L360 26H0Z" fill="url(#pzA)"/><path d="M14 13H346" stroke="#FFD35A" stroke-width="2.5" stroke-dasharray="16 13" opacity=".55"/><path d="M0 26H360V54Q360 70 344 70H16Q0 70 0 54Z" fill="url(#pzB)"/><path d="M0 26.500H360" stroke="#FF4FA3" stroke-width="2"/></svg>
-    ${PZ_K.map(k => { const P = PLACES[k]; return `<button type="button" class="plz-s" data-t="${k}" style="--fc:${P.hi}" aria-label="${t ? P.n : P.f}"${t ? ` aria-pressed="${t === k}"` : ''}><span class="plz-g">${icoG(k)}${am[k] ? `<span class="plz-am" aria-hidden="true">${am[k].slice(0, 3).map(p => `<i>${av(p)}</i>`).join('')}</span>` : ''}</span><b>${t || k !== 'disco' ? P.n : 'Disco'}</b></button>`; }).join('')}</div>
+    ${PZ_K.map(k => { const P = PLACES[k]; return `<button type="button" class="plz-s" data-t="${k}" style="--fc:${P.hi}" aria-label="${t ? P.n : P.f}"${t ? ` aria-pressed="${t === k}"` : ''}><span class="plz-g">${icoG(k)}</span><b>${P.n}</b></button>`; }).join('')}</div>
   <div class="plz-pin" data-nodrag aria-hidden="true"><div class="plz-gota"><svg viewBox="0 0 56 70"><path d="M28 70C24 58 3 47 3 27a25 25 0 0 1 50 0C53 47 32 58 28 70Z"/></svg><span>${av(person(me))}</span></div></div></div>`;
 function plaza(el, o){
   if (!el) return;
   const mini = el.classList.contains('mini'), base = el.querySelector('.plz-base'), bs = [...el.querySelectorAll('.plz-s')], pin = el.querySelector('.plz-pin'), cv = el.querySelector('.plz-cv'), cx = cv.getContext('2d');
   pzP = pzP || Object.fromEntries(Object.entries(PZ_G).map(([k, d]) => [k, new Path2D(d)]));
-  const TECHO = {bar:.1, disco:.1, resto:.17};
+  const calle = el.classList.contains('cielo'), TECHO = calle ? {bar:.03, disco:.02, resto:.05} : {bar:.1, disco:.1, resto:.17};
   let W = 0, H = 0, pw = 0, ph = 0, pts = [], ox = 0, oy = 0, st = mini ? 'clavado' : 'aire', i = mini ? PZ_K.indexOf(el.dataset.de) : -1, cerca = -1, raf = 0, last = 0, fl = null, wave = null, cola = [], g = null, tm = 0, x = 0, y = 0, lean = 0;
   const S = {ang:[0, 0], yb:[0, 0], q:[0, 0], h:[[0, 0], [0, 0], [0, 0]], e:[[0, 0], [0, 0], [0, 0]]}; // muelles: [valor, velocidad]
   const mide = () => {
     W = el.clientWidth; H = el.clientHeight; pw = pin.offsetWidth; ph = pin.offsetHeight; ox = W / 2; oy = base.offsetTop + base.offsetHeight * .8;
     pts = bs.map((b, n) => { const im = b.firstElementChild; return {x:base.offsetLeft + b.offsetLeft + b.offsetWidth / 2, y:base.offsetTop + b.offsetTop + im.offsetTop + im.offsetHeight * TECHO[PZ_K[n]]}; });
   };
-  const reposo = () => ({x:W / 2, y:pts[1].y - (el.classList.contains('cielo') ? 5 : 14)});
-  const sobre = n => { const a = S.ang[0] * Math.PI / 180, dx = pts[n].x - ox, dy = pts[n].y + S.h[n][0] - oy; return {x:ox + dx * Math.cos(a) - dy * Math.sin(a), y:oy + dx * Math.sin(a) + dy * Math.cos(a) + S.yb[0]}; };
+  const reposo = () => ({x:W / 2, y:pts[1].y - (calle ? 6 : 14)});
+  const sobre = n => { if (calle) return {x:pts[n].x, y:pts[n].y + S.h[n][0]}; const a = S.ang[0] * Math.PI / 180, dx = pts[n].x - ox, dy = pts[n].y + S.h[n][0] - oy; return {x:ox + dx * Math.cos(a) - dy * Math.sin(a), y:oy + dx * Math.sin(a) + dy * Math.cos(a) + S.yb[0]}; };
   const muelle = (s, to, k, c, dt) => { s[1] += (-(s[0] - to) * k - s[1] * c) * dt; s[0] += s[1] * dt; };
   const color = n => pin.style.setProperty('--pc', n < 0 ? '#FF4FA3' : PLACES[PZ_K[n]].hi);
   const marca = n => bs.forEach((b, m) => { b.classList.toggle('on', m === n); if (mini) b.setAttribute('aria-pressed', String(m === n)); });
   function pinta(now){
     const q = S.q[0];
-    base.style.transform = `translateY(${S.yb[0].toFixed(2)}px) rotate(${S.ang[0].toFixed(3)}deg)`;
+    base.style.transform = calle ? '' : `translateY(${S.yb[0].toFixed(2)}px) rotate(${S.ang[0].toFixed(3)}deg)`; // en la portada la calle es el suelo de la escena: no se mueve
     bs.forEach((b, n) => { b.firstElementChild.style.transform = `translateY(${S.h[n][0].toFixed(2)}px) scale(${(1 - S.e[n][0] * .6).toFixed(3)},${(1 + S.e[n][0]).toFixed(3)})`; });
     pin.style.transform = `translate(${(x - pw / 2).toFixed(2)}px,${(y - ph).toFixed(2)}px) rotate(${lean.toFixed(2)}deg) scale(${Math.pow(1 + q, -.7).toFixed(3)},${(1 + q).toFixed(3)})`;
     // fondo: iconos apagados, y la onda que los enciende
     cx.clearRect(0, -PZ_AIRE, W, H + PZ_AIRE); cx.lineWidth = 1.8; cx.lineCap = cx.lineJoin = 'round';
     const C = 34, nx = Math.ceil(W / C), x0 = (W - nx * C) / 2, r = wave ? (now - wave.t) * .42 : 0, kind = wave ? PZ_DE[wave.k] : null;
     for (let f = 0; f * C < H + PZ_AIRE; f++) for (let c = 0; c < nx; c++){
-      const px = x0 + (c + .5) * C, py = (f + .5) * C - PZ_AIRE, sd = (f * 5 + c * 7) % 9; let a = .055, gl = PZ_DE[PZ_K[sd % 3]][(sd / 3) | 0], z = .6;
-      if (wave){ const d = r - Math.hypot(px - wave.x, py - wave.y); if (d > 0){ const v = Math.exp(-d / 95); gl = kind[sd % 3]; a = .055 + .95 * v; z = .6 + .22 * Math.exp(-d / 34); } }
-      cx.globalAlpha = a; cx.strokeStyle = a > .06 ? PLACES[wave.k].hi : '#fff'; cx.save(); cx.translate(px, py); cx.scale(z, z); cx.translate(-12, -12); cx.stroke(pzP[gl]); cx.restore();
+      const px = x0 + (c + .5) * C, py = (f + .5) * C - PZ_AIRE, sd = (f * 5 + c * 7) % 9; let a = calle ? 0 : .055, gl = PZ_DE[PZ_K[sd % 3]][(sd / 3) | 0], z = .6;
+      if (wave){ const d = r - Math.hypot(px - wave.x, py - wave.y); if (d > 0){ const v = Math.exp(-d / 95); gl = kind[sd % 3]; a = (calle ? 0 : .055) + .95 * v; z = .6 + .22 * Math.exp(-d / 34); } }
+      if (a < .01) continue; cx.globalAlpha = a; cx.strokeStyle = a > .06 ? PLACES[wave.k].hi : '#fff'; cx.save(); cx.translate(px, py); cx.scale(z, z); cx.translate(-12, -12); cx.stroke(pzP[gl]); cx.restore();
     }
     if (cola.length > 1){ cx.fillStyle = pin.style.getPropertyValue('--pc'); cola.forEach((p, n) => { const u = (n + 1) / cola.length; cx.globalAlpha = .5 * u; cx.beginPath(); cx.arc(p.x, p.y, pw * .4 * u * u + 1, 0, 7); cx.fill(); }); }
     cx.globalAlpha = 1;
@@ -1350,7 +1357,7 @@ const GL = (() => {
   let pour = null, drops = [], bubs = [], first = true, tip = null, ice = {}, esp = 1;
   const rnd = Math.random, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const shape = () => { // vaso de caña, a la derecha de la portada
-    const gh = Math.min(236, H - 114), top = H - gh - 26, w1 = Math.min(142, W * .38), w2 = w1 * .7, cx = W - w1 / 2 - 24;
+    const gh = Math.min(214, H - 104), top = H - gh - 43, w1 = Math.min(132, W * .335), w2 = w1 * .7, cx = W - w1 / 2 - 24;
     return {top, bot:top + gh, cx, w1, w2, gh, half:y => (w2 + (w1 - w2) * (1 - (y - top) / gh)) / 2};
   };
   const path = (c, g, k = 0) => { c.beginPath(); c.moveTo(g.cx - g.w1/2 + k, g.top); c.lineTo(g.cx + g.w1/2 - k, g.top); c.lineTo(g.cx + g.w2/2 - k, g.bot - 10); c.quadraticCurveTo(g.cx + g.w2/2 - k, g.bot - k, g.cx + g.w2/2 - 12, g.bot - k); c.lineTo(g.cx - g.w2/2 + 12, g.bot - k); c.quadraticCurveTo(g.cx - g.w2/2 + k, g.bot - k, g.cx - g.w2/2 + k, g.bot - 10); c.closePath(); };
@@ -1474,23 +1481,21 @@ const VC_SCENE = (() => {
   const lit = blds.flatMap(([x,w,h], i) => Array.from({length:Math.floor(h/9)}, (_, j) => (i + j) % 3 ? `<rect x="${x + 3 + (j % 2) * (w/2 - 1)}" y="${152 - h + 5 + j*8}" width="2.4" height="3"/>` : '')).join('');
   const starsSky = Array.from({length:26}, (_, i) => `<circle cx="${((i*137.5 + (i*i*31) % 57) % 400).toFixed(1)}" cy="${((i*i*17 + i*29) % 72 + 4)}" r="${i % 4 ? .7 : 1.2}"/>`).join('');
   const refl = [0,1,2,3,4,5].map(i => `<rect x="${262 - 50 + i*8}" y="${156 + i*8}" width="${100 - i*16}" height="${2.4 - i*.25}" rx="1.2"/>`).join('');
-  return `<svg class="scene" viewBox="0 0 400 215" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  return `<svg class="scene" viewBox="0 0 400 302" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <defs>
       <linearGradient id="vcSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0D0A3A"/><stop offset=".3" stop-color="#36198A"/><stop offset=".52" stop-color="#B01F8F"/><stop offset=".63" stop-color="#FF4F7E"/><stop offset=".72" stop-color="#FF9A3D"/></linearGradient>
       <linearGradient id="vcSun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFEF85"/><stop offset=".55" stop-color="#FF9A3D"/><stop offset="1" stop-color="#FF3D8B"/></linearGradient>
-      <linearGradient id="vcSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6A1B7E"/><stop offset=".45" stop-color="#2A0D52"/><stop offset="1" stop-color="#0A0522"/></linearGradient>
-      <linearGradient id="vcShade" x1="0" y1="0" x2="0" y2="1"><stop offset=".45" stop-color="#07021A" stop-opacity="0"/><stop offset="1" stop-color="#07021A" stop-opacity=".78"/></linearGradient>
+      <linearGradient id="vcSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8C2A8E"/><stop offset=".3" stop-color="#4E1E80"/><stop offset=".72" stop-color="#26105A"/></linearGradient>
       <mask id="vcCut"><rect width="400" height="215" fill="#fff"/><g fill="#000">${[[112,1.6],[121,2.4],[129,3.2],[136,4],[143,4.8]].map(([y,h]) => `<rect x="0" y="${y}" width="400" height="${h}"/>`).join('')}</g></mask>
     </defs>
     <rect width="400" height="215" fill="url(#vcSky)"/>
     <g fill="#fff" opacity=".75">${starsSky}</g>
     <circle cx="262" cy="112" r="56" fill="url(#vcSun)" mask="url(#vcCut)"/>
     <g fill="#1A0A3E">${sky}</g><g fill="#FFC27A" opacity=".75">${lit}</g>
-    <rect y="151" width="400" height="64" fill="url(#vcSea)"/>
+    <rect y="151" width="400" height="151" fill="url(#vcSea)"/>
     <rect y="150.5" width="400" height="1.2" fill="#FF9AC8" opacity=".7"/>
-    <g fill="#FF9A5A" opacity=".75">${refl}</g>
-    <g fill="#090319">${palm(30, 222, 168, 26, 1.15)}${palm(78, 230, 120, -14, .8)}${palm(376, 224, 150, -30, 1.05)}</g>
-    <rect width="400" height="215" fill="url(#vcShade)"/>
+    <g fill="#FF9A5A" opacity=".55">${refl}</g>
+    <g fill="#090319">${palm(14, 156, 92, -4, .8)}${palm(388, 156, 104, -18, .95)}</g>
   </svg>`;
 })();
 /* ================= MI BARRA ================= */
@@ -1552,19 +1557,21 @@ function nivelUp(lv){
 // la barra de nivel sale siempre de donde estaba. Al subir de nivel hay escena: se llena, cae la estrella y entonces se anuncia
 let levelUp = null, lastBar = null;
 const heroSeen = () => { const g = $('#glass'); return !!g && g.getBoundingClientRect().bottom > 160; };
+// La Jarra anda por la barra de progreso, dando saltitos
+const anda = (a, b, ms, o = {}) => { const m = $('.bh-mas'); if (!m || !m.animate) return; const X = p => { m.style.setProperty('--p', p); return m.offsetLeft; }, x1 = X(b), x0 = X(a) - x1; X(b); if (Math.abs(x0) < 1) return; const n = 2 * Math.max(1, Math.round(ms / 230)); m.animate(Array.from({length:n + 1}, (_, i) => ({transform:`translate(${(x0 * (1 - i / n)).toFixed(1)}px,${i % 2 ? -9 : 0}px) rotate(${i % 2 ? (i % 4 === 1 ? 7 : -7) : 0}deg)`, easing:i % 2 ? 'ease-in' : 'ease-out'})), {duration:ms, fill:'backwards', ...o}); };
 const barRun = (el, a, b, ms, o = {}) => el.animate([{transform:`scaleX(${a})`}, {transform:`scaleX(${b})`}], {duration:ms, easing:EASE, fill:'backwards', ...o});
 function playBar(lv, progress){
   const was = lastBar, L = levelUp; levelUp = null; lastBar = {lv, progress, me, night:tonightKey()};
   const bar = $('.bh-prog .prog i'); if (!bar || RM || !bar.animate || !was || was.me !== me || was.night !== lastBar.night) return;
-  if (!L){ if (was.lv === lv && was.progress !== progress) barRun(bar, was.progress, progress, 520); else if (was.lv > lv) barRun(bar, 1, progress, 520); return; }
+  if (!L){ const de = was.lv > lv ? 1 : was.progress; if (was.lv >= lv && de !== progress){ barRun(bar, de, progress, 620); anda(de, progress, 620); } return; }
   const nm = $('.bh-lv'), stars = [...document.querySelectorAll('.bh .vc-stars > span')], n0 = VC_WANTED[L.from] ?? 5, fresh = stars.slice(n0, VC_WANTED[L.to] ?? 5);
   const name = nm.textContent; nm.textContent = LEVELS[L.from][1]; fresh.forEach(e => { e.className = 'off'; });
-  const goal = $('.bh-prog > span'), goalHtml = goal.innerHTML; goal.innerHTML = `Pasas a <b>${esc(LEVELS[L.to][1])}</b>`;
+  const goal = $('.bh-goal'), goalHtml = goal.innerHTML; goal.innerHTML = `Pasas a <b>${esc(LEVELS[L.to][1])}</b>`;
   const mas = $('.bh-mas'); if (mas) mas.innerHTML = nvImg(L.from); // la nueva no se enseña hasta la escena
   holdAnim(1500);
   const live = () => bar.isConnected, wait = ms => new Promise(ok => setTimeout(ok, ms));
   (async () => {
-    barRun(bar, was.progress, 1, 420, {delay:260, fill:'both', easing:'cubic-bezier(.5,0,.3,1)'}); await wait(680);
+    barRun(bar, was.progress, 1, 420, {delay:260, fill:'both', easing:'cubic-bezier(.5,0,.3,1)'}); anda(was.progress, 1, 420, {delay:260, fill:'both'}); if (mas) mas.style.setProperty('--p', 1); await wait(680);
     if (live()){
       bar.parentElement.animate([{transform:'none', opacity:1}, {transform:'scale(1.04,2.1)', opacity:1, offset:.3}, {transform:'none', opacity:1}], {duration:300, easing:'ease-out'});
       fresh.forEach((e, i) => { e.className = 'on'; e.animate([{transform:'scale(3.2) rotate(-50deg)', opacity:0}, {transform:'scale(.8) rotate(6deg)', opacity:1, offset:.65}, {transform:'none', opacity:1}], {duration:380, delay:i * 90, easing:'cubic-bezier(.3,.7,.4,1)', fill:'backwards'}); });
@@ -1573,24 +1580,45 @@ function playBar(lv, progress){
     await wait(fresh.length ? 300 : 120);
     if (live()){ nm.textContent = name; nm.animate([{transform:'skewX(-6deg) translateY(12px) scale(1.25)', opacity:0}, {transform:'skewX(-6deg)', opacity:1}], {duration:320, easing:'cubic-bezier(.2,1.4,.4,1)'}); }
     nivelUp(L.to); if (mas) setTimeout(() => { mas.innerHTML = nvImg(L.to); }, 400);
-    if (live()){ bar.getAnimations().forEach(a => a.cancel()); goal.innerHTML = goalHtml; barRun(bar, 0, progress, 600, {delay:120}); }
+    if (live()){ bar.getAnimations().forEach(a => a.cancel()); goal.innerHTML = goalHtml; barRun(bar, 0, progress, 600, {delay:120}); if (mas){ mas.getAnimations().forEach(a => a.cancel()); mas.style.setProperty('--p', progress.toFixed(3)); } }
   })();
 }
+/* Las tres fachadas de la portada: el paseo marítimo de noche. Cada una es el botón de fichar en ese tipo de sitio */
+const FACHA = (() => {
+  const ne = (d, c, w = 2) => `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}" stroke="${c}" stroke-width="${w * 3}" opacity=".28"/><path d="${d}" stroke="${c}" stroke-width="${w}"/><path d="${d}" stroke="#fff" stroke-width="${w * .38}" opacity=".9"/></g>`;
+  const gr = (id, a, b) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`, luz = gr('fcL', '#FFF0B8', '#FF9A45');
+  const toldo = (x, y, w, n, c) => Array.from({length:n}, (_, i) => { const a = w / n, X = x + i * a; return `<path d="M${X} ${y}h${a}v8a${a / 2} ${a / 2} 0 0 1-${a} 0z" fill="${i % 2 ? '#FFF6E6' : c}"/>`; }).join('');
+  const svg = (d, b) => `<svg class="fa" viewBox="0 0 90 118" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><defs>${luz}${d}</defs>${b}</svg>`;
+  return {
+    bar:svg(gr('fcB', '#FF7F8C', '#8E2C78') + gr('fcB2', '#FFB59A', '#E2597E'), `<path d="M20 45V37h9v-5h32v5h9v8z" fill="url(#fcB2)"/><rect x="5" y="44" width="80" height="74" fill="url(#fcB)"/><rect x="1" y="42" width="88" height="6" rx="1.5" fill="#FFC9A8"/>
+      ${ne('M36 12h15v15a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3zM51 15h4a3 3 0 0 1 3 3v4a3 3 0 0 1-3 3h-4M36 12a4 4 0 0 1 2-6 5 5 0 0 1 9 0 4 4 0 0 1 4 6M41 17v8M46 17v8', '#FFC23D', 1.9)}
+      <rect x="11" y="84" width="42" height="25" rx="1.5" fill="url(#fcL)"/><path d="M11 100h42" stroke="#7A3A2A" stroke-width="2.4"/><g fill="#7A3A2A"><path d="M16 99v-7l1.500-2v-3h2v3l1.500 2v7zM25 99v-5h5v5zM34 99v-8l1.300-2v-2h2v2l1.300 2v8zM43 99v-5h5v5z"/></g><path d="M32 84v25" stroke="#FFE3C2" stroke-width="1.6"/><rect x="59" y="83" width="19" height="35" rx="1.500" fill="#4B1548"/><rect x="62" y="87" width="13" height="16" rx="1" fill="url(#fcL)"/><circle cx="74" cy="108" r="1.300" fill="#FFD25E"/>
+      ${toldo(4, 70, 82, 9, '#E8384F')}`),
+    disco:svg(gr('fcD', '#8E6BFF', '#33207E') + gr('fcD2', '#B79CFF', '#4F2FA8') + gr('fcD3', '#FF8AE2', '#8A22B4'), `<g opacity=".2"><path d="M45 14L6-6h20z" fill="#3DF2F5"/><path d="M45 14L64-6h20z" fill="#FF4FA3"/></g><path d="M9 118V46a9 9 0 0 1 9-9h54a9 9 0 0 1 9 9v72z" fill="url(#fcD)"/><path d="M29 118V34a6 6 0 0 1 6-6h20a6 6 0 0 1 6 6v84z" fill="url(#fcD2)"/>
+      <circle cx="45" cy="15" r="11.500" fill="#DCE4FF"/><path d="M45 3.500a11.500 11.500 0 0 1 0 23z" fill="#9AA6E8"/><g fill="none" stroke="#6D74C4" stroke-width=".9"><path d="M34 11h22M33.500 15h23M34 19h22M45 3.500v23M39 5c-3 6-3 14 0 20M51 5c3 6 3 14 0 20"/></g><circle cx="41" cy="10" r="2.200" fill="#fff"/><path d="M58 4l1 2.500 2.500 1-2.500 1-1 2.500-1-2.500-2.500-1 2.500-1zM30 18l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" fill="#fff"/>
+      ${ne('M16 76v36M23 76v36M67 76v36M74 76v36', '#3DF2F5', 1.8)}<path d="M33 118V92a12 12 0 0 1 24 0v26z" fill="url(#fcD3)"/>${ne('M33 117V92a12 12 0 0 1 24 0v25', '#FF4FA3', 1.8)}<path d="M41 118V97a4 4 0 0 1 8 0v21z" fill="#2A0D52"/><path d="M36 118l2-3h14l2 3z" fill="#E8384F"/>`),
+    resto:svg(gr('fcR', '#43D6C6', '#17607F') + gr('fcR2', '#8DF0DC', '#2FA7AE'), `<path d="M18 45a27 13 0 0 1 54 0z" fill="url(#fcR2)"/><rect x="5" y="44" width="80" height="74" fill="url(#fcR)"/><rect x="1" y="42" width="88" height="6" rx="1.500" fill="#D5FFF0"/>
+      ${ne('M29 27h32M32 25a13 13 0 0 1 26 0M45 12V9M20 8v7a3 3 0 0 0 6 0V8M23 8v20M70 28V8c-4 3-4.500 8-4 13h4', '#FF8A66', 1.9)}
+      <g fill="url(#fcL)"><path d="M10 111V93a9 9 0 0 1 18 0v18zM62 111V93a9 9 0 0 1 18 0v18z"/></g><g fill="#1B4A5E"><path d="M13 103h12v1.800h-5V111h-2v-6.200h-5zM65 103h12v1.800h-5V111h-2v-6.200h-5z"/></g><path d="M34 118V94a11 11 0 0 1 22 0v24z" fill="#0E3A50"/><path d="M38 118V95a7 7 0 0 1 14 0v23z" fill="url(#fcL)"/><path d="M45 88v30" stroke="#0E3A50" stroke-width="1.800"/>${toldo(4, 70, 82, 9, '#FF6F59')}
+      <path d="M5 118c-3-6-1-10 2-11 3 1 5 5 2 11zM81 118c-3-6-1-10 2-11 3 1 5 5 2 11z" fill="#4FBF6B"/>`)
+  };
+})();
+const rotulo = k => ({bar:'Bar', disco:'Disco', resto:'Restaurante'})[k];
+const calleHtml = am => `<div class="plz cielo" id="plz"><canvas class="plz-cv" aria-hidden="true"></canvas><div class="plz-base" role="group" aria-label="¿Dónde estás? Toca para fichar">${PZ_K.map((k, n) => `<button type="button" class="plz-s" data-t="${k}" style="--fc:${PLACES[k].hi};--i:${n}" aria-label="${PLACES[k].f}"><span class="plz-g">${FACHA[k]}<b>${rotulo(k)}</b>${am[k] ? `<span class="plz-am" aria-hidden="true">${am[k].slice(0, 3).map(p => `<i>${av(p)}</i>`).join('')}</span>` : ''}</span></button>`).join('')}</div>
+  <div class="plz-pin" data-nodrag aria-hidden="true"><div class="plz-gota"><svg viewBox="0 0 56 70"><path d="M28 70C24 58 3 47 3 27a25 25 0 0 1 50 0C53 47 32 58 28 70Z"/></svg><span>${av(person(me))}</span><em>Fichar</em></div></div></div>`;
 // la portada: arriba se ficha (o se ve dónde estás), abajo La Jarra y la barra, y a la derecha el vaso
 function heroHtml(pts, lv, next, progress){
   const s = openSession(me), title = s ? (s.place || PLACES[s.t]?.n || 'De fiesta') : '¿Dónde estás?', fr = friendsInside(), am = {}; fr.forEach(([p, x]) => (am[x.t] = am[x.t] || []).push(p));
-  const kick = s ? PLACES[s.t].kick : fr.length ? `${nombres(fr.map(x => x[0]))} ya ${fr.length > 1 ? 'han' : 'ha'} fichado` : 'Toca un sitio y fichas';
   const con = s ? people.filter(p => { const o = p.id !== me && openSession(p.id); return o && o.t === s.t && placeKey(o.place) === placeKey(s.place); }) : [];
   return `<section class="bh" aria-label="Tu noche">${VC_SCENE}<div class="bh-fade"></div>
     <canvas class="bh-cv" id="glass" role="img" aria-label="Tu vaso, lleno al ${Math.round(Math.min(1, pts / GLASS_MAX) * 100)}%. ${fmtPts(pts)} puntos"></canvas>
-    <button class="bh-ti" id="whereBtn" style="--n:${Math.max(12, title.length)}" aria-label="${s ? `Estás en ${esc(title)}. Cambiar de sitio o desfichar` : '¿Dónde estás? Fichar en un sitio'}"><small>${esc(kick)}</small><b>${esc(title)}</b></button>
+    <button class="bh-ti" id="whereBtn" style="--n:${Math.max(12, title.length)}" aria-label="${s ? `Estás en ${esc(title)}. Cambiar de sitio` : '¿Dónde estás? Fichar en un sitio'}"><b>${esc(title)}</b>${s ? '<span>Cambiar</span>' : ''}</button>
     <div class="bh-fi${s ? ' en' : ''}"${s ? ` style="--fc:${PLACES[s.t].hi}"` : ''}>${s ? `
-      <button class="bh-lo" data-donde aria-label="Cambiar de sitio"><span class="bh-ed">${icoG(s.t)}<span class="plz-gota" aria-hidden="true"><svg viewBox="0 0 56 70"><path d="M28 70C24 58 3 47 3 27a25 25 0 0 1 50 0C53 47 32 58 28 70Z"/></svg><span>${av(person(me))}</span></span></span>
-        <span class="bh-cl"><small><i class="pulse-dot"></i>Dentro</small><b data-since="${s.ts}">${clock(Date.now() - s.ts)}</b>${con.length ? `<span class="bh-co" aria-label="Con ${esc(nombres(con))}">${con.slice(0, 4).map(p => `<i>${av(p)}</i>`).join('')}</span>` : `<em>desde las ${fmtTime(s.ts)}</em>`}</span></button>
-      <div class="bh-bt"><button class="bh-out" id="fOut">Desfichar</button><button class="bh-mv" id="fMove" aria-label="Cambiar de sitio">Cambiar</button></div>` : plazaHtml(null, am)}</div>
-    <span class="bh-mas" aria-hidden="true">${nvImg(lv)}</span><div class="bh-lv">${esc(LEVELS[lv][1])}</div>
+      <button class="bh-ed" data-donde aria-label="Cambiar de sitio">${FACHA[s.t]}<b>${rotulo(s.t)}</b><span class="plz-gota" aria-hidden="true"><svg viewBox="0 0 56 70"><path d="M28 70C24 58 3 47 3 27a25 25 0 0 1 50 0C53 47 32 58 28 70Z"/></svg><span>${av(person(me))}</span></span>${con.length ? `<span class="plz-am" aria-label="Con ${esc(nombres(con))}">${con.slice(0, 3).map(p => `<i>${av(p)}</i>`).join('')}</span>` : ''}</button>
+      <div class="bh-cl"><small><i class="pulse-dot"></i>Desde las ${fmtTime(s.ts)}</small><b data-since="${s.ts}">${clock(Date.now() - s.ts)}</b><button class="bh-out" id="fOut">Desfichar</button></div>` : calleHtml(am)}</div>
+    <span class="bh-mas" aria-hidden="true" style="--p:${progress.toFixed(3)}">${nvImg(lv)}</span>
     <div class="bh-prog"><div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(progress * 100)}"><i style="transform:scaleX(${progress.toFixed(3)})"></i></div>
-      <span>${next ? `<b>${fmtPts(next[0] - pts)}</b> ${next[0] - pts === 1 ? 'pt' : 'pts'} para <b>${esc(next[1])}</b>` : 'Nivel máximo. No hay más.'}</span></div></section>`;
+      <div class="bh-pie"><b class="bh-lv">${esc(LEVELS[lv][1])}</b><span class="bh-goal">${next ? `<b>${fmtPts(next[0] - pts)}</b> ${next[0] - pts === 1 ? 'pt' : 'pts'} para <b>${esc(next[1])}</b>` : 'Nivel máximo. No hay más.'}</span></div></div></section>`;
 }
 /* ================= LA RUEDA DE BEBIDAS =================
    Las bebidas van de pie sobre el canto de una rueda. Arrastras, gira con inercia y la del centro manda.
