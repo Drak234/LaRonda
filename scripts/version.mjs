@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 const strip = s => s.replace(/\?v=[\w-]+/g, '?v=').replace(/const VERSION = '[^']*'/, "const VERSION = ''");
-const files = ['css/app.css', 'js/app.js', 'index.html', 'sw.js', 'config.js', 'vendor/firebase-app-compat.js', 'vendor/firebase-firestore-compat.js'];
+const files = ['css/app.css', 'js/app.js', 'js/ciudad.js', 'index.html', 'sw.js', 'config.js', 'vendor/firebase-app-compat.js', 'vendor/firebase-firestore-compat.js'];
 const h = createHash('sha256'); files.forEach(f => h.update(strip(fs.readFileSync(f, 'utf8'))));
 const v = h.digest('hex').slice(0, 10);
 fs.writeFileSync('index.html', fs.readFileSync('index.html', 'utf8').replace(/((?:app\.css|app\.js)\?v=)[\w-]+/g, `$1${v}`));

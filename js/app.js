@@ -1246,7 +1246,7 @@ const VIEWS = {
   top:{n:'El top', hub:'cuadrilla', theme:'mesa', i:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>'},
   fotos:{n:'Snapmatic', hub:'snap', theme:'snap', i:'<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>'},
   album:{n:'Álbum', hub:'album', theme:'album', i:'<rect x="3" y="5" width="11" height="15" rx="2"/><path d="M14 7.5l4.6 1.4a1.6 1.6 0 0 1 1.1 2l-3 9.6a1.6 1.6 0 0 1-2 1.1L11 20.6"/><path d="M6.5 15.5h4"/>'},
-  tabernia:{n:'Tabernia', hub:'album', theme:'fantasy', i:'<path d="M4 21V9l2-1V4h2v2h2V4h4v2h2V4h2v4l2 1v12z"/><path d="M10 21v-4a2 2 0 0 1 4 0v4"/>'},
+  tabernia:{n:'Tabernia', hub:'album', theme:'urbe', i:'<path d="M4 21V9l2-1V4h2v2h2V4h4v2h2V4h2v4l2 1v12z"/><path d="M10 21v-4a2 2 0 0 1 4 0v4"/>'},
   comer:{n:'Comilonas', hub:'album', theme:'gastro', i:'<path d="M5 3v5a2.5 2.5 0 0 0 5 0V3M7.5 3v18"/><path d="M18 21V3c-2.4 1.3-3.8 3.9-3.8 7v4.2H18"/>'},
   casino:{n:'Casino', hub:'vicio', theme:'casino', i:'<rect x="3" y="3" width="13" height="13" rx="3"/><path d="M16 8h2a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-7a3 3 0 0 1-3-3v-2"/><circle cx="7.5" cy="7.5" r=".9" fill="currentColor"/><circle cx="11.5" cy="11.5" r=".9" fill="currentColor"/>'},
   burdel:{n:'El Burdel', hub:'vicio', theme:'neon', i:'<path d="M12 20s-7.5-4.6-7.5-10A4 4 0 0 1 12 7.6 4 4 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>'},
@@ -2243,51 +2243,19 @@ function realm(t){
     who: [...new Set(e.visits.map(v => v.pid))].filter(person)
   })).map(p => ({...p, avg: p.notas.length ? p.notas.reduce((a, s) => a + s.nota, 0) / p.notas.length : null})).sort((a,b) => (b.avg ?? -1) - (a.avg ?? -1) || b.visits.length - a.visits.length);
 }
-const COMPASS = '<svg class="compass" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="none" stroke="#7A5A28" stroke-width="2"/><circle cx="32" cy="32" r="22" fill="none" stroke="#7A5A28" stroke-width="1" stroke-dasharray="2 3"/><path d="M32 4l5 28-5 28-5-28z" fill="#8A2418"/><path d="M32 4l5 28h-10z" fill="#B5382A"/><path d="M4 32l28-5 28 5-28 5z" fill="#5A4220"/><circle cx="32" cy="32" r="3" fill="#F1E2BC" stroke="#5A4220"/></svg>';
-function placeCard(p, i){
-  const r = p.avg != null ? rankFor(p.avg) : null;
-  const t = p.visits[0].t, k = placeKey(p.name), mia = p.notas.find(s => s.pid === me), aqui = openSession(me);
-  return `<details class="place" data-pk="${esc(t + '|' + k)}" style="animation-delay:${Math.min(i, 10) * 50}ms;--rk:${r ? r[2] : '#8C7A55'};--rkd:${r ? r[3] : '#6A5230'}">
-    <summary>
-      <span class="seal ${r ? '' : 'none'}"><b>${p.avg != null ? fmtPts(p.avg) : '?'}</b></span>
-      <span class="pl-body"><span class="pl-name">${esc(p.name)}</span>
-        <span class="pl-rank">${r ? esc(r[1]) : 'Sin juzgar todavía'}</span>
-        <span class="pl-meta">${plural(p.notas.length, 'nota', 'notas')} · ${plural(p.visits.length, 'visita', 'visitas')} · última: ${fmtNight(nightKey(p.last))}</span>
-        <span class="pl-who">${p.who.slice(0, 8).map(pid => av(person(pid))).join('')}</span></span>
-      <span class="pl-chev" aria-hidden="true"></span>
-    </summary>
-    <div class="pl-votes">${p.notas.length ? p.notas.map(s => `<div class="pl-vote">${av(person(s.pid))}<span>${esc(person(s.pid)?.name || '¿?')} <small>· ${fmtNight(s.night)}</small></span><span class="n">${s.nota}</span></div>`).join('')
-      : '<div class="pl-vote"><span></span><span><small>Nadie le ha puesto nota todavía.</small></span><span></span></div>'}</div>
-    <div class="pl-acts">${p.who.includes(me) ? `<button type="button" data-plrate>${mia ? 'Cambiar mi nota' : 'Ponerle nota'}</button>` : ''}${aqui && aqui.t === t && placeKey(aqui.place) === k ? '<span>Estás aquí ahora mismo</span>' : '<button type="button" data-plin>Fichar aquí</button>'}${t === 'disco' ? '<button type="button" data-plfoto>Foto para el cromo</button>' : ''}</div>
-  </details>`;
-}
-function renderTabernia(){
-  const el = $('#view'), abiertos = [...el.querySelectorAll('.place[open]')].map(d => d.dataset.pk);
-  const bars = realm('bar'), discos = realm('disco');
-  const nNotas = [...bars, ...discos].reduce((a, p) => a + p.notas.length, 0);
-  const section = (list, title, sub, empty) => `<div class="sec"><div class="sec-h"><h2>${title}</h2><span class="eyebrow">${plural(list.length, 'sitio', 'sitios')}</span></div>
-    <div class="realm-sub">${sub}</div>
-    ${list.length ? `<div class="places">${list.map(placeCard).join('')}</div>` : `<div class="realm-empty">${empty}</div>`}</div>`;
-  el.innerHTML = `
-    <div class="sec" style="margin-top:14px">
-      <div class="tab-hero">${COMPASS}
-        <h2>Las Crónicas<br>de Tabernia</h2>
-        <p>Mapa oficial de los antros conquistados por la cuadrilla. Que los dioses del vermut nos protejan.</p>
-        <div class="tally"><span><b>${bars.length}</b>tabernas</span><span><b>${discos.length}</b>mazmorras</span><span><b>${nNotas}</b>${nNotas === 1 ? 'veredicto' : 'veredictos'}</span></div>
-      </div>
-    </div>
-    ${section(bars, 'Las Tabernas', 'Donde los aventureros reponen fuerzas antes de la batalla.', 'Ningún aventurero ha juzgado una taberna todavía. Ficha en un bar, ponle nombre y dale nota al salir.')}
-    ${section(discos, 'Las Mazmorras del Baile', 'Entras con dignidad, sales sin ella.', 'Ninguna mazmorra explorada. Ficha en una discoteca y puntúala al desfichar.')}
-    <div class="sec card"><div class="sec-h"><h3 style="font-family:'Cinzel Decorative',Georgia,serif;font-size:16px">Escala de los sabios</h3></div>
-      <div class="ranks">${RANKS.map(r => `<span style="--rk:${r[2]}"><i></i>${r[1]} · ${r[0] ? fmtPts(r[0]) + '+' : 'menos de 4,5'}</span>`).join('')}</div>
-      <div class="hint" style="margin-top:8px">La nota de cada sitio es la media de la cuadrilla: cada uno lo puntúa una vez (si lo cambias, vale la última). Toca un sitio para ver quién le puso qué, puntuarlo o fichar allí.</div></div>`;
-  el.querySelectorAll('.place').forEach(d => {
-    if (abiertos.includes(d.dataset.pk)) d.open = true;
-    const [t, k] = d.dataset.pk.split('|'), es = s => s.t === t && placeKey(s.place) === k;
-    const r = d.querySelector('[data-plrate]'); if (r) r.onclick = () => askRating(allFich().filter(s => s.pid === me && es(s)).pop());
-    const nf = d.querySelector('[data-plfoto]'); if (nf) nf.onclick = () => openDiscoFoto(k);
-    const f = d.querySelector('[data-plin]'); if (f) f.onclick = () => checkIn(t, null, allFich().filter(es).pop()?.place);
+/* La ciudad vive en js/ciudad.js y solo se descarga al entrar en Tabernia */
+let ciudad = null, ciudadReq = null;
+function cargaCiudad(){
+  return ciudadReq = ciudadReq || new Promise((ok, no) => { const e = document.createElement('script'), v = (document.querySelector('script[src*="js/app.js"]')?.src.split('?v=')[1]) || ''; e.src = 'js/ciudad.js' + (v ? '?v=' + v : ''); e.onload = ok; e.onerror = () => { ciudadReq = null; no(new Error('sin red')); }; document.head.appendChild(e); }).then(() => {
+    ciudad = window.LRCiudad({RM, vib, esc, plural, fmtPts, hashStr, store, sheet, toast, av, ART, loadSrc, emoTxt, yoPal, person, realm, restos, placeKey, rankFor, notaColor, TMAP, allFich, openSession, askRating, checkIn, openDiscoFoto, setView, fmtNight, nightKey, holdAnim, render, me:() => me, people:() => people, grupo:() => curG || MIB, frases:() => frases().filter(f => abiertas(f.night)).map(f => f.txt)});
   });
+}
+async function renderTabernia(){
+  const el = $('#view'), S0 = $('#ci'); if (S0 && ciudad && ciudad.el === S0){ ciudad.datos(); return; } if (S0) return; const qt = quietly;
+  el.innerHTML = `<div class="ci" id="ci"><p class="ci-cg"><i></i><i></i><i></i></p></div>`; const S = el.firstElementChild;
+  try { await cargaCiudad(); if (!S.isConnected) return; if (await ciudad.monta(S, {quieto:qt})) return; } catch(e){ console.error(e); if (!S.isConnected) return; }
+  // sin 3D: la lista de siempre
+  S.className = 'ci-pl'; S.innerHTML = `<h1>Tabernia</h1>${[['bar', 'Bares'], ['disco', 'Discotecas']].map(([t, n]) => { const l = realm(t); return l.length ? `<div class="ci-li"><h3>${n}</h3>${l.map(p => `<button data-t="${t}" data-k="${esc(p.name)}"><b style="--rk:${p.avg != null ? rankFor(p.avg)[2] : '#8D86A0'}">${p.avg != null ? fmtPts(p.avg) : '?'}</b><span>${esc(p.name)}<small>${plural(p.visits.length, 'visita', 'visitas')}. Toca para fichar.</small></span></button>`).join('')}</div>` : ''; }).join('') || '<p>Todavía no hay sitios. Ficha en un bar y aparecerá aquí.</p>'}`; S.querySelectorAll('[data-k]').forEach(b => b.onclick = () => checkIn(b.dataset.t, null, b.dataset.k));
 }
 
 /* ================= COMILONAS (restaurantes) ================= */
@@ -6082,7 +6050,7 @@ const TUTO = [
   {ill:'podium',  tab:'group', t:'El grupo y El top', p:'En El grupo, la bandeja con lo que lleva cada uno y dónde está. En El top, los vasos dicen quién manda. La cuenta es el tique de la noche, para mandarlo al grupo.', joke:'Spoiler: el problema del grupo eres tú.'},
   {ill:'fotos',   tab:'fotos', t:'Snapmatic', p:'La red social de la cuadrilla, en el botón del centro. Desliza para pasar fotos, toca dos veces para darle me gusta y suelta tu comentario. ¿Alguien dice una barbaridad? Guárdala en su +: se publica a las 10:00.', joke:'Lo que se sube, no se olvida.'},
   {ill:'casino',  tab:'casino', t:'Gran Casino Resaca', p:'Póker y ajedrez con la cuadrilla, tragaperras pirata, ruleta, blackjack, más o menos, dados y La Verdad con 500 preguntas picantes.', joke:'La banca siempre gana. Tú, a veces bebes.'},
-  {ill:'tabernia', tab:'album', t:'El Álbum, Tabernia y Comilonas', p:'Cada sitio es un cromo y los nuevos llegan en sobre los domingos. Los de discoteca llevan vuestra foto detrás. Bares y discotecas, en Tabernia; restaurantes, en Comilonas.', joke:'Que los dioses del vermut nos protejan.'},
+  {ill:'tabernia', tab:'album', t:'El Álbum, Tabernia y Comilonas', p:'Cada sitio es un cromo y los nuevos llegan en sobre los domingos. Tabernia es la ciudad de todos: toca un edificio o a quien pase. Los restaurantes, en Comilonas.', joke:'Que los dioses del vermut nos protejan.'},
   {ill:'neon',    tab:'burdel', t:'El Burdel', p:'Solteros: +20 por lío y +10 si hay koito. En pareja: +25 por ayudar a otro. ¿Dudas? El botón ? de arriba.', joke:'Lo que pasa en el burdel, se queda en el burdel.'}
 ];
 const PK_TUTO = [
@@ -6135,7 +6103,7 @@ function tutoIll(k){
   if (k === 'pk-rules') return `<div class="till t-pk" style="${felt}"><div class="t-pkrank">
       ${['Escalera de color','Póker','Full','Color','Escalera','Trío','Doble pareja','Pareja','Carta alta'].map((h, i) => `<span style="animation-delay:${i*70}ms"><b>${i + 1}</b>${h}</span>`).join('')}
     </div></div>`;
-  if (k === 'tabernia') return `<div class="till" style="background:radial-gradient(ellipse at 50% 50%,rgba(201,162,74,.2),transparent 70%),#100E12"><div class="t-scroll"><span class="seal" style="--rk:#D9A21B"><b>8,7</b></span><span style="display:grid;gap:2px;text-align:left"><b style="font-family:'Cinzel Decorative',Georgia,serif;font-size:15px">La Taberna del Pirata</b><i style="font-family:'IM Fell English',Georgia,serif;color:#8A5E00">Legendaria</i><small>5 notas · 7 visitas</small></span></div></div>`;
+  if (k === 'tabernia') return `<div class="till t-ciu"><img src="snap/ciudad.webp" alt="" width="720" height="440"></div>`;
   if (k === 'fotos') return `<div class="till"><div class="sn" style="margin:0">${SN_DEF}<div class="sn-c viva" style="position:relative;display:block;width:150px;transform:rotate(-4deg)"><div class="sn-x" style="width:150px;height:168px"><div class="sn-fr" style="padding:14px"><p style="font-size:54px;transform:none;text-align:center">🤳</p></div><div class="sn-dd">${snDib('corona', 150, 168)}</div><div class="sn-ba"><div class="sn-cap"><span style="font-size:17px">Snapmatic</span></div></div></div></div></div></div>`;
   return `<div class="till neon"><div class="t-sign"><span class="el">EL</span><span class="bd">BU<span class="flick">R</span>DEL</span></div></div>`;
 }
