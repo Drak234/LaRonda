@@ -912,10 +912,10 @@ const PZ_G = {
   pizza:'M3 6c6-3 12-3 18 0l-9 15zM10 10h.01M14 11h.01M12 15h.01'};
 const PZ_DE = {bar:['jarra', 'dado', 'copa'], disco:['nota', 'estrella', 'rayo'], resto:['tenedor', 'vino', 'pizza']}, PZ_K = ['bar', 'disco', 'resto'], PZ_AIRE = 44; // PZ_AIRE: lo que sube el lienzo por encima, para la estela
 let pzP = null;
-const plazaHtml = t => `<div class="plz${t ? ' mini elegido' : ''}" id="${t ? 'plzHoja' : 'plz'}"${t ? ` data-de="${t}"` : ''}><canvas class="plz-cv" aria-hidden="true"></canvas>
+const plazaHtml = (t, am = {}) => `<div class="plz${t ? ' mini elegido' : ' cielo'}" id="${t ? 'plzHoja' : 'plz'}"${t ? ` data-de="${t}"` : ''}><canvas class="plz-cv" aria-hidden="true"></canvas>
   <div class="plz-base" role="group" aria-label="Tipo de sitio"><svg class="plz-suelo" viewBox="0 0 360 70" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="pzA" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#33206A"/><stop offset="1" stop-color="#6A40B4"/></linearGradient><linearGradient id="pzB" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#4B2A8C"/><stop offset="1" stop-color="#24124C"/></linearGradient></defs>
     <path d="M26 0H334L360 26H0Z" fill="url(#pzA)"/><path d="M14 13H346" stroke="#FFD35A" stroke-width="2.5" stroke-dasharray="16 13" opacity=".55"/><path d="M0 26H360V54Q360 70 344 70H16Q0 70 0 54Z" fill="url(#pzB)"/><path d="M0 26.500H360" stroke="#FF4FA3" stroke-width="2"/></svg>
-    ${PZ_K.map(k => { const P = PLACES[k]; return `<button type="button" class="plz-s" data-t="${k}" style="--fc:${P.hi}" aria-label="${t ? P.n : P.f}"${t ? ` aria-pressed="${t === k}"` : ''}><span class="plz-g">${icoG(k)}</span><b>${P.n}</b></button>`; }).join('')}</div>
+    ${PZ_K.map(k => { const P = PLACES[k]; return `<button type="button" class="plz-s" data-t="${k}" style="--fc:${P.hi}" aria-label="${t ? P.n : P.f}"${t ? ` aria-pressed="${t === k}"` : ''}><span class="plz-g">${icoG(k)}${am[k] ? `<span class="plz-am" aria-hidden="true">${am[k].slice(0, 3).map(p => `<i>${av(p)}</i>`).join('')}</span>` : ''}</span><b>${t || k !== 'disco' ? P.n : 'Disco'}</b></button>`; }).join('')}</div>
   <div class="plz-pin" data-nodrag aria-hidden="true"><div class="plz-gota"><svg viewBox="0 0 56 70"><path d="M28 70C24 58 3 47 3 27a25 25 0 0 1 50 0C53 47 32 58 28 70Z"/></svg><span>${av(person(me))}</span></div></div></div>`;
 function plaza(el, o){
   if (!el) return;
@@ -928,7 +928,7 @@ function plaza(el, o){
     W = el.clientWidth; H = el.clientHeight; pw = pin.offsetWidth; ph = pin.offsetHeight; ox = W / 2; oy = base.offsetTop + base.offsetHeight * .8;
     pts = bs.map((b, n) => { const im = b.firstElementChild; return {x:base.offsetLeft + b.offsetLeft + b.offsetWidth / 2, y:base.offsetTop + b.offsetTop + im.offsetTop + im.offsetHeight * TECHO[PZ_K[n]]}; });
   };
-  const reposo = () => ({x:W / 2, y:pts[1].y - 14});
+  const reposo = () => ({x:W / 2, y:pts[1].y - (el.classList.contains('cielo') ? 5 : 14)});
   const sobre = n => { const a = S.ang[0] * Math.PI / 180, dx = pts[n].x - ox, dy = pts[n].y + S.h[n][0] - oy; return {x:ox + dx * Math.cos(a) - dy * Math.sin(a), y:oy + dx * Math.sin(a) + dy * Math.cos(a) + S.yb[0]}; };
   const muelle = (s, to, k, c, dt) => { s[1] += (-(s[0] - to) * k - s[1] * c) * dt; s[0] += s[1] * dt; };
   const color = n => pin.style.setProperty('--pc', n < 0 ? '#FF4FA3' : PLACES[PZ_K[n]].hi);
@@ -1080,7 +1080,7 @@ function checkIn(t, join, placeName){
   if (open) setOut(open, Math.max(open.ts + 1000, Date.now()));
   const {id, item} = addItem('fichajes', t, {...(place ? {place} : {}), ...(join ? {con:join.pid} : {})});
   vib([40, 60, 40]);
-  morph('.fich', render);
+  morph('.bh-fi', render);
   stamp(PLACES[t].st, join ? `Con ${person(join.pid)?.name || 'la cuadrilla'}` : open ? `Sales ${PLACES[open.t].de} y fichas` : 'Fichado', t === 'disco');
   // la nota del sitio del que sales no salta ahora: queda en faltaPuntuar()
   toast(`Fichado en ${place}`, {label:'Deshacer', fn:() => {
@@ -1113,7 +1113,7 @@ function checkOut(at, o = {}){ // o.nota:false no pregunta la nota; o.aviso:fals
     toast('Más de 12 horas sin desfichar: te contamos 5 horas. Si estuviste más, corrígelo abajo.'); return;
   }
   setOut(s, out);
-  let vuelto = false; const listo = morph('.fich', render);
+  let vuelto = false; const listo = morph('.bh-fi', render);
   if (o.aviso !== false) toast(`Desfichado: ${fmtDur(out - s.ts)} ${PLACES[s.t].en}`, {label:'Deshacer', fn:() => {
     vuelto = true; if (rateOf === s.ts) shut($('#rateModal'));
     setOut(s, null); render(); toast('Vale, sigues dentro. El reloj no ha parado.'); }});
@@ -1347,10 +1347,10 @@ const GL = (() => {
   const N = 26, h = new Float32Array(N), vel = new Float32Array(N);
   let cv = null, ctx = null, W = 0, H = 0, G = null, raf = 0, seen = true, io = null, frame = 0;
   let slope = 0, sv = 0, tilt = 0, drag = 0, shown = 0, sVel = 0, target = 0, layers = [], total = 0;
-  let pour = null, drops = [], bubs = [], first = true, tip = null;
+  let pour = null, drops = [], bubs = [], first = true, tip = null, ice = {}, esp = 1;
   const rnd = Math.random, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const shape = () => { // vaso de caña, a la derecha de la portada
-    const gh = Math.min(236, H - 84), top = H - gh - 26, w1 = Math.min(142, W * .38), w2 = w1 * .7, cx = W - w1 / 2 - 24;
+    const gh = Math.min(236, H - 114), top = H - gh - 26, w1 = Math.min(142, W * .38), w2 = w1 * .7, cx = W - w1 / 2 - 24;
     return {top, bot:top + gh, cx, w1, w2, gh, half:y => (w2 + (w1 - w2) * (1 - (y - top) / gh)) / 2};
   };
   const path = (c, g, k = 0) => { c.beginPath(); c.moveTo(g.cx - g.w1/2 + k, g.top); c.lineTo(g.cx + g.w1/2 - k, g.top); c.lineTo(g.cx + g.w2/2 - k, g.bot - 10); c.quadraticCurveTo(g.cx + g.w2/2 - k, g.bot - k, g.cx + g.w2/2 - 12, g.bot - k); c.lineTo(g.cx - g.w2/2 + 12, g.bot - k); c.quadraticCurveTo(g.cx - g.w2/2 + k, g.bot - k, g.cx - g.w2/2 + k, g.bot - 10); c.closePath(); };
@@ -1362,7 +1362,7 @@ const GL = (() => {
   }
   function splash(at, power){ const i = Math.round(at * (N - 1)); for (let k = -2; k <= 2; k++) if (h[i + k] !== undefined) vel[i + k] += power * (1 - Math.abs(k) * .3); wake(); }
   function kick(p){ sv += (rnd() - .5) * .05 * p; for (let i = 0; i < N; i++) vel[i] += (rnd() - .5) * p; wake(); }
-  function add(t){ const d = DMAP[t]; if (!d) return; pour = {c:t === 'agua' ? '#9ADFFB' : (LIQ[t] || [d.hi])[0], t:0, water:t === 'agua'}; tip = {txt:d.pts ? '+' + fmtPts(d.pts) : 'agua', t:0, c:d.hi}; wake(); }
+  function add(t){ const d = DMAP[t]; if (!d) return; pour = {c:t === 'agua' ? '#9ADFFB' : (LIQ[t] || [d.hi])[0], t:0, t2:t, water:t === 'agua'}; tip = {txt:d.pts ? '+' + fmtPts(d.pts) : 'agua', t:0, c:d.hi}; wake(); }
   function step(){
     const goal = clamp(tilt + drag, -.5, .5); sv += (goal - slope) * .035; sv *= .955; slope += sv; drag *= .86;
     sVel += (target - shown) * .012; sVel *= .86; if (!pour || pour.t > 9) shown += sVel;
@@ -1373,6 +1373,30 @@ const GL = (() => {
     if (shown > .03 && bubs.length < 22 && rnd() < .16) bubs.push({x:(rnd() - .5) * .82, y:1, r:.8 + rnd() * 2, s:.003 + rnd() * .005, w:rnd() * 6});
     bubs = bubs.filter(b => (b.y -= b.s / Math.max(.25, shown), b.y > 0));
     if (tip && ++tip.t > 60) tip = null;
+    esp += ((layers.length && layers[layers.length - 1].t === 'copa' ? 0 : 1) - esp) * .09; if (G) hielos(false);
+  }
+  // hielos: cada capa de copa lleva los suyos; los nuevos caen con el chorro y los de arriba asoman
+  function hielos(pinta){
+    const n = Math.max(total, .01), y0 = levelY(), vivos = {}; let acc = 0;
+    layers.forEach((l, k) => { const a = acc / n, b = (acc + l.p) / n; acc += l.p; if (l.t !== 'copa') return;
+      const yb = g2y(a, y0), yt = g2y(b, y0), alto = yb - yt, top = k === layers.length - 1; if (alto < 5) return; const f = Math.max(1, Math.round(alto / 25)), z = clamp(alto / f * .92, 14, 23);
+      for (let r = 0; r < f; r++) for (let c = 0, m = 3 + (f - 1 - r + k) % 2; c < m; c++){
+        const id = k + '_' + r + '_' + c, q = Math.sin((k * 7 + r * 13 + c * 29 + 3) * 12.98) * 43758.5, s = q - Math.floor(q); let e = ice[id]; vivos[id] = 1; const u = (c + .5) / m + (s - .5) * .1, arriba = top && r === f - 1;
+        const ty = arriba ? surf(clamp(u, 0, 1)) - z * (.02 + s * .2) : yb - alto * (r + .5) / f + (s - .5) * 5;
+        if (!e) e = ice[id] = {o:pour && pour.t2 === 'copa' && !RM ? -(ty - G.top + 40 + c * 17 + s * 26) : 0, v:0, g:(s - .5) * 1.5, w:0};
+        if (!pinta){ if (e.o < 0){ e.v += .62; e.o += e.v; e.w = e.v * .012 * (s > .5 ? 1 : -1); if (e.o >= 0){ if (e.v > 2.4){ const p = Math.round(u * (N - 1)); vel[clamp(p, 0, N - 1)] += e.v * .45; } e.o = 0; e.v = 0; } } e.g += e.w; e.w *= .93; continue; }
+        const y = ty + e.o, hw = G.half(clamp(y, G.top, G.bot)) - z * .56, x = G.cx + clamp((u - .5) * 2 * hw * 1.06, -hw, hw) + Math.sin(frame * .03 + s * 9) * 1.1, tam = z * (.88 + s * .2);
+        cubo(x, y + Math.sin(frame * .04 + s * 20) * .9, tam, e.g + Math.sin(frame * .025 + s * 7) * .07 - slope * .7);
+      } });
+    if (!pinta) for (const id in ice) if (!vivos[id]) delete ice[id];
+  }
+  const g2y = (a, y0) => G.bot + (y0 - 4 - G.bot) * a, cayendo = () => Object.values(ice).some(e => e.o < 0);
+  function cubo(x, y, z, a){
+    const r = z / 2, R = z * .24; ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+    ctx.beginPath(); ctx.roundRect(-r, -r, z, z, R); const g = ctx.createLinearGradient(-r, -r, r, r); g.addColorStop(0, 'rgba(255,255,255,.94)'); g.addColorStop(.45, 'rgba(214,241,255,.62)'); g.addColorStop(1, 'rgba(150,209,246,.5)'); ctx.fillStyle = g; ctx.fill();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,.96)'; ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(-r * .5, -r * .5, z * .5, z * .5, R * .6); ctx.fillStyle = 'rgba(255,255,255,.34)'; ctx.fill();
+    ctx.lineCap = 'round'; ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-r * .62, r * .1); ctx.lineTo(-r * .62, -r * .62); ctx.lineTo(r * .05, -r * .62); ctx.stroke(); ctx.restore();
   }
   const levelY = () => G.bot - 5 - clamp(shown, 0, 1) * (G.gh - 26);
   const surf = u => { const f = u * (N - 1), i = Math.floor(f), a = h[i], b = h[Math.min(N - 1, i + 1)]; return levelY() + a + (b - a) * (f - i) - slope * (u - .5) * G.w1 * (shown > .02 ? 1 : 0); };
@@ -1388,30 +1412,32 @@ const GL = (() => {
       ctx.fillStyle = gr; ctx.shadowColor = layers.length ? layers[layers.length - 1].c[0] : 'transparent'; ctx.shadowBlur = 0; ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,.55)'; bubs.forEach(b => { const y = y0 + (g.bot - y0) * b.y, x = g.cx + b.x * g.half(y) * 1.7 * .55 + Math.sin(frame * .06 + b.w) * 2; ctx.globalAlpha = Math.min(1, (1 - b.y) * 4) * .7; ctx.beginPath(); ctx.arc(x, y, b.r, 0, 7); ctx.fill(); }); ctx.globalAlpha = 1;
       // espuma
-      const th = 7 + 8 * Math.min(1, shown * 3); ctx.fillStyle = '#FFF6E0';
-      ctx.beginPath(); for (let i = 0; i < N; i++){ const u = i / (N - 1); ctx.lineTo(x0 + u * g.w1, surf(u) + amb(i) + 3 + Math.sin(i * 1.9) * 2); } for (let i = N - 1; i >= 0; i--){ const u = i / (N - 1); ctx.lineTo(x0 + u * g.w1, surf(u) + amb(i) - th); } ctx.closePath(); ctx.fill();
-      for (let i = 0; i <= 13; i++){ const u = i / 13, r = 5 + (i * 37 % 5); ctx.beginPath(); ctx.arc(x0 + u * g.w1, surf(u) + amb(i) - th + 2, r, 0, 7); ctx.fill(); }
-      ctx.fillStyle = 'rgba(214,170,96,.28)'; for (let i = 0; i < 9; i++){ const u = (i * .137 + .06) % 1; ctx.beginPath(); ctx.arc(x0 + u * g.w1, surf(u) - th * .4 + (i % 3) * 3, 1.2 + i % 3 * .6, 0, 7); ctx.fill(); }
+      const th = (7 + 8 * Math.min(1, shown * 3)) * esp; if (esp > .97) hielos(true);
+      if (esp > .04){ ctx.fillStyle = '#FFF6E0';
+      ctx.beginPath(); for (let i = 0; i < N; i++){ const u = i / (N - 1); ctx.lineTo(x0 + u * g.w1, surf(u) + amb(i) + (3 + Math.sin(i * 1.9) * 2) * esp); } for (let i = N - 1; i >= 0; i--){ const u = i / (N - 1); ctx.lineTo(x0 + u * g.w1, surf(u) + amb(i) - th); } ctx.closePath(); ctx.fill();
+      for (let i = 0; i <= 13; i++){ const u = i / 13, r = (5 + (i * 37 % 5)) * esp; ctx.beginPath(); ctx.arc(x0 + u * g.w1, surf(u) + amb(i) - th + 2, r, 0, 7); ctx.fill(); }
+      ctx.fillStyle = 'rgba(214,170,96,.28)'; for (let i = 0; i < 9; i++){ const u = (i * .137 + .06) % 1; ctx.beginPath(); ctx.arc(x0 + u * g.w1, surf(u) - th * .4 + (i % 3) * 3, 1.2 + i % 3 * .6, 0, 7); ctx.fill(); } }
+      if (esp <= .97){ ctx.beginPath(); for (let i = 0; i < N; i++){ const u = i / (N - 1); ctx.lineTo(x0 + u * g.w1, surf(u) + amb(i)); } ctx.lineWidth = 2.5; ctx.strokeStyle = `rgba(255,255,255,${.75 * (1 - esp)})`; ctx.stroke(); hielos(true); }
     }
     ctx.restore();
     // brillos y borde del cristal
     ctx.lineJoin = 'round'; path(ctx, g); ctx.strokeStyle = 'rgba(255,255,255,.78)'; ctx.lineWidth = 3; ctx.stroke();
     ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(255,255,255,.42)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(g.cx - g.w1/2 + 15, g.top + 22); ctx.lineTo(g.cx - g.w2/2 + 13, g.bot - 34); ctx.stroke();
     ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(g.cx + g.w1/2 - 17, g.top + 16); ctx.lineTo(g.cx + g.w2/2 - 14, g.bot - 26); ctx.stroke();
-    if (total >= GLASS_MAX){ ctx.fillStyle = '#FFF6E0'; [[-.5,26],[-.44,12],[.5,34],[.42,16]].forEach(([u, l], i) => { const x = g.cx + u * g.w1, y = g.top - 4, len = l + Math.sin(frame * .03 + i) * 3; ctx.beginPath(); ctx.roundRect(x - 6, y, 12, len, 6); ctx.fill(); });
+    if (total >= GLASS_MAX && esp > .5){ ctx.fillStyle = '#FFF6E0'; [[-.5,26],[-.44,12],[.5,34],[.42,16]].forEach(([u, l], i) => { const x = g.cx + u * g.w1, y = g.top - 4, len = l + Math.sin(frame * .03 + i) * 3; ctx.beginPath(); ctx.roundRect(x - 6, y, 12, len, 6); ctx.fill(); });
       for (let i = 0; i <= 9; i++){ ctx.beginPath(); ctx.arc(g.cx - g.w1/2 + g.w1 * i / 9, g.top - 3 + Math.sin(frame * .05 + i) * 1.2, 8 + i * 7 % 5, 0, 7); ctx.fill(); } }
     if (pour){ const y1 = on ? surf(.5) : g.bot - 6, a = Math.min(1, pour.t / 7), z = Math.max(0, (pour.t - 24) / 10); ctx.fillStyle = pour.c; ctx.beginPath(); const yT = z * y1, yB = y1 * a; if (yB > yT) ctx.roundRect(g.cx - 5 + Math.sin(frame * .5) * .8, yT, 10 - z * 4, yB - yT, 5); ctx.fill(); }
     drops.forEach(d => { ctx.fillStyle = d.c; ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, 7); ctx.fill(); });
     if (tip){ const k = tip.t / 60, y = Math.max(34, g.top - 8 - 34 * (1 - Math.pow(1 - k, 3))); ctx.globalAlpha = k > .7 ? (1 - k) / .3 : Math.min(1, k * 8); ctx.font = `400 ${30 + 6 * Math.sin(Math.min(1, k * 6) * Math.PI)}px Anton, Impact, sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 6; ctx.strokeStyle = '#05020F'; ctx.lineJoin = 'round'; ctx.strokeText(tip.txt, g.cx, y); ctx.fillStyle = '#FFE36B'; ctx.fillText(tip.txt, g.cx, y); ctx.globalAlpha = 1; }
   }
-  const calm = () => !pour && !tip && !drops.length && Math.abs(sv) < .0006 && Math.abs(target - shown) < .001 && vel.every(v => Math.abs(v) < .05);
+  const calm = () => !pour && !cayendo() && !tip && !drops.length && Math.abs(sv) < .0006 && Math.abs(target - shown) < .001 && vel.every(v => Math.abs(v) < .05);
   function loop(){ raf = 0; if (!cv || !cv.isConnected || !seen || document.hidden) return; 
     frame++; step(); if (!calm()) lively = performance.now(); draw();
     // en reposo va a 16 imágenes por segundo y a los 12 s se para del todo, para no gastar batería
     const q = performance.now() - lively; if (q < 400) raf = requestAnimationFrame(loop); else if (q < 12e3) raf = -setTimeout(loop, 60); }
   let lively = 0;
   const halt = () => { raf < 0 ? clearTimeout(-raf) : cancelAnimationFrame(raf); raf = 0; };
-  function wake(){ if (RM){ shown = target; if (cv && ctx) draw(); return; } lively = performance.now(); if (raf < 0) halt(); if (!raf && cv) raf = requestAnimationFrame(loop); }
+  function wake(){ if (RM){ shown = target; esp = layers.length && layers[layers.length - 1].t === 'copa' ? 0 : 1; if (cv && ctx) draw(); return; } lively = performance.now(); if (raf < 0) halt(); if (!raf && cv) raf = requestAnimationFrame(loop); }
   function mount(c){
     cv = c; const b = cv.parentElement.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
     W = b.width; H = b.height; cv.width = W * d; cv.height = H * d; ctx = cv.getContext('2d'); ctx.setTransform(d, 0, 0, d, 0, 0); G = shape();
@@ -1550,19 +1576,21 @@ function playBar(lv, progress){
     if (live()){ bar.getAnimations().forEach(a => a.cancel()); goal.innerHTML = goalHtml; barRun(bar, 0, progress, 600, {delay:120}); }
   })();
 }
+// la portada: arriba se ficha (o se ve dónde estás), abajo La Jarra y la barra, y a la derecha el vaso
 function heroHtml(pts, lv, next, progress){
-  const s = openSession(me), n = VC_WANTED[lv] ?? 5, title = s ? (s.place || PLACES[s.t]?.n || 'De fiesta') : 'La Ronda';
-  const day = new Date().toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'short'}), sz = title.length > 18 ? 25 : title.length > 12 ? 29 : title.length > 9 ? 38 : 46;
+  const s = openSession(me), title = s ? (s.place || PLACES[s.t]?.n || 'De fiesta') : '¿Dónde estás?', fr = friendsInside(), am = {}; fr.forEach(([p, x]) => (am[x.t] = am[x.t] || []).push(p));
+  const kick = s ? PLACES[s.t].kick : fr.length ? `${nombres(fr.map(x => x[0]))} ya ${fr.length > 1 ? 'han' : 'ha'} fichado` : 'Toca un sitio y fichas';
+  const con = s ? people.filter(p => { const o = p.id !== me && openSession(p.id); return o && o.t === s.t && placeKey(o.place) === placeKey(s.place); }) : [];
   return `<section class="bh" aria-label="Tu noche">${VC_SCENE}<div class="bh-fade"></div>
-    <canvas class="bh-cv" id="glass" role="img" aria-label="Tu caña, llena al ${Math.round(Math.min(1, pts / GLASS_MAX) * 100)}%"></canvas>
-    <div class="bh-l">
-      <button class="vc-title" id="whereBtn" aria-label="${s ? `Estás en ${esc(title)}. Cambiar de sitio o desfichar` : '¿Dónde estás? Fichar en un sitio'}"><small>${esc(s ? PLACES[s.t].kick : day)}</small><b style="font-size:${sz}px">${esc(title)}</b>${s ? `<i class="bh-clock bh-where"><span class="pulse-dot"></span><span data-since="${s.ts}">${clock(Date.now() - s.ts)}</span>${CHEV}</i>` : `<i class="bh-where">${icoV(PIN_P, 2.4)}<span>¿Dónde estás?</span>${CHEV}</i>`}</button>
-      <div class="bh-pts"><b id="bhPts">${fmtPts(pts)}</b><small>puntos<br>de pedo</small></div>
-      <div class="bh-lv${LEVELS[lv][1].length > 14 ? ' long' : ''}">${esc(LEVELS[lv][1])}</div>
-      <div class="vc-stars${lv >= LEVELS.length - 1 ? ' max' : ''}" role="img" aria-label="Nivel de búsqueda: ${n} de 5 estrellas">${Array.from({length:5}, (_, i) => `<span class="${i < n ? 'on' : 'off'}">${VC_STAR}</span>`).join('')}</div>
-    </div><span class="bh-mas" aria-hidden="true">${nvImg(lv)}</span>
+    <canvas class="bh-cv" id="glass" role="img" aria-label="Tu vaso, lleno al ${Math.round(Math.min(1, pts / GLASS_MAX) * 100)}%. ${fmtPts(pts)} puntos"></canvas>
+    <button class="bh-ti" id="whereBtn" style="--n:${Math.max(12, title.length)}" aria-label="${s ? `Estás en ${esc(title)}. Cambiar de sitio o desfichar` : '¿Dónde estás? Fichar en un sitio'}"><small>${esc(kick)}</small><b>${esc(title)}</b></button>
+    <div class="bh-fi${s ? ' en' : ''}"${s ? ` style="--fc:${PLACES[s.t].hi}"` : ''}>${s ? `
+      <button class="bh-lo" data-donde aria-label="Cambiar de sitio"><span class="bh-ed">${icoG(s.t)}<span class="plz-gota" aria-hidden="true"><svg viewBox="0 0 56 70"><path d="M28 70C24 58 3 47 3 27a25 25 0 0 1 50 0C53 47 32 58 28 70Z"/></svg><span>${av(person(me))}</span></span></span>
+        <span class="bh-cl"><small><i class="pulse-dot"></i>Dentro</small><b data-since="${s.ts}">${clock(Date.now() - s.ts)}</b>${con.length ? `<span class="bh-co" aria-label="Con ${esc(nombres(con))}">${con.slice(0, 4).map(p => `<i>${av(p)}</i>`).join('')}</span>` : `<em>desde las ${fmtTime(s.ts)}</em>`}</span></button>
+      <div class="bh-bt"><button class="bh-out" id="fOut">Desfichar</button><button class="bh-mv" id="fMove" aria-label="Cambiar de sitio">Cambiar</button></div>` : plazaHtml(null, am)}</div>
+    <span class="bh-mas" aria-hidden="true">${nvImg(lv)}</span><div class="bh-lv">${esc(LEVELS[lv][1])}</div>
     <div class="bh-prog"><div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(progress * 100)}"><i style="transform:scaleX(${progress.toFixed(3)})"></i></div>
-      <span>${next ? `<b>${fmtPts(next[0] - pts)}</b> pts para <b>${esc(next[1])}</b>` : 'Nivel máximo. Leyenda viva del bar.'}</span></div></section>`;
+      <span>${next ? `<b>${fmtPts(next[0] - pts)}</b> ${next[0] - pts === 1 ? 'pt' : 'pts'} para <b>${esc(next[1])}</b>` : 'Nivel máximo. No hay más.'}</span></div></section>`;
 }
 /* ================= LA RUEDA DE BEBIDAS =================
    Las bebidas van de pie sobre el canto de una rueda. Arrastras, gira con inercia y la del centro manda.
@@ -1680,7 +1708,7 @@ function renderMine(){
       <p class="night-note">${nightChip(key)}</p>
     </div>`;
   GL.setData(tonight, pts); GL.mount($('#glass'));
-  countTo($('#bhPts'), lastPts, pts); if (lastPts !== pts) holdAnim(720); lastPts = pts; playBar(lv, progress);
+  if (lastPts !== pts) holdAnim(720); lastPts = pts; playBar(lv, progress);
   bindRueda(el);
   el.querySelectorAll('.wt-add').forEach(b => b.onclick = () => addDrink(b.dataset.k, b));
   el.querySelectorAll('.wt .dk-less').forEach(b => b.onclick = () => removeLast('nights', b.dataset.k));
@@ -1694,7 +1722,7 @@ function bindFich(el){
   el.querySelectorAll('[data-fts]').forEach(b => b.onclick = () => removeItem('fichajes', b.dataset.fn, Number(b.dataset.fts)));
   plaza(el.querySelector('#plz'), {onPick:k => askPlace(k)});
   el.querySelectorAll('[data-with]').forEach(b => b.onclick = () => joinFriend(b.dataset.with));
-  el.querySelectorAll('#whereBtn,#fMove').forEach(b => b.onclick = () => openDonde());
+  el.querySelectorAll('#whereBtn,#fMove,[data-donde]').forEach(b => b.onclick = () => openDonde());
   el.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => askRating(allFich().find(x => x.pid === me && x.ts === Number(b.dataset.rate))));
   const fo = $('#fOut'); if (fo) fo.onclick = () => checkOut(Date.now());
   const fe = $('#fEdit'); if (fe) fe.onclick = openEditFich;
@@ -1706,34 +1734,15 @@ function fichHtml(key){
   const mineF = allFich().filter(x => x.pid === me && x.night === key);
   const done = mineF.filter(x => x.out).reverse();
   const tot = {bar:0, disco:0, resto:0}; mineF.forEach(x => tot[x.t] += sessDur(x));
-  let body;
-  if (s){
-    const P = PLACES[s.t];
-    body = `<div class="fich on ${s.t}" style="--fc:${P.hi}">
-      <div class="live"><span class="pulse-dot"></span><b>Fichado ${P.en}${s.place ? ' · ' + esc(s.place) : ''}</b></div>
-      <div class="timer" data-since="${s.ts}" aria-label="Tiempo dentro">${clock(Date.now() - s.ts)}</div>
-      <div class="hint">Entraste el ${fmtNight(s.night)} a las ${fmtTime(s.ts)}</div>
-      ${Date.now() - sessBase(s) > 8*3600e3 ? `<div class="warn">Llevas más de 8 horas fichado. Si se te olvidó desfichar, hazlo ya: a las 12 horas la app te desficha sola y te cuenta 5 horas.</div>` : ''}
-      <div class="fich-row">
-        <button class="btn sm out" id="fOut">${svgI('logout')} Desfichar</button>
-        <button class="btn sm ghost" id="fMove">${icoV(PIN_P)} Me cambio de sitio</button>
-      </div>
-      ${vueltaHtml()}
-      ${withHtml()}
-    </div>`;
-  } else {
-    const w = withHtml();
-    body = `<div class="fich libre">${w}${w ? '<span class="lbl">O ficha tú en otro sitio</span>' : ''}
-      ${plazaHtml()}<p class="hint plz-tip">Toca un sitio o suéltale tu pin encima</p>
-    </div>`;
-  }
+  const body = s ? `${Date.now() - sessBase(s) > 8*3600e3 ? `<div class="warn">Llevas más de 8 horas fichado. Si se te olvidó desfichar, hazlo ya: a las 12 horas la app te desficha sola y te cuenta 5 horas.</div>` : ''}${vueltaHtml()}` : '';
   const list = done.length ? `<div class="card" style="padding:2px 16px">${done.map(x => `<div class="sess"><span class="dot" style="background:${PLACES[x.t].hi}">${svgI(x.t)}</span>
     <div><div style="font-weight:600">${PLACES[x.t].n}${x.place ? ' · ' + esc(x.place) : ''}</div><div class="when">${fmtTime(x.ts)} → ${fmtTime(x.out)}</div></div>
     <span class="d">${shortDur(sessDur(x))}</span>${(nn => nn ? `<button class="nota-chip" style="--nc:${notaColor(nn)}" data-rate="${x.ts}" aria-label="Nota ${nn}, cambiar">${nn}</button>` : `<button class="seg" data-rate="${x.ts}">Puntuar</button>`)(x.nota || myNota(x.t, x.place)?.nota)}<button class="cr-x" data-fn="${x.doc}" data-fts="${x.ts}" aria-label="Quitar ${esc(x.place || PLACES[x.t].n)}">×</button></div>`).join('')}</div>` : '';
   const totTxt = [tot.bar && `bar ${shortDur(tot.bar)}`, tot.disco && `disco ${shortDur(tot.disco)}`, tot.resto && `restaurante ${shortDur(tot.resto)}`].filter(Boolean).join(' · ');
   const last = lastSession();
   const edit = last ? `<button class="fix-fich" id="fEdit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span>${last.out ? `Corregir ${last.place ? esc(last.place) : 'mi último fichaje'} · ${fmtNight(last.night)}, ${shortDur(sessDur(last))}` : '¿Mal el nombre o la hora? Corrígelo'}</span></button>` : '';
-  return `<div class="sec"><div class="sec-h"><h2>¿Dónde estás?</h2>${totTxt ? `<span class="eyebrow">Hoy: ${totTxt}</span>` : ''}</div>${body}${list}${edit}</div>`;
+  if (!body && !list && !edit) return '';
+  return `<div class="sec"><div class="sec-h"><h2>${list ? 'Por dónde has pasado' : 'Tu fichaje'}</h2>${totTxt ? `<span class="eyebrow">Hoy: ${totTxt}</span>` : ''}</div>${body}${list}${edit}</div>`;
 }
 const lastSession = () => allFich().filter(x => x.pid === me && Date.now() - x.ts < 14 * 86400e3).sort((a, b) => b.ts - a.ts)[0];
 function openEditFich(){
@@ -6045,7 +6054,7 @@ function openCuenta(q){
 const TUTO = [
   {ill:'glass',   t:'Bienvenido a La Ronda', p:'La app para contar lo que bebe tu cuadrilla. Como Strava, pero con resaca. Arriba, tu grupo: tócalo para cambiar o crear otro. Abajo, La barra, Cuadrilla, Álbum y Vicio, con Snapmatic en el centro.', joke:'Cinco zonas. Las que pisas en una noche buena.'},
   {ill:'stepper', tab:'mine', t:'Apunta lo que bebes', p:'Gira la rueda y toca la bebida. Más fuerte, más puntos. Sin cobertura también apunta. La noche va de 17:00 a 17:00.', joke:'De "Sobrio como un juez" a 5 estrellas de búsqueda. Tú verás.'},
-  {ill:'fichar',  tab:'mine', t:'Ficha al entrar', p:'Clava tu pin en el sitio donde estás, o únete a un amigo. Al salir, desfichas y le pones nota, entonces o más tarde. «Me voy a casa» avisa a los demás. ¿Se te olvidó? A las 12 h te desficha la app.', joke:'Como en el curro, pero aquí vas con ganas.'},
+  {ill:'fichar',  tab:'mine', t:'Ficha al entrar', p:'Arriba, clava tu pin en el sitio donde estás o únete a un amigo. Al salir, desfichas y le pones nota, ya o más tarde. «Me voy a casa» avisa a los demás. ¿Se te olvidó? A las 12 h te desficha la app.', joke:'Como en el curro, pero aquí vas con ganas.'},
   {ill:'perfil',  tab:'stats', t:'Tus stats y El Banco', p:'Tu ficha se abre y te cuenta tus noches: desliza y toca todo. En El Banco (en Vicio), pasa las tarjetas y toca una: ahí está lo que llevas fundido. El lápiz cambia tu foto, nombre o estado.', joke:'Si te pusiste un nombre absurdo, aún estás a tiempo.'},
   {ill:'podium',  tab:'group', t:'El grupo y El top', p:'En El grupo, la bandeja con lo que lleva cada uno y dónde está. En El top, los vasos dicen quién manda. La cuenta es el tique de la noche, para mandarlo al grupo.', joke:'Spoiler: el problema del grupo eres tú.'},
   {ill:'fotos',   tab:'fotos', t:'Snapmatic', p:'La red social de la cuadrilla, en el botón del centro. Desliza para pasar fotos, toca dos veces para darle me gusta y suelta tu comentario. ¿Alguien dice una barbaridad? Guárdala en su +: se publica a las 10:00.', joke:'Lo que se sube, no se olvida.'},
