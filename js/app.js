@@ -1248,7 +1248,7 @@ const VIEWS = {
   stats:{n:'Mis stats', hub:'barra', theme:'yot', i:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'},
   group:{n:'El grupo', hub:'cuadrilla', theme:'mesa', i:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'},
   top:{n:'El top', hub:'cuadrilla', theme:'mesa', i:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>'},
-  fotos:{n:'Snapmatic', hub:'cuadrilla', theme:'snap', i:'<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>'},
+  fotos:{n:'Snapmatic', hub:'snap', theme:'snap', i:'<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>'},
   album:{n:'Álbum', hub:'album', theme:'album', i:'<rect x="3" y="5" width="11" height="15" rx="2"/><path d="M14 7.5l4.6 1.4a1.6 1.6 0 0 1 1.1 2l-3 9.6a1.6 1.6 0 0 1-2 1.1L11 20.6"/><path d="M6.5 15.5h4"/>'},
   tabernia:{n:'Tabernia', hub:'album', theme:'fantasy', i:'<path d="M4 21V9l2-1V4h2v2h2V4h4v2h2V4h2v4l2 1v12z"/><path d="M10 21v-4a2 2 0 0 1 4 0v4"/>'},
   comer:{n:'Comilonas', hub:'album', theme:'gastro', i:'<path d="M5 3v5a2.5 2.5 0 0 0 5 0V3M7.5 3v18"/><path d="M18 21V3c-2.4 1.3-3.8 3.9-3.8 7v4.2H18"/>'},
@@ -1261,13 +1261,14 @@ const VORDER = Object.keys(VIEWS), THEMES = [...new Set(Object.values(VIEWS).map
 const HUBS = {
   barra:{n:'La barra', i:VIEWS.mine.i},
   cuadrilla:{n:'Cuadrilla', i:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>'},
+  snap:{n:'Snapmatic', i:VIEWS.fotos.i},
   album:{n:'Álbum', i:VIEWS.album.i},
   vicio:{n:'Vicio', i:'<path d="M12 21.5c3.900 0 6.700-2.800 6.700-6.700 0-4.100-2.900-6.100-4.100-10.300-2 1.900-3 4.100-2.800 6.500-1.100-.8-2-2.100-2.100-3.800C7 9.200 5.300 11.900 5.300 14.800c0 3.900 2.800 6.700 6.700 6.700z"/><path d="M12 21.5c-1.600 0-2.800-1.300-2.800-3 0-1.800 1.500-2.900 2.800-4.700 1.300 1.800 2.800 2.900 2.800 4.700 0 1.700-1.200 3-2.800 3z"/>'}
 };
 // portadas pequeñas para el botón del menú
 const TOMO_M = {bar:'portadas/bar-m.webp', disco:'portadas/disco-m.webp'};
 const hubViews = h => VORDER.filter(v => VIEWS[v].hub === h);
-const hubLast = {barra:'mine', cuadrilla:'group', album:'album', vicio:'casino'};
+const hubLast = {barra:'mine', cuadrilla:'group', snap:'fotos', album:'album', vicio:'casino'};
 const icoV = (d, sw = 2) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 function applyTheme(v){ const t = v && VIEWS[v]?.theme; THEMES.forEach(x => document.body.classList.toggle(x, x === t)); document.body.dataset.v = v || ''; }
 function paintNav(){
@@ -1275,14 +1276,15 @@ function paintNav(){
   if (!nav.dataset.ok){
     nav.dataset.ok = 1;
     const b = h => `<button class="hub" data-hub="${h}">${icoV(HUBS[h].i)}<span>${HUBS[h].n}</span></button>`;
-    nav.innerHTML = `<div class="hubs">${b('barra')}${b('cuadrilla')}<button class="fab" id="fab" aria-label="Pedir una bebida"><span class="fab-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span></button><button class="hub hub-alb" data-hub="album"><span class="hub-tm" aria-hidden="true"><img src="${TOMO_M.disco}" alt=""><img src="${TOMO_M.bar}" alt=""></span><span>Álbum</span></button>${b('vicio')}</div>`;
+    nav.innerHTML = `<div class="hubs">${b('barra')}${b('cuadrilla')}<button class="fab" id="fab" aria-label="Snapmatic"><span class="fab-in"><img src="snap/logo.webp" alt=""><img src="snap/logo.webp" alt=""></span></button><button class="hub hub-alb" data-hub="album"><span class="hub-tm" aria-hidden="true"><img src="${TOMO_M.disco}" alt=""><img src="${TOMO_M.bar}" alt=""></span><span>Álbum</span></button>${b('vicio')}</div>`;
     nav.querySelectorAll('.hub').forEach(x => x.onclick = () => { const h = x.dataset.hub;
       // el Álbum siempre entra por la estantería; si ya estás dentro de uno, lo cierra
       if (h === 'album'){ if (view === 'album' && ab.open){ closeAlbum(); return; } if (view !== 'album'){ if (!ab.busy) ab.open = null; vib(8); setView('album', {arriba:true}); return; } }
       if (VIEWS[view].hub === h) { scrollTo({top:0, behavior:RM ? 'auto' : 'smooth'}); return; } vib(8); setView(hubLast[h]); });
-    bindFab($('#fab'));
+    $('#fab').onclick = irSnap;
   }
   nav.querySelectorAll('.hub').forEach(x => { const on = x.dataset.hub === hub; x.classList.toggle('on', on); on ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'); });
+  { const f = $('#fab'), on = hub === 'snap'; f.classList.toggle('on', on); on ? f.setAttribute('aria-current', 'page') : f.removeAttribute('aria-current'); }
   const vs = hubViews(hub);
   if (sub.dataset.hub !== hub){
     sub.dataset.hub = hub;
@@ -1643,15 +1645,12 @@ function ruedaPon(k){
   R.querySelector('.rw-disc').animate([{transform:'translateY(0)'}, {transform:'translateY(7px)', offset:.2}, {transform:'translateY(-2px)', offset:.55}, {transform:'none'}], {duration:480, delay:330, easing:'ease-out'});
   const n = R.querySelector('.rw-n b'); n.animate([{transform:'translateY(90%)', opacity:0}, {transform:'translateY(-18%)', opacity:1, offset:.6}, {transform:'none'}], {duration:360, easing:'ease-out'});
 }
-const drinkTile = (d, n) => `<div class="dk" style="--c:${d.hi}" data-n="${n}"><button class="dk-add" data-k="${d.k}" aria-label="Añadir ${esc(d.n)}, ${fmtPts(d.pts)} puntos. Llevas ${n}"><span class="dk-art">${rwArt(d.k)}</span><b>${esc(d.n)}</b><small>+${fmtPts(d.pts)}</small></button>${n ? `<span class="dk-n" data-val="${d.k}">${n}</span><button class="dk-less" data-k="${d.k}" aria-label="Quitar ${esc(d.n)}">−</button>` : ''}</div>`;
 /* ---- El hueco del momento: UNA sola tarjeta en la portada, la que toque ahora (dueño: ideas) ---- */
 function momentoHtml(){ return momentoCard(); }
 function bindMomento(el){ bindMomentoCard(el); }
 /* ---- Piezas compartidas (cada una con su dueño; de momento, versión mínima) ---- */
 const vueltaHtml = () => vueltaBtn(); // ideas: botón «Me voy a casa» / «Ya estoy en casa» (data-casa, enlazado por delegación)
 const casaHtml = () => casaLineas(); // ideas: línea de quién va de camino, quién ha llegado y de quién no hay noticias
-const barExtraHtml = () => fraseExtra(); // ideas: una única línea de 44 px al final de la hoja del +
-function bindBarExtra(sh){ const b = sh.el.querySelector('[data-frase]'); if (b) b.onclick = () => { sh.close(); openFrase(); }; } // ideas
 // ux: mi última visita cerrada (7 días) a un sitio sin nota mía, o null
 const noNota = () => { try { return JSON.parse(store.get('ronda_nonota_' + me) || '[]'); } catch(e){ return []; } };
 const faltaPuntuar = () => { const no = noNota(); return allFich().filter(s => s.pid === me && s.out && s.place && Date.now() - s.ts < 7 * 86400e3 && !no.includes(s.ts) && !myNota(s.t, s.place)).pop() || null; };
@@ -1705,29 +1704,8 @@ function bindFich(el){
   const fo = $('#fOut'); if (fo) fo.onclick = () => checkOut(Date.now());
   const fe = $('#fEdit'); if (fe) fe.onclick = openEditFich;
 }
-/* ---- El botón de pedir: un toque abre la carta; si lo dejas pulsado, repites la última ---- */
-const lastDrink = () => allDrinks().filter(d => d.pid === me && d.t !== 'agua' && Date.now() - d.ts < 10 * 3600e3).pop();
-const ASKS = ['¿Qué te pongo?', '¿Qué va a ser, jefe?', '¿Lo de siempre?', '¿Otra? Venga, otra.', 'Tú dirás.'];
-function bindFab(b){
-  let t = 0, long = false;
-  const stop = () => { clearTimeout(t); b.classList.remove('hold'); };
-  b.addEventListener('pointerdown', () => { long = false; const l = lastDrink(); if (!l) return; b.classList.add('hold'); t = setTimeout(() => { long = true; stop(); vib([15, 30, 40]); addDrink(l.t, b); }, 520); });
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach(n => b.addEventListener(n, stop));
-  b.addEventListener('contextmenu', e => e.preventDefault());
-  b.onclick = () => { if (long){ long = false; return; } vib(10); openBar(); };
-}
-function openBar(){
-  const l = lastDrink(), tonight = mineTonight('nights'), cnt = k => tonight.filter(i => i.t === k).length, pts = ptsOf(tonight), thirsty = dryStreak(tonight) >= 3 && pts >= 5;
-  const s = sheet(`<div class="bar-sh"><div class="bar-h"><h2>${rand(ASKS)}</h2><span>${fmtPts(pts)} pts · ${esc(LEVELS[levelFor(pts)][1])}</span></div>
-    ${l ? `<button class="again" data-k="${l.t}" style="--c:${DMAP[l.t].hi}"><span>${rwArt(l.t)}</span><span><b>Otra igual</b><small>${esc(DMAP[l.t].n)} · la última hace ${shortDur(Date.now() - l.ts)}</small></span><em>+${fmtPts(DMAP[l.t].pts)}</em></button>` : ''}
-    <div class="dks">${DRINKS.map(d => drinkTile(d, cnt(d.k))).join('')}</div>
-    <button class="again wtr ${thirsty ? 'nag' : ''}" data-k="agua" style="--c:#7CC4EE"><span>${icoG('agua')}</span><span><b>Un vaso de agua</b><small>${thirsty ? WATER_NAG(dryStreak(tonight)) : 'Tu yo de mañana te invita a la siguiente'}</small></span></button>
-    ${barExtraHtml()}
-    ${l ? '<p class="bar-tip">Truco: deja pulsado el + y te pones otra igual</p>' : ''}</div>`, {label:'Pedir una bebida'});
-  s.el.querySelectorAll('[data-k]:not(.dk-less)').forEach(b => b.onclick = () => { s.close(); addDrink(b.dataset.k, $('#fab')); });
-  bindBarExtra(s);
-  s.el.querySelectorAll('.dk-less').forEach(b => b.onclick = () => { s.close(); removeLast('nights', b.dataset.k); });
-}
+/* ---- El botón del centro: directo a Snapmatic; si ya estás, vuelve a la primera foto ---- */
+function irSnap(){ vib(10); if (view !== 'fotos'){ SN.modo = 'feed'; SN.f = {t:'todo'}; SN.id = null; setView('fotos', {arriba:true}); return; } if (SN.modo === 'perfil') snCambia('feed'); else if (snM) snVe(0); }
 function fichHtml(key){
   const s = openSession(me);
   const mineF = allFich().filter(x => x.pid === me && x.night === key);
@@ -2029,7 +2007,7 @@ function yoHtml(){
   const D = Y.D, {p, isMe, N} = D, tu = isMe ? 'Tu' : 'Su', ok = D.rec.filter(r => r.ok).length, S = (id, h, lbl) => D.sc.includes(id) ? `<section class="yo-s s${id}" data-c="${YS.bg[id]}" aria-label="${lbl}">${h}</section>` : '';
   const gente = [...people].sort((a, b) => (a.id === me ? -1 : b.id === me ? 1 : a.name.localeCompare(b.name, 'es'))), st = [[N.length, N.length === 1 ? 'noche' : 'noches'], [D.n, D.n === 1 ? 'bebida' : 'bebidas'], [Math.round(D.pts / (N.length || 1) * 10) / 10, 'puntos por noche']];
   return S(0, `<h2 class="yo-nm" aria-label="${esc(p.name)}">${[...p.name].map((c, i) => `<span aria-hidden="true" style="--k:${i}">${c === ' ' ? '&nbsp;' : esc(c)}</span>`).join('')}</h2><button class="yo-co" aria-label="Darle la vuelta a la ficha"></button>${isMe ? `<button class="yo-ed" aria-label="Editar mi perfil">${icoV(snI.rot)}</button>` : ''}
-      <div class="yo-lv"><h3>${yoW(N.length ? LEVELS[D.lv][1] : 'Ficha por estrenar')}</h3><p>${N.length ? `${tu} mejor noche da ficha de ${YO_M[yoMetal(D.lv)][0].toLowerCase()}` : isMe ? 'Dale al + y pide la primera. Aquí empieza todo.' : 'Aún no ha apuntado nada.'}</p></div>${N.length ? `<div class="yo-tr">${st.map(([n, t], i) => `<span style="--k:${i}"><b data-n="${n}">0</b>${t}</span>`).join('')}</div>` : ''}
+      <div class="yo-lv"><h3>${yoW(N.length ? LEVELS[D.lv][1] : 'Ficha por estrenar')}</h3><p>${N.length ? `${tu} mejor noche da ficha de ${YO_M[yoMetal(D.lv)][0].toLowerCase()}` : isMe ? 'Pide la primera en La barra. Aquí empieza todo.' : 'Aún no ha apuntado nada.'}</p></div>${N.length ? `<div class="yo-tr">${st.map(([n, t], i) => `<span style="--k:${i}"><b data-n="${n}">0</b>${t}</span>`).join('')}</div>` : ''}
       <div class="yo-ge" role="group" aria-label="Ver la ficha de">${gente.map((o, i) => `<button data-p="${esc(o.id)}" aria-pressed="${o.id === D.pid}" aria-label="${o.id === me ? 'Yo' : esc(o.name)}" style="--k:${i};--c:${yoPal(o).p}">${av(o)}</button>`).join('')}</div>`, 'Perfil')
     + S(1, `<h2>${yoW(isMe ? 'Lo tuyo es' : 'Lo suyo es')} <b>${yoW(YO_L[D.beb[0]?.k || 'agua'][0])}</b></h2><div class="yo-be" aria-live="polite"></div>`, 'Lo que bebe') + S(2, `<div class="yo-no" aria-live="polite"></div>`, 'Noches')
     + S(3, `<div class="yo-ho" aria-live="polite"></div><dl class="yo-dl">${[D.lar && ['Noche<br>más larga', shortDur(D.lar.last - D.lar.first)], D.disco && ['Entrada<br>a la disco', D.disco], D.ritmo && ['Bebidas<br>por hora', fmtPts(D.ritmo)]].filter(Boolean).map(([a, b], i) => `<div style="--k:${i}"><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`, 'Horas')
@@ -5674,7 +5652,6 @@ function frases(k){
   return apuntes('frase').filter(f => enG(f) && f.txt && (!k || f.night === k) && !(f.de && veto.has(`${f.de}|${f.pid}|${f.ts}`)));
 }
 const quienDijo = f => f.de && person(f.de) ? person(f.de).name : 'Alguien de fuera';
-function fraseExtra(){ return `<button class="fr-add" data-frase>${svgI('frase')}<span>Alguien ha dicho una barbaridad</span></button>`; }
 function openFrase(){
   if (!canWrite()) return;
   const k = tonightKey(), mine = openSession(me), near = p => { const s = mine && openSession(p.id); return s && placeKey(s.place) === placeKey(mine.place) ? 0 : saleHoy(p.id) ? 1 : 2; };
@@ -5943,12 +5920,12 @@ function openCuenta(q){
 
 /* ================= TUTORIAL ================= */
 const TUTO = [
-  {ill:'glass',   t:'Bienvenido a La Ronda', p:'La app para contar lo que bebe tu cuadrilla. Como Strava, pero con resaca. Arriba, tu grupo: tócalo para cambiar o crear otro. Abajo, cuatro zonas: La barra, Cuadrilla, Álbum y Vicio.', joke:'Cuatro zonas. Menos que una ronda.'},
-  {ill:'stepper', tab:'mine', t:'Apunta lo que bebes', p:'Gira la rueda y toca la bebida. Con prisa, el + abre la carta desde cualquier pantalla; si lo dejas pulsado, otra igual. Más fuerte, más puntos. Sin cobertura también apunta. La noche va de 17:00 a 17:00.', joke:'De "Sobrio como un juez" a 5 estrellas de búsqueda. Tú verás.'},
+  {ill:'glass',   t:'Bienvenido a La Ronda', p:'La app para contar lo que bebe tu cuadrilla. Como Strava, pero con resaca. Arriba, tu grupo: tócalo para cambiar o crear otro. Abajo, La barra, Cuadrilla, Álbum y Vicio, con Snapmatic en el centro.', joke:'Cinco zonas. Las que pisas en una noche buena.'},
+  {ill:'stepper', tab:'mine', t:'Apunta lo que bebes', p:'Gira la rueda y toca la bebida. Más fuerte, más puntos. Sin cobertura también apunta. La noche va de 17:00 a 17:00.', joke:'De "Sobrio como un juez" a 5 estrellas de búsqueda. Tú verás.'},
   {ill:'fichar',  tab:'mine', t:'Ficha al entrar', p:'Clava tu pin en el sitio donde estás, o únete a un amigo. Al salir, desfichas y le pones nota, entonces o más tarde. «Me voy a casa» avisa a los demás. ¿Se te olvidó? A las 12 h te desficha la app.', joke:'Como en el curro, pero aquí vas con ganas.'},
   {ill:'perfil',  tab:'stats', t:'Tus stats y El Banco', p:'Tu ficha se abre y te cuenta tus noches: desliza y toca todo. En El Banco (en Vicio), lo que llevas fundido en euros. El lápiz cambia tu foto, nombre o estado.', joke:'Si te pusiste un nombre absurdo, aún estás a tiempo.'},
   {ill:'podium',  tab:'group', t:'El grupo y El top', p:'En El grupo, la bandeja con lo que lleva cada uno y dónde está. En El top, los vasos dicen quién manda. La cuenta es el tique de la noche, para mandarlo al grupo.', joke:'Spoiler: el problema del grupo eres tú.'},
-  {ill:'fotos',   tab:'fotos', t:'Snapmatic', p:'La red social de la cuadrilla. Desliza para pasar fotos, toca dos veces para darle me gusta y suelta tu comentario. ¿Alguien dice una barbaridad? Guárdala desde el +: se publica a las 10:00.', joke:'Lo que se sube, no se olvida.'},
+  {ill:'fotos',   tab:'fotos', t:'Snapmatic', p:'La red social de la cuadrilla, en el botón del centro. Desliza para pasar fotos, toca dos veces para darle me gusta y suelta tu comentario. ¿Alguien dice una barbaridad? Guárdala en su +: se publica a las 10:00.', joke:'Lo que se sube, no se olvida.'},
   {ill:'casino',  tab:'casino', t:'Gran Casino Resaca', p:'Póker y ajedrez con la cuadrilla, tragaperras pirata, ruleta, blackjack, más o menos, dados y La Verdad con 500 preguntas picantes.', joke:'La banca siempre gana. Tú, a veces bebes.'},
   {ill:'tabernia', tab:'album', t:'El Álbum, Tabernia y Comilonas', p:'Cada sitio es un cromo y los nuevos llegan en sobre los domingos. Los de discoteca llevan vuestra foto detrás. Bares y discotecas, en Tabernia; restaurantes, en Comilonas.', joke:'Que los dioses del vermut nos protejan.'},
   {ill:'neon',    tab:'burdel', t:'El Burdel', p:'Solteros: +20 por lío y +10 si hay koito. En pareja: +25 por ayudar a otro. ¿Dudas? El botón ? de arriba.', joke:'Lo que pasa en el burdel, se queda en el burdel.'}
@@ -6014,7 +5991,7 @@ function renderTuto(dir){
     <div class="ttop"><span class="tstep">${tutoI + 1} / ${D.length}</span>${last ? '' : '<button class="tskip" id="tSkip">Saltar</button>'}</div>
     <div class="tslide ${dir < 0 ? 'back' : ''}">
       ${tutoIll(s.ill)}
-      <div class="tbody">${s.tab ? `<span class="ttab">${icoV(VIEWS[s.tab].i)} ${HUBS[VIEWS[s.tab].hub].n} · ${esc(VIEWS[s.tab].n)}</span>` : ''}<h2 id="tutoTitle">${esc(s.t)}</h2><p>${esc(s.p)}</p><div class="joke">${esc(s.joke)}</div></div>
+      <div class="tbody">${s.tab ? `<span class="ttab">${icoV(VIEWS[s.tab].i)} ${[...new Set([HUBS[VIEWS[s.tab].hub].n, esc(VIEWS[s.tab].n)])].join(' · ')}</span>` : ''}<h2 id="tutoTitle">${esc(s.t)}</h2><p>${esc(s.p)}</p><div class="joke">${esc(s.joke)}</div></div>
     </div>
     <div class="tfoot">
       <div class="tdots" aria-hidden="true">${D.map((_,i) => `<i class="${i === tutoI ? 'on' : ''}"></i>`).join('')}</div>
@@ -6055,7 +6032,7 @@ setTimeout(loadCartas, 1200);
 function whatsNew(){
   if (store.get('ronda_v3') || $('#app').hidden || !me || !person(me) || document.querySelector('.sheet-w')) return;
   store.set('ronda_v3', '1'); if (!store.get('ronda_tuto_' + me)) return;
-  const li = [[icoV(PIN_P), 'Dónde estás, a un toque', 'Toca el rótulo de la portada para fichar, cambiar de bar o unirte a alguien.'], [svgI('casa'), '«Me voy a casa»', 'Avisas al salir y al llegar. Así dormimos todos.'], [svgI('frase'), 'Frases bajo llave', 'Guárdalas desde el +. Se abren a las 10:00.'], [TIQUE_I, 'La cuenta de la noche', 'Por la mañana, un tique listo para mandar al grupo.']];
+  const li = [[icoV(PIN_P), 'Dónde estás, a un toque', 'Toca el rótulo de la portada para fichar, cambiar de bar o unirte a alguien.'], [svgI('casa'), '«Me voy a casa»', 'Avisas al salir y al llegar. Así dormimos todos.'], [svgI('frase'), 'Frases bajo llave', 'Guárdalas en el + de Snapmatic. Se abren a las 10:00.'], [TIQUE_I, 'La cuenta de la noche', 'Por la mañana, un tique listo para mandar al grupo.']];
   const s = sheet(`<div class="bar-sh news"><div class="bar-h"><h2>Novedades de la casa</h2></div>${li.map(([i, b, t]) => `<div class="nw"><span>${i}</span><span><b>${b}</b><small>${t}</small></span></div>`).join('')}<button class="btn" data-ok>A la barra</button></div>`, {label:'Novedades'});
   s.el.querySelector('[data-ok]').onclick = s.close;
 }
