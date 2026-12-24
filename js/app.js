@@ -73,7 +73,6 @@ const PLACES = {
   resto: {k:'resto', n:'Restaurante', en:'en un restaurante', de:'del restaurante',  c:'#D2482F', hi:'#FF8A66',
     f:'Fichar en restaurante', sub:'Comida o cena, y también se bebe', ask:'¿En qué restaurante estás?', ph:'Por ejemplo: Casa Lucio', err:'Dinos en qué restaurante estás.', st:'A la mesa', still:'en el restaurante', mv:'un restaurante', kick:'Ahora comiendo en', rate:'Comilona'}
 };
-const MAX_OPEN = 12 * 3600e3;   // un fichaje abierto deja de contar a las 12 h
 const B_LEVELS = [[0,'Monje de clausura'],[20,'Seductor de barrio'],[45,'Peligro público'],[80,'Casanova'],[140,'Leyenda del burdel']];
 const CHEERS = ['¡Salud!','¡Chin chin!','¡Arriba, abajo, al centro y pa dentro!','¡Otra ronda!','¡Esa es!','¡Vamos que nos vamos!','¡A tu salud!','¡Que no decaiga!','¡Fondo, fondo!'];
 const WATER_CHEERS = ['Hidratación nivel experto','Mañana tu hígado te lo agradece','Aquaman aprueba esto','Agüita entre ronda y ronda, así sí'];
@@ -365,14 +364,23 @@ function flat(coll){
 const allDrinks = () => flat('nights');
 const allBurdel = () => flat('burdel');
 const allFich = () => flat('fichajes').filter(s => PLACES[s.t]);
-// desfichaje automático: a las 12 h sin desfichar se cierra solo y cuenta 5 h.
-// Si confirmas que sigues dentro, las 12 h vuelven a contar desde ese momento (campo ok).
-const AUTO_AFTER = 12 * 3600e3, AUTO_LEN = 5 * 3600e3, AUTO_ASK = 4 * 3600e3;
+// desfichaje automático, en dos plazos:
+// · a las 2 h la app pregunta si sigues; si no contestas, a las 3 h te desficha y cuentan esas 3 h.
+// · si contestas que sí (campo ok), aguanta hasta las 12 h; ahí se cierra solo y cuenta 5 h.
+// Los fichajes de antes del 24-12-2026 a mediodía siguen con la regla vieja (12 h, cuentan 5) para no cambiar horas ya contadas.
+const HORA = 3600e3, REGLA_3H = 1798110000000, AUTO_PREG = 2 * HORA, AUTO_CORTO = 3 * HORA, AUTO_AFTER = 12 * HORA, AUTO_LEN = 5 * HORA, AUTO_ASK = 4 * HORA;
 const sessBase = s => s.ok || s.ts;
-const autoDue = s => !s.out && Date.now() - sessBase(s) >= AUTO_AFTER;
+function cierre(s){ // cuándo se cierra solo (at) y a qué hora cuenta la salida (out)
+  if (s.ts >= REGLA_3H && !s.ok) return {at:s.ts + AUTO_CORTO, out:s.ts + AUTO_CORTO, corto:true};
+  if (s.ts >= REGLA_3H && s.ok - s.ts < AUTO_AFTER) return {at:s.ts + AUTO_AFTER, out:Math.max(s.ts + AUTO_LEN, s.ok)};
+  return {at:sessBase(s) + AUTO_AFTER, out:sessBase(s) + AUTO_LEN};
+}
+const autoDue = s => !s.out && Date.now() >= cierre(s).at;
+// está abierto, ya han pasado 2 h y aún no ha dicho si sigue
+const porConfirmar = s => !!s && !s.out && !s.ok && s.ts >= REGLA_3H && Date.now() - s.ts >= AUTO_PREG && !autoDue(s);
 // si alguien desficha cuando ya han pasado más de 12 h (se le olvidó y lo hizo al día siguiente), también cuentan 5 h,
 // salvo que lo haya corregido a mano en «Corregir mi último fichaje» (edited)
-const sessEnd = s => s.out ? (!s.edited && s.out - sessBase(s) > AUTO_AFTER ? sessBase(s) + AUTO_LEN : s.out) : (autoDue(s) ? sessBase(s) + AUTO_LEN : Date.now());
+const sessEnd = s => s.out ? (!s.edited && s.out - sessBase(s) > AUTO_AFTER ? sessBase(s) + AUTO_LEN : s.out) : (autoDue(s) ? cierre(s).out : Date.now());
 const sessDur = s => Math.max(0, sessEnd(s) - s.ts);
 const openSession = pid => allFich().filter(s => s.pid === pid && !s.out && !autoDue(s)).sort((a,b) => b.ts - a.ts)[0];
 const fmtH = ms => fmtPts(ms / 3600e3) + ' h';
@@ -1304,6 +1312,7 @@ function quedan(){
   return ps.length ? {ps, s:mio, yo:!mio.out} : null;
 }
 function quedanHtml(){
+  const m = openSession(me); if (porConfirmar(m)) return `<div class="td-b sg-b" style="--fc:${PLACES[m.t].hi}"><button class="sg-q" data-sigues aria-label="¿Sigues aquí? Más opciones"><span class="sg-i" aria-hidden="true"><img src="niveles/2.webp" alt="">${PU_GAFAS}</span><span class="td-t"><b>¿Sigues aquí?</b><small>Si no, fuera a las ${fmtTime(cierre(m).at)}</small></span></button><button class="btn sm" data-sigo aria-label="Sí, sigo aquí">Sí</button></div>`;
   const q = quedan(); if (!q) return ''; const n = q.ps.length, si = q.s.place || PLACES[q.s.t].n;
   return `<div class="td-b" style="--fc:${PLACES[q.s.t].hi}"><span class="td-av" aria-hidden="true">${q.ps.slice(0, 3).map(p => `<i>${av(p)}</i>`).join('')}</span><span class="td-t"><b>${n === 1 ? `${esc(q.ps[0].name)} ${q.yo ? 'está contigo' : 'sigue dentro'}` : `${n} ${q.yo ? 'contigo' : 'siguen dentro'}`}</b><small>${esc(si)}</small></span><button class="btn sm" data-todos>${q.yo ? 'Nos vamos' : 'Desfichar'}</button></div>`;
 }
@@ -1314,14 +1323,14 @@ async function salidaDe(s, out){
   if (!isFB() || !db.runTransaction){ await ref.set({pid:s.pid, night:id.split('__')[1], updatedAt:Date.now(), items:cambia(itemsOf('fichajes', id))}); return; }
   await db.runTransaction(async tx => { const d = await tx.get(ref); if (d.exists) tx.update(ref, {items:cambia(d.data().items || []), updatedAt:Date.now()}); });
 }
-function openTodos(){
+function openTodos(o = {}){ // solo: desde «ya me fui», sin los que están en otro sitio
   if (!canWrite(true)) return;
   const q = quedan(), con = new Set((q?.ps || []).map(p => p.id)), yo = openSession(me); if (yo) con.add(me);
-  const L = people.filter(p => openSession(p.id)).sort((a, b) => con.has(b.id) - con.has(a.id) || (b.id === me) - (a.id === me) || a.name.localeCompare(b.name, 'es')); if (!L.length) return;
+  const L = people.filter(p => openSession(p.id) && (!o.solo || con.has(p.id))).sort((a, b) => con.has(b.id) - con.has(a.id) || (b.id === me) - (a.id === me) || a.name.localeCompare(b.name, 'es')); if (!L.length) return;
   let hace = 0; const T = [[0, 'Ahora'], [15, '15 min'], [30, '30 min'], [60, '1 h'], [120, '2 h']];
   const h = sheet(`<div class="bar-sh td"><div class="bar-h"><h2>¿Quién se va?</h2></div>
     <div class="td-g">${L.map((p, i) => { const s = openSession(p.id); return `<button type="button" data-p="${esc(p.id)}" aria-pressed="${con.has(p.id)}" style="--i:${i}"><span>${av(p)}</span><b>${p.id === me ? 'Tú' : esc(p.name)}</b><small>${esc(s.place || PLACES[s.t].n)}</small></button>`; }).join('')}</div>
-    <span class="lbl">¿Cuándo os fuisteis?</span><div class="td-h" role="group" aria-label="Cuándo">${T.map(([m, t]) => `<button type="button" data-m="${m}" aria-pressed="${!m}"${m ? ` aria-label="Hace ${t}"` : ''}>${m ? `<small>Hace</small>${t}` : t}</button>`).join('')}</div>
+    <span class="lbl">${L.length === 1 && L[0].id === me ? '¿Cuándo te fuiste?' : '¿Cuándo os fuisteis?'}</span><div class="td-h" role="group" aria-label="Cuándo">${T.map(([m, t]) => `<button type="button" data-m="${m}" aria-pressed="${!m}"${m ? ` aria-label="Hace ${t}"` : ''}>${m ? `<small>Hace</small>${t}` : t}</button>`).join('')}</div>
     <button class="btn" data-ya></button></div>`, {label:'Desfichar a varios'});
   const b = h.el.querySelector('[data-ya]'), pie = () => { b.disabled = !con.size; b.textContent = !con.size ? 'Elige a alguien' : con.size === 1 ? (con.has(me) ? 'Desficharme' : `Desfichar a ${person([...con][0]).name}`) : `Desfichar a los ${con.size}`; }; pie();
   h.el.querySelectorAll('[data-p]').forEach(x => x.onclick = () => { const id = x.dataset.p; con.has(id) ? con.delete(id) : con.add(id); x.setAttribute('aria-pressed', String(con.has(id))); vib(10); pie(); });
@@ -1356,9 +1365,9 @@ function checkOut(at, o = {}){ // o.nota:false no pregunta la nota; o.aviso:fals
   if (!canWrite()) return;
   const s = openSession(me); if (!s) return;
   let out = Math.max(s.ts + 60000, Math.min(at, Date.now()));
-  if (out - sessBase(s) > AUTO_AFTER){
-    out = sessBase(s) + AUTO_LEN; setFields(s, {out, auto:true, autoAt:sessBase(s) + AUTO_AFTER, asked:true}); render();
-    toast('Más de 12 horas sin desfichar: te contamos 5 horas. Si estuviste más, corrígelo abajo.'); return;
+  const c = cierre(s); if (out > c.at){
+    setFields(s, {out:c.out, auto:c.corto ? 3 : true, autoAt:c.at, asked:true}); render();
+    toast(`Se te pasó la hora de desfichar: te contamos ${fmtDur(c.out - s.ts).replace(' 00 min', '')}. Si no cuadra, corrígelo abajo.`); return;
   }
   setOut(s, out);
   let vuelto = false; const listo = morph('.bh-fi', render);
@@ -1993,7 +2002,8 @@ function bindFich(el){
   el.querySelectorAll('[data-with]').forEach(b => b.onclick = () => joinFriend(b.dataset.with));
   el.querySelectorAll('#whereBtn,#fMove,[data-donde]').forEach(b => b.onclick = () => openDonde());
   el.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => askRating(allFich().find(x => x.pid === me && x.ts === Number(b.dataset.rate))));
-  const td = el.querySelector('[data-todos]'); if (td) td.onclick = openTodos;
+  const td = el.querySelector('[data-todos]'); if (td) td.onclick = () => openTodos();
+  const sg = el.querySelector('[data-sigues]'); if (sg){ sg.onclick = () => sigues(openSession(me)); el.querySelector('[data-sigo]').onclick = () => { const x = openSession(me); if (!x || !canWrite()) return; sigoDentro(x); vib([20, 40, 30]); render(); toast('Oído. Aguantas hasta las 12 horas.'); }; }
   const fo = $('#fOut'); if (fo) fo.onclick = () => checkOut(Date.now());
   const fe = $('#fEdit'); if (fe) fe.onclick = openEditFich;
 }
@@ -2068,7 +2078,7 @@ function openEditFich(){
     if (stay){
       if (r[0] > Date.now()){ $('#efErr').textContent = 'Esa hora aún no ha llegado.'; return; }
       if (!canWrite()) return;
-      setFields(s, {ts:r[0], ...(nm ? {place:nm} : {})}); close(); render(); toast('Corregido. Sigues dentro.'); return;
+      setFields(s, {ts:r[0], ...(Date.now() - r[0] > AUTO_PREG ? {ok:Date.now()} : {}), ...(nm ? {place:nm} : {})}); close(); render(); toast('Corregido. Sigues dentro.'); return;
     }
     if (r[1] > Date.now() + 60000){ $('#efErr').textContent = 'La hora de salida aún no ha llegado.'; return; }
     if (r[1] - r[0] < 60000){ $('#efErr').textContent = 'Tienes que haber estado al menos un minuto.'; return; }
@@ -2077,7 +2087,7 @@ function openEditFich(){
     setFields(s, {ts:r[0], out:r[1], edited:true, ...(nm ? {place:nm} : {})}); close(); render();
     toast(`Fichaje corregido: ${fmtDur(r[1] - r[0])} ${P.en}`);
   };
-  const op = $('#efOpen'); if (op) op.onclick = () => { if (!canWrite()) return; setOut(s, null); close(); render(); toast('Vale, sigues dentro. El reloj vuelve a correr.'); };
+  const op = $('#efOpen'); if (op) op.onclick = () => { if (!canWrite()) return; sigoDentro(s); close(); render(); toast('Vale, sigues dentro. El reloj vuelve a correr.'); };
   paint();
 }
 
@@ -2405,21 +2415,22 @@ function knownPlaces(t){
   allFich().filter(x => (!t || x.t === t) && x.place).forEach(x => { const k = placeKey(x.place); (m[k] = m[k] || {name:x.place, n:0}).n++; });
   return Object.values(m).sort((a,b) => b.n - a.n).map(x => x.name);
 }
-// cierra mis fichajes olvidados y, si se cerraron hace menos de 4 h, pregunta si sigo dentro
+// a las 2 h pregunta si sigo; cierra mis fichajes olvidados y, si aún puede ser que siga dentro, lo pregunta también
+const plazoVuelta = x => x.auto === 3 ? x.ts + AUTO_AFTER : x.autoAt + AUTO_ASK;
 const autoDone = new Set();
 function fichAutoCheck(){
   if (!me || dbState !== 'ok' || readOnly || $('#app').hidden) return;
   allFich().filter(s => s.pid === me && autoDue(s) && !autoDone.has(s.ts)).forEach(s => {
     autoDone.add(s.ts);
-    const base = sessBase(s);
-    setFields(s, {out:base + AUTO_LEN, auto:true, autoAt:base + AUTO_AFTER, asked:false});
+    const c = cierre(s); setFields(s, {out:c.out, auto:c.corto ? 3 : true, autoAt:c.at, asked:false});
   });
-  const box = $('#rateModal'); if (!box.hidden || document.querySelector('.sheet-w')) return;
+  const box = $('#rateModal'); if (!box.hidden || document.querySelector('.sheet-w,.gu') || view === 'casino') return; // en mitad de una partida no se interrumpe
   const now = Date.now();
-  const s = allFich().filter(x => x.pid === me && x.auto && !x.asked && x.autoAt && now >= x.autoAt && now - x.autoAt < AUTO_ASK && !openSession(me)).sort((a, b) => b.ts - a.ts)[0];
-  if (s){ askStill(s); return; }
-  // pasaron las 4 h sin entrar: solo avisamos de que se le contaron 5 h
-  const late = allFich().filter(x => x.pid === me && x.auto && !x.asked && x.autoAt && now - x.autoAt >= AUTO_ASK).sort((a, b) => b.ts - a.ts)[0];
+  const s = allFich().filter(x => x.pid === me && x.auto && !x.asked && x.autoAt && now >= x.autoAt && now < plazoVuelta(x) && !openSession(me)).sort((a, b) => b.ts - a.ts)[0];
+  if (s){ sigues(s); return; }
+  const ab = openSession(me); if (porConfirmar(ab) && !yaVisto('sigues', String(ab.ts))){ sigues(ab); return; }
+  // ya no puede seguir allí: solo avisamos de lo que se le ha contado
+  const late = allFich().filter(x => x.pid === me && x.auto && !x.asked && x.autoAt && now >= plazoVuelta(x)).sort((a, b) => b.ts - a.ts)[0];
   if (late) tellAuto(late);
 }
 function tellAuto(s){
@@ -2433,7 +2444,7 @@ function tellAuto(s){
       <div class="rate-ico" style="--fc:${P.hi}">${icoG(s.t)}</div>
       <h2>Tu último fichaje no se cerró</h2>
       <p class="auto-txt">Fichaste ${P.en}${s.place ? ' (' + esc(s.place) + ')' : ''} el ${esc(fmtNightLong(s.night))} y no desfichaste, así que te hemos contado</p>
-      <div class="auto-big"><b>5</b><span>horas</span></div>
+      <div class="auto-big"><b>${fmtPts(Math.round((s.out - s.ts) / 360e3) / 10)}</b><span>horas</span></div>
       <div class="hint">Si estuviste más o menos, ajústalo en «Corregir mi último fichaje».</div>
       <button class="btn" data-ok>Entendido</button>
     </div></div>`;
@@ -2441,32 +2452,24 @@ function tellAuto(s){
   box.querySelector('[data-ok]').onclick = close;
   box.onclick = e => { if (e.target === box) close(); };
 }
-function askStill(s){
-  const P = PLACES[s.t]; const box = $('#rateModal'); box.hidden = false;
-  box.innerHTML = `<div class="tcard rate-card">
-    <div class="ttop"><span class="tstep">Fichaje cerrado solo</span></div>
-    <div class="tbody">
-      <div class="rate-ico" style="--fc:${P.hi}">${icoG(s.t)}</div>
-      <h2>¿Sigues ${P.still}${s.place ? ' (' + esc(s.place) + ')' : ''}?</h2>
-      <div class="hint">Llevabas 12 horas fichado sin desfichar, así que la app te desfichó y te contó 5 horas.</div>
-      <div class="row" style="justify-content:center;gap:10px;margin-top:6px"><button class="btn" data-yes>Sí, sigo aquí</button><button class="btn ghost" data-no>No, ya me fui</button></div>
-    </div></div>`;
-  const close = () => { shut(box); };
-  box.querySelector('[data-yes]').onclick = () => {
-    if (!canWrite()) return;
-    const id = `${s.pid}__${s.doc || s.night}`;
-    writeArr('fichajes', id, itemsOf('fichajes', id).map(it => {
-      if (it.ts !== s.ts) return it;
-      const n = {...it, ok:Date.now(), asked:true}; delete n.out; delete n.auto; delete n.autoAt; return n;
-    }));
-    autoDone.delete(s.ts);
-    close(); render(); toast(`Fichaje recuperado. Sigues ${P.en}${s.place ? ' (' + s.place + ')' : ''}.`);
-  };
-  const no = () => { setFields(s, {asked:true}); close(); render(); };
-  box.querySelector('[data-no]').onclick = () => { no(); toast('Perfecto. Te quedan contadas 5 horas.'); };
-  box.onclick = e => { if (e.target === box) no(); };
+// vuelve a poner en marcha un fichaje (o confirma el que sigue abierto)
+function sigoDentro(s){
+  const id = `${s.pid}__${s.doc || s.night}`;
+  writeArr('fichajes', id, itemsOf('fichajes', id).map(it => { if (it.ts !== s.ts) return it; const n = {...it, ok:Date.now(), asked:true}; ['out', 'outPor', 'auto', 'autoAt', 'edited'].forEach(k => delete n[k]); return n; }));
+  autoDone.delete(s.ts);
 }
-setInterval(() => { fichAutoCheck(); }, 60000);
+// el portero pregunta: ¿sigues aquí? (abierto: antes de las 3 h; cerrado: ya te ha desfichado y puedes volver)
+function sigues(s){
+  const ab = !s.out, P = PLACES[s.t], horas = ab ? '' : fmtDur(s.out - s.ts).replace(' 00 min', ''), c = cierre({ts:s.ts}), si = esc(s.place || P.n), k = ab ? Math.max(0, Math.min(1, (c.at - Date.now()) / HORA)) : 0; if (ab) marcaVisto('sigues', String(s.ts)); else setFields(s, {asked:true});
+  const h = sheet(`<div class="bar-sh sg" style="--fc:${P.hi}"><div class="sg-p"><div class="sg-m" aria-hidden="true"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54"/><circle class="v" cx="60" cy="60" r="54" pathLength="100" style="--q:${(100 - k * 100).toFixed(1)}"/></svg><i><img src="niveles/2.webp" alt="">${PU_GAFAS}</i></div>
+      <h2 class="pu-bo va">${`¿Sigues en ${si}?`.split(' ').map((w, i) => `<span style="--i:${i}">${w}</span>`).join(' ')}</h2></div>
+    <p>${ab ? `Si no me dices nada, te desficho a las <b>${fmtTime(c.at)}</b>.` : s.auto === 3 ? `No me dijiste nada y te desfiché a las <b>${fmtTime(s.out)}</b>. Te cuento ${horas}.` : `Llegaste a las 12 horas y te he desfichado. Te cuento ${horas}.`}</p>
+    <button class="btn" data-si>Sigo aquí</button><button class="btn ghost" data-no>Ya me fui</button></div>`, {label:'¿Sigues aquí?'});
+  h.el.querySelector('[data-si]').onclick = () => { if (!canWrite()) return; sigoDentro(s); vib([20, 40, 30]); h.close(); render(); toast(ab ? 'Oído. Aguantas hasta las 12 horas.' : `Vuelves a estar dentro${s.place ? ' de ' + s.place : ''}. El reloj no ha parado.`); };
+  h.el.querySelector('[data-no]').onclick = () => { h.close(); if (ab){ if (navigator.onLine === false) checkOut(Date.now()); else setTimeout(() => openTodos({solo:true}), RM ? 0 : 260); return; } render(); toast(`Hecho. Te quedan contadas ${horas}.`, {label:'Corregir', fn:openEditFich}); };
+}
+// cada minuto: preguntar, cerrar y, si alguien ha pasado de «dentro» a «fuera» por la hora, repintar la portada
+let dentroK = ''; setInterval(() => { fichAutoCheck(); if (view !== 'mine' || !me || $('#app').hidden || document.hidden) return; const k = people.filter(p => openSession(p.id)).map(p => p.id).join() + porConfirmar(openSession(me)); if (dentroK && dentroK !== k && !document.querySelector('.sheet-w')) softRender(); dentroK = k; }, 60000);
 function setFields(s, fields){
   const id = `${s.pid}__${s.doc || s.night}`;
   writeArr('fichajes', id, itemsOf('fichajes', id).map(it => it.ts === s.ts ? {...it, ...fields} : it));
@@ -6339,7 +6342,7 @@ const GU_E = {
 const GU_P = {
   mine:() => { const s = openSession(me), n = person(me)?.name || '', b0 = Math.round(rw.tgt); return [
     {t:n.length > 14 ? '¡Hola!' : `¡Hola, ${n}!`, s:'Te lo enseño en un momento', d:1.9},
-    s ? {e:'.bh-fi', t:'Aquí estás', s:quedan() ? 'Al salir, desfichas tú o a todos' : 'Al salir, desfichas y pones nota', g:'toca', en:'#fOut'} : {e:'.bh-fi', t:'Aquí fichas', s:'Toca el sitio donde estás', g:'toca', en:'.plz-s[data-t="bar"]'},
+    s ? {e:'.bh-fi', t:'Aquí estás', s:quedan() ? 'Al salir, desfichas tú o a todos' : 'Al salir, desfichas. A las 3 h te pregunto', g:'toca', en:'#fOut'} : {e:'.bh-fi', t:'Aquí fichas', s:'Toca el sitio donde estás', g:'toca', en:'.plz-s[data-t="bar"]'},
     {e:'#rw', t:'Gira la rueda', s:'Elige lo que bebes', g:'desliza', en:'.rw-st', de:[.74, .5], a:[.3, .5], vivo:true, fin:() => { const e = $('#rw'); let k = Math.round(rw.tgt) - b0; for (let i = 0; e && i < Math.min(6, Math.abs(k)); i++) e.dispatchEvent(new KeyboardEvent('keydown', {key:k > 0 ? 'ArrowLeft' : 'ArrowRight'})); }},
     {e:'.rw-go', t:'Toca y apuntado', s:'Más fuerte, más puntos', g:'toca'},
     {r:() => { const h = $('.bh').getBoundingClientRect(), w = Math.min(132, h.width * .335) + 30; return {x:h.right - w - 8, y:h.top + 48, w, h:h.height - 74, r:22}; }, t:'Se llena tu vaso', s:'Y vas subiendo de nivel'},
