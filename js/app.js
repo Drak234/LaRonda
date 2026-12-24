@@ -439,7 +439,7 @@ function enterGroup(g, opts = {}){
   Object.keys(seenAt).forEach(k => delete seenAt[k]); show('app'); setView(opts.view || 'mine', {arriba:true});
   if (opts.toast !== false) toast(`${rand(['Dentro de', 'Bienvenido a', 'Pasa, que estás en'])} ${grpName(g)}`);
 }
-function goGroups(){ grState.q = ''; grState.open = null; grState.create = false; show('groups'); renderGroups(); }
+function goGroups(){ if (puNuevo()){ curG = null; applyGroup(); return entra(); } grState.q = ''; grState.open = null; grState.create = false; show('groups'); renderGroups(); }
 async function shareGroup(g){
   try {
     const url = await inviteUrl(g), G = grp(g);
@@ -481,9 +481,9 @@ async function handleInvite(){
     if (me && allPeople.some(p => p.id === me)){
       if (!readOnly) await joinGroup(inv.g);
       enterGroup(inv.g, {toast:false}); toast(`🎉 Te has unido a ${G.name}`);
-    } else { curG = inv.g; applyGroup(); grState.invited = inv.g; grState.link = inv.g; show('who'); renderWho(); }
+    } else { curG = inv.g; applyGroup(); grState.invited = inv.g; grState.link = inv.g; entra('puerta'); }
   } catch(e){ toast(writeErrMsg(e)); }
-  finally { inviteBusy = false; }
+  finally { inviteBusy = false; if (pu.p === 'carga' && !$('#who').hidden) renderWho(); }
 }
 // tras cargar perfiles y grupos: comprueba que sigues siendo de tu grupo
 let genteOk = false; // hasta que no llega la lista de gente no se puede decir que no estás
@@ -561,7 +561,7 @@ function renderGroups(){
       const btn = f.querySelector('[type=submit]'); if (btn.disabled) return; btn.disabled = true;
       try { await joinGroup(g); } catch(x){ err.textContent = writeErrMsg(x); btn.disabled = false; return; }
       enterGroup(g, {toast:false}); toast(`🎉 Te has unido a ${grpName(g)}`);
-    } else { curG = g; applyGroup(); grState.invited = g; pourTo(() => { show('who'); renderWho(); }); }
+    } else { curG = g; applyGroup(); grState.invited = g; entra('puerta'); }
   });
   box.querySelectorAll('[data-share]').forEach(b => b.onclick = () => shareGroup(b.dataset.share));
   box.querySelectorAll('[data-leave]').forEach(b => b.onclick = async () => {
@@ -588,14 +588,14 @@ function renderGroups(){
         const g = await createGroup(name, pass, grState.emoji);
         grState.create = false;
         if (me && allPeople.some(p => p.id === me)){ await joinGroup(g); enterGroup(g, {toast:false}); toast(`🎉 Grupo ${name} creado. Invita a la cuadrilla desde El grupo.`); }
-        else { curG = g; applyGroup(); grState.invited = g; show('who'); renderWho(); }
+        else { curG = g; applyGroup(); grState.invited = g; entra('puerta'); }
       } catch(x){ err.textContent = writeErrMsg(x); btn.disabled = false; btn.textContent = 'Crear y entrar'; }
     };
   }
   const nm = $('#grNotMe'); if (nm) nm.onclick = () => {
     const g = (curG && grp(curG) && curG) || mine[0];
-    if (g){ curG = g; applyGroup(); show('who'); renderWho(); return; } // ya eras del grupo: eliges otro posavasos sin volver a pedir la contraseña
-    me = null; store.set('ronda_me', null); toast('Busca tu grupo y luego elige tu posavasos.'); renderGroups();
+    if (g){ curG = g; applyGroup(); entra('quien'); return; } // ya eras del grupo: eliges otro posavasos sin volver a pedir la contraseña
+    me = null; store.set('ronda_me', null); goGroups();
   };
 }
 
@@ -626,91 +626,291 @@ $('#gateForm').addEventListener('submit', e => {
     cap.classList.remove('shake'); void cap.offsetWidth; cap.classList.add('shake'); return;
   }
   $('#gateErr').textContent = ''; store.set('ronda_ok','1'); cap.classList.add('pop');
-  setTimeout(() => pourTo(() => { if (me && (dbState !== 'ok' || person(me))) { show('app'); render(); } else { show('who'); renderWho(); } }), 350);
+  setTimeout(() => pourTo(() => { if (me && (dbState !== 'ok' || person(me))) { show('app'); render(); } else entra(); }), 350);
 });
 
-/* ================= WHO ================= */
+/* ================= LA PUERTA =================
+   La primera vez es una escena seguida: la puerta de un bar de noche, un portero que pregunta y un neón que se enciende con tu nombre.
+   Una pregunta por pantalla. La cámara viaja de una a otra sin cortes y al final la puerta se abre y entras. */
 let newEmoji = null, newStatus = null, newName = '';
-function renderWho(){
-  const link = curG && grState.link === curG, primero = !person(me); // quien llega de nuevas ve primero «Soy nuevo»
-  $('#dbBannerWho').innerHTML = dbBannerHtml();
-  $('#whoGroup').textContent = curG ? (link ? `Te han invitado a ${grpName(curG)}` : `Grupo ${grpName(curG)}`) : 'Tu grupo';
-  $('#who .who-head p').textContent = primero ? 'Si es tu primera vez, toca «Soy nuevo». Si ya tienes posavasos, toca el tuyo.' : 'Toca tu posavasos. Si no estás, créate uno.';
-  const abierto = !!$('#whoOther details[open]');
-  const others = allPeople.filter(p => !isMember(p, curG)).sort((a,b) => a.name.localeCompare(b.name,'es'));
-  $('#whoOther').innerHTML = others.length && dbState === 'ok' ? `<details class="who-more" ${abierto ? 'open' : ''}><summary>¿Ya tienes perfil en otro grupo? Tócalo aquí</summary><div class="coasters small">${others.map(p => `<button class="coaster" data-other="${esc(p.id)}"><span class="emo">${av(p)}</span><span class="nm">${esc(p.name)}</span><span class="sub">unirme con este</span></button>`).join('')}</div></details>` : '';
-  $('#whoOther').querySelectorAll('[data-other]').forEach(b => b.onclick = async () => {
-    if (b.disabled || !canWrite()) return; b.disabled = true; me = b.dataset.other; store.set('ronda_me', me);
-    try { await joinGroup(curG); } catch(e){ toast(writeErrMsg(e)); b.disabled = false; return; }
-    applyGroup(); pickMe(me);
-  });
-  const box = $('#coasters');
-  if (dbState === 'connecting'){ box.innerHTML = `<p class="empty" style="grid-column:1/-1">Abriendo la barra…</p>`; return; }
-  const list = [...people].sort((a,b) => a.name.localeCompare(b.name,'es'));
-  const drinks = allDrinks(), nuevo = i => `<button class="coaster new" id="newBtn" style="animation-delay:${i*60}ms"><span class="emo">+</span><span class="nm">Soy nuevo</span><span class="sub">crear posavasos</span></button>`;
-  box.classList.toggle('quieto', box.dataset.g === String(curG)); box.dataset.g = String(curG); // la entrada solo se anima la primera vez
-  box.innerHTML = (!list.length && dbState === 'ok' ? `<p class="empty" style="grid-column:1/-1">Todavía no hay nadie en la barra. Crea el primer posavasos.</p>` : '') + (primero ? nuevo(0) : '') +
-    list.map((p,i) => { const n = drinks.filter(d => d.pid === p.id && d.t !== 'agua').length;
-      return `<button class="coaster" data-id="${esc(p.id)}" style="animation-delay:${(i + primero)*60}ms"><span class="emo">${av(p)}</span><span class="nm">${esc(p.name)}</span><span class="sub num">${plural(n,'bebida','bebidas')}</span></button>`; }).join('') + (primero ? '' : nuevo(list.length));
-  box.querySelectorAll('.coaster[data-id]').forEach(b => b.onclick = () => pickMe(b.dataset.id));
-  $('#newBtn').onclick = openNew;
+const pu = {p:null, n:0, gname:'', gemo:'🍻', gsel:null, pos:0, fijo:0};
+const PU_PASOS = ['nombre', 'careto', 'amor'];
+const PU_ATRAS = {busca:'calle', clave:'busca', local:'calle', llave:'local', nombre:'puerta', quien:'puerta', careto:'nombre', amor:'careto'};
+const PU_VASO = '<svg viewBox="0 0 22 24" aria-hidden="true"><path class="l" d="M4 6h14l-1.6 14a2 2 0 0 1-2 1.8H7.6a2 2 0 0 1-2-1.8z"/><path class="v" d="M2.4 2h17.2l-2.2 18.4A2.4 2.4 0 0 1 15 22.6H7a2.4 2.4 0 0 1-2.400-2.200z"/></svg>';
+const PU_GAFAS = '<svg class="pu-ga" viewBox="0 0 100 40" aria-hidden="true"><path d="M4 9c14-6 30-6 42 0q4-2 8 0c12-6 28-6 42 0l-2 7c-1 16-9 20-19 20-12 0-19-7-21-18q-4-3-8 0C44 29 37 36 25 36 15 36 7 32 6 16z" fill="#0B0613"/><path d="M12 13c8-3 16-3 22-1L20 30c-6-3-8-9-8-17zM60 14c5-3 12-4 18-3L66 29c-4-4-6-9-6-15z" fill="#fff" opacity=".24"/></svg>';
+const PU_COR = 'M50 88C20 64 9 47 9 31a21 21 0 0 1 41-7 21 21 0 0 1 41 7c0 16-11 33-41 57z';
+const PU_AMOR = {
+  soltero:{n:'Soltero/a', s:'Puntúas ligando', c:'#FF4F8B', svg:`<path d="${PU_COR}"/><path d="M20 14C12 9 11 2 14-5c4 7 10 8 15 12M80 14C88 9 89 2 86-5c-4 7-10 8-15 12"/><path d="M80 62c14 6 20 16 12 26-4 5-2 8 4 8m-6-5 7 5-5 7"/>`},
+  pareja:{n:'En pareja', s:'Puntúas ayudando', c:'#4FD8FF', svg:'<g transform="translate(-3 14) scale(.68)"><path d="M50 88C20 64 9 47 9 31a21 21 0 0 1 41-7 21 21 0 0 1 41 7c0 16-11 33-41 57z"/></g><g transform="translate(36 32) scale(.68)"><path d="M50 88C20 64 9 47 9 31a21 21 0 0 1 41-7 21 21 0 0 1 41 7c0 16-11 33-41 57z"/></g><ellipse cx="50" cy="4" rx="21" ry="6.500"/>'}};
+const PU_PUERTA = (() => { let r = '', b = ''; for (let i = -1; i < 7; i++) for (let j = 0; j < 9; j++){ const x = i * 36 + (j % 2) * 18 + 10, y = j * 30 + 8; r += `M${x} ${y}l18 30M${x + 36} ${y}l-18 30`; b += `<circle cx="${x + 18}" cy="${y + 30}" r="2.600"/>`; }
+  return `<svg viewBox="0 0 200 320" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="puL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A3205C"/><stop offset=".5" stop-color="#6D1246"/><stop offset="1" stop-color="#3A0A33"/></linearGradient><linearGradient id="puB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE9A8"/><stop offset=".45" stop-color="#D79A35"/><stop offset="1" stop-color="#7A4A12"/></linearGradient><clipPath id="puC1"><rect width="200" height="276"/></clipPath></defs><rect width="200" height="320" fill="url(#puL)"/><g clip-path="url(#puC1)"><path d="${r}" fill="none" stroke="#2C0626" stroke-width="2.200" opacity=".6"/><g fill="url(#puB)">${b}</g></g><rect y="276" width="200" height="44" fill="url(#puB)"/><path d="M0 282h200M0 314h200" stroke="#7A4A12" stroke-width="1.500" opacity=".6"/><rect x="172" y="166" width="11" height="78" rx="5.500" fill="url(#puB)" stroke="#5A340B"/><circle cx="100" cy="96" r="52" fill="url(#puB)"/><circle cx="100" cy="96" r="42" fill="#12061F"/>${[...Array(8)].map((_, i) => `<circle cx="${(100 + 47 * Math.cos(i * .785 + .39)).toFixed(1)}" cy="${(96 + 47 * Math.sin(i * .785 + .39)).toFixed(1)}" r="2.200" fill="#6A3F0D"/>`).join('')}</svg>`; })();
+const puE = s => document.querySelector('#who ' + s);
+const puNuevo = () => !me || !allPeople.some(p => p.id === me);
+// el texto del neón ocupa siempre el ancho del cartel: se mide con la propia letra
+const puMide = (() => { let x = null; return t => { x = x || document.createElement('canvas').getContext('2d'); x.font = '100px "Tilt Neon"'; return x.measureText(t).width || 1; }; })();
+function puNeon(txt, o = {}){
+  const box = puE('.pu-tx'), sp = puE('.pu-le'), inp = puE('#newName'), ph = !txt && o.ph ? o.ph : '', t = txt || ph;
+  if ('small' in o) puE('.pu-ne small').textContent = o.small;
+  const fs = Math.max(20, Math.min(o.max || 74, puE('.pu-ne').clientHeight * .56, (puE('.pu-ne').clientWidth - 44) * 94 / puMide(t || 'La Ronda')));
+  box.style.fontSize = fs.toFixed(1) + 'px'; puE('.pu-ne').classList.toggle('off', !!ph);
+  const old = o.todo || sp.dataset.ph ? [] : [...sp.children]; let k = 0;
+  if (!old.length) sp.textContent = ''; sp.dataset.ph = ph;
+  [...t].forEach((c, i) => { const e = old[i]; if (e && e.dataset.c === c) return; const s = e || sp.appendChild(document.createElement('span')); s.dataset.c = c; s.textContent = c === ' ' ? '\u00a0' : c; if (!ph){ s.className = ''; void s.offsetWidth; s.className = 'on'; s.style.animationDelay = (o.todo ? k++ * 55 : 0) + 'ms'; } });
+  while (sp.children.length > [...t].length) sp.lastChild.remove();
+  if (inp.value !== txt) inp.value = txt;
 }
-/* crear posavasos: nombre, estado y careto, todo a la vista en una hoja. Lo escrito se conserva si la cierras. */
-function openNew(){
-  if (!newEmoji) newEmoji = 'art:' + rand(Object.keys(ART));
-  const h = sheet(`<form class="alta" id="newForm" autocomplete="off">
-    <div class="alta-h"><span class="alta-av" id="altaAv"></span><h2>Tu posavasos</h2></div>
-    <label class="lbl" for="newName">Tu nombre (o mote)</label>
-    <input class="txt" id="newName" maxlength="20" placeholder="Por ejemplo: El Rubio" enterkeyhint="done" value="${esc(newName)}">
-    <span class="lbl" id="stLbl">¿Cómo estás de amores?</span>
-    <div class="status" id="newStatus" role="group" aria-labelledby="stLbl">
-      <button type="button" data-s="soltero">Soltero/a<span>Puntúas ligando</span></button>
-      <button type="button" data-s="pareja">En pareja<span>Puntúas ayudando</span></button></div>
-    <span class="lbl">Tu careto</span>
-    <div class="alta-arts" role="group" aria-label="Personajes">${Object.entries(ART).map(([k, a]) => `<button type="button" data-a="art:${k}" aria-label="${esc(a.n)}">${a.svg}</button>`).join('')}</div>
-    <button type="button" class="seg" id="altaMas">Prefiero una foto o un emoji</button>
-    <div class="picker" id="emojis" hidden></div>
-    <div class="alta-ft"><div class="err" id="newErr" role="alert"></div><button class="btn" type="submit">Entrar a la barra</button></div></form>`, {label:'Crear tu posavasos'});
-  const f = h.el.querySelector('form'), err = f.querySelector('#newErr'), name = f.querySelector('#newName'), pk = f.querySelector('#emojis');
-  h.el.firstElementChild.style.touchAction = 'pan-y';
-  const paint = () => {
-    f.querySelector('#altaAv').innerHTML = av({emoji:newEmoji});
-    f.querySelectorAll('[data-a]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.a === newEmoji)));
-    f.querySelectorAll('[data-s]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === newStatus)));
-  };
-  paint(); name.oninput = () => { newName = name.value; err.textContent = ''; };
-  f.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { newEmoji = b.dataset.a; paint(); });
-  f.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { newStatus = b.dataset.s; err.textContent = ''; paint(); });
-  f.querySelector('#altaMas').onclick = e => { e.currentTarget.hidden = true; pk.hidden = false; bindPicker(pk, newEmoji, (v, isPhoto) => { newEmoji = v; paint(); if (isPhoto) toast('Foto lista. Será tu imagen de perfil al entrar.'); }); pk.scrollIntoView({behavior:RM ? 'auto' : 'smooth', block:'start'}); };
-  f.onsubmit = async e => {
-    e.preventDefault(); const btn = f.querySelector('[type=submit]'); if (btn.disabled) return;
-    const n = name.value.trim(), falta = (m, el) => { err.textContent = m; el?.scrollIntoView({behavior:RM ? 'auto' : 'smooth', block:'center'}); };
-    if (!n){ falta('Ponte un nombre, aunque sea un mote.', name); name.focus({preventScroll:true}); return; }
-    if (allPeople.some(p => p.name.toLowerCase() === n.toLowerCase())){ falta('Ese nombre ya está pillado. Si eres tú, cierra esto y toca tu posavasos. Si no, elige otro.', name); return; }
-    if (!newStatus){ falta('Dinos si estás soltero/a o en pareja. Cuenta para El Burdel.', f.querySelector('#newStatus')); return; }
-    if (readOnly){ falta(RO_MSG); return; }
-    if (!db || navigator.onLine === false){ falta('Sin cobertura no se puede crear el posavasos. Prueba en cuanto vuelva.'); return; }
-    btn.disabled = true; btn.textContent = 'Sirviéndote…';
-    const p = {name:n, emoji:newEmoji, status:newStatus, groups:curG ? [curG] : [MIB], createdAt:Date.now()}; let id = null;
-    try {
-      const ref = db.collection('people').doc(); id = ref.id;
-      if (!allPeople.some(x => x.id === id)) allPeople.push({id, ...p});
-      await conPrisa(ref.set(p)); applyGroup(); newName = ''; newStatus = null; newEmoji = null; h.close(); pickMe(id, true);
-    } catch(x){ allPeople = allPeople.filter(q => q.id !== id); applyGroup(); err.textContent = writeErrMsg(x); btn.disabled = false; btn.textContent = 'Entrar a la barra'; }
-  };
+const puColor = (c, g) => { const s = $('#who').style; s.setProperty('--pn', c || '#FFB3DC'); s.setProperty('--pg', g || c || '#FF2E93'); };
+function puDice(t, no){
+  const b = puE('.pu-bo'); if (b.dataset.t === t && !no) return; b.dataset.t = t;
+  b.innerHTML = t.split(' ').map((w, i) => `<span style="--i:${i}">${esc(w)}</span>`).join(' '); b.classList.remove('va'); void b.offsetWidth; b.classList.add('va');
+  if (no) puGesto('no');
+}
+function puGesto(g){
+  if (RM) return; const el = puE(pu.p === 'clave' ? '.pu-ojo' : '.pu-po i'); if (!el || !el.animate) return;
+  if (g === 'no'){ vib([30, 40, 30]); el.animate([0, -9, 8, -6, 5, 0].map(x => ({transform:`translateX(${x}px) rotate(${x * .5}deg)`})), {duration:420}); }
+  else el.animate([{transform:'none'}, {transform:'translateY(3px) scale(1.07,.9)', offset:.2}, {transform:'translateY(-20px) scale(.95,1.06)', offset:.5}, {transform:'scale(1.05,.94)', offset:.82}, {transform:'none'}], {duration:560, easing:'ease-out'});
+}
+// la cámara: lleva el ojo de buey de la puerta al punto (x, y) de la pantalla con zoom z
+function puCam(x, y, z){
+  const w = puE('.pu-w'), d = puE('.pu-d'); if (x == null){ w.style.transform = ''; return; }
+  w.style.transform = `translate(${(x - z * d.offsetLeft).toFixed(1)}px,${(y - z * (d.offsetTop + d.offsetHeight * .3)).toFixed(1)}px) scale(${z.toFixed(3)})`;
+}
+function puEncuadra(){
+  const R = $('#who').getBoundingClientRect(), W = R.width, H = R.height, p = pu.p, d = puE('.pu-d'); if (!W) return;
+  if (['calle', 'puerta', 'carga'].includes(p)) return puCam();
+  if (p === 'dentro') return puCam(W / 2, d.offsetTop + d.offsetHeight * .3 + 6, 1.06);
+  if (p === 'amor') return puCam(-W * .62, H * .5, 1.16);
+  if (p === 'busca' || p === 'quien') return puCam(W * 1.5, H * .52, 1.16);
+  if (p === 'clave' || p === 'careto'){ const c = puE('.pu-aro'); if (!c) return; let x = c.offsetWidth / 2, y = c.offsetHeight / 2; for (let e = c; e && e !== $('#who'); e = e.offsetParent){ x += e.offsetLeft; y += e.offsetTop; } puCam(x, y, c.offsetWidth / (d.offsetWidth * .52)); return; } // medido sin contar lo que se esté moviendo
+  puCam(W / 2, H * 1.02, 1.3);
+}
+function puCaras(){
+  clearInterval(pu.car); const o = puE('.pu-ojo'); if (!o) return;
+  if (pu.p === 'clave'){ o.innerHTML = '<b class="pu-mira"></b>'; return; }
+  const L = pu.p === 'puerta' || pu.p === 'quien' ? [...people].sort(() => Math.random() - .5).slice(0, 12).map(av) : []; if (!L.length) L.push(`<img src="niveles/3.webp" alt="">`);
+  let i = 0; const pon = () => { const s = document.createElement('span'); s.innerHTML = L[i++ % L.length]; o.appendChild(s); [...o.children].slice(0, -1).forEach(x => { x.className = 'fu'; setTimeout(() => x.remove(), 420); }); };
+  o.textContent = ''; pon(); if (L.length > 1 && !RM) pu.car = setInterval(() => document.hidden || pon(), 1500);
+}
+const puBtn = (id, t, c = '') => `<button type="button" class="pu-b ${c}" id="${id}">${t}</button>`;
+function puMonta(){
+  const w = $('#who'); if (puE('.pu-w')) return;
+  w.innerHTML = `<div class="pu-w" aria-hidden="true"><i class="pu-pa"></i><i class="pu-su"></i><div class="pu-d"><div class="pu-in"><i></i><div class="pu-ge"></div></div><div class="pu-ho">${PU_PUERTA}<div class="pu-ojo"></div></div><i class="pu-ma"></i></div></div><i class="pu-lz" aria-hidden="true"></i><i class="pu-ve" aria-hidden="true"></i>
+  <form class="pu-ui" autocomplete="off" novalidate><header class="pu-h"><button type="button" id="whoBack" aria-label="Volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="pu-ch" role="img">${PU_PASOS.map(() => PU_VASO).join('')}</div></header>
+    <div id="dbBannerWho"></div>
+    <div class="pu-ne"><small></small><div class="pu-tx"><span class="pu-le" aria-hidden="true"></span><input id="newName" autocapitalize="words" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" tabindex="-1"></div></div>
+    <div class="pu-ha"><div class="pu-po" aria-hidden="true"><i><img src="niveles/2.webp" alt="">${PU_GAFAS}</i></div><p class="pu-bo" role="status"></p></div>
+    <div class="pu-c"></div><div class="pu-ft"></div><button type="submit" hidden></button></form>`;
+  puE('#whoBack').onclick = puAtras;
+  puE('.pu-ui').onsubmit = e => { e.preventDefault(); (pu.p === 'nombre' ? puE('#puOk') : pu.p === 'busca' ? puE('.pu-li button') : puE('.pu-ft .pu-b'))?.click(); };
+  if (window.ResizeObserver) new ResizeObserver(() => { cancelAnimationFrame(pu.ro); pu.ro = requestAnimationFrame(() => { if (!$('#who').hidden && ['clave', 'careto'].includes(pu.p)) puEncuadra(); }); }).observe(puE('.pu-c'));
+  if (pu.oye) return; pu.oye = 1;
+  addEventListener('resize', () => { if ($('#who').hidden || !puE('.pu-w')) return; clearTimeout(pu.rs); pu.rs = setTimeout(() => { const i = puE('#newName'); if (pu.p !== 'dentro') puRotulo(); if (i && pu.p === 'careto') puRueda(); puEncuadra(); }, 120); });
+  document.fonts?.load?.('40px "Tilt Neon"').then(() => { if (!$('#who').hidden) puRotulo(); }).catch(() => {});
+}
+// qué pone el cartel en cada momento
+function puRotulo(todo){
+  const p = pu.p, G = curG ? grpName(curG) : 'La Ronda', max = {nombre:78, local:70, careto:46, amor:46, busca:46, quien:46, clave:52, llave:56}[p] || 74;
+  if (p === 'nombre') return puNeon(newName, {small:'Esta noche entra', ph:'Tu nombre', max, todo});
+  if (p === 'careto' || p === 'amor' || p === 'dentro') return puNeon(newName || person(me)?.name || '', {small:'Esta noche entra', max, todo});
+  if (p === 'local') return puNeon(pu.gname, {small:'Nuevo local', ph:'Los Chavales', max, todo});
+  if (p === 'llave') return puNeon(pu.gname, {small:'Nuevo local', max, todo});
+  if (p === 'clave') return puNeon(grpName(pu.gsel), {small:'Solo con contraseña', max, todo});
+  puNeon(curG && p !== 'busca' && p !== 'calle' ? G : 'La Ronda', {small:p === 'puerta' ? (grState.link === curG ? 'Te esperan en' : 'Esta noche en') : p === 'quien' ? 'Grupo' : 'Abierto hasta el amanecer', max, todo});
+}
+// de una pantalla a otra: el portero y el cartel viajan, lo demás sale y entra en orden
+function puPaso(p, o = {}){
+  puMonta(); const ui = puE('.pu-ui'), mue = [puE('.pu-po'), puE('.pu-ne')], a = mue.map(e => e.getBoundingClientRect()), ojo = puE('.pu-ojo').getBoundingClientRect(), antes = pu.p, n = ++pu.n, lejos = x => ['calle', 'puerta', 'carga', 'dentro', 'clave'].includes(x);
+  clearTimeout(pu.t); clearTimeout(pu.q); clearTimeout(pu.gt); cancelAnimationFrame(pu.raf); pu.fijo = 0;
+  if (!['calle', 'local', 'nombre'].includes(p) || antes !== p) document.activeElement?.blur?.();
+  pu.p = p; puE('.pu-bo').style.setProperty('--bd', antes && antes !== p && (lejos(p) || lejos(antes)) ? '.4s' : '.06s'); $('#who').dataset.p = p; ui.classList.toggle('vuelve', !!o.atras);
+  const inp = puE('#newName'), esc_ = p === 'nombre' || p === 'local'; inp.tabIndex = esc_ ? 0 : -1; inp.readOnly = !esc_; inp.maxLength = p === 'local' ? 24 : 20; inp.setAttribute('aria-label', p === 'local' ? 'Nombre del grupo' : 'Tu nombre o mote'); inp.setAttribute('aria-hidden', String(!esc_));
+  const k = PU_PASOS.indexOf(p), ch = puE('.pu-ch'), nk = p === 'dentro' ? 3 : k; ch.hidden = nk < 0; ch.setAttribute('aria-label', k < 0 ? '' : `Paso ${k + 1} de 3`); [...ch.children].forEach((x, i) => x.setAttribute('class', i < nk ? 'ok' : i === nk ? 'ya' : ''));
+  puE('#whoBack').hidden = p === 'calle' || p === 'carga' || p === 'dentro';
+  $('#dbBannerWho').innerHTML = ['calle', 'puerta', 'carga'].includes(p) ? dbBannerHtml() : '';
+  puE('.pu-c').innerHTML = ''; puE('.pu-ft').innerHTML = ''; if (!['careto', 'amor', 'dentro'].includes(p)) puColor();
+  PU[p](o); puRotulo(antes !== p && !(['nombre', 'careto', 'amor', 'dentro'].includes(p) && ['nombre', 'careto', 'amor'].includes(antes)) && !(p === 'llave' && antes === 'local') && !(p === 'local' && antes === 'llave'));
+  if (antes && antes !== p && !RM) mue.forEach((e, i) => { const b = e.getBoundingClientRect(), v = a[i]; if (!b.width || !v.width) return; const s = i ? 1 : v.width / b.width; e.animate([{transform:`translate(${v.left - b.left}px,${v.top - b.top}px) scale(${s})`}, {transform:'none'}], {duration:720, easing:'cubic-bezier(.5,.02,.12,1)'}); });
+  // la rueda de caretos sale del propio ojo de buey y viaja pegada a la cámara
+  const ru = p === 'careto' && antes && antes !== p && !RM && puE('.pu-ru');
+  if (ru && ojo.width){ const q = ru.querySelector('.pu-aro').getBoundingClientRect(), R = ru.getBoundingClientRect(), d = ojo.width * 52 / 38; ru.style.transformOrigin = `50% ${q.top - R.top + q.height / 2}px`;
+    ru.animate([{transform:`translate(${ojo.left + ojo.width / 2 - q.left - q.width / 2}px,${ojo.top + ojo.height / 2 - q.top - q.height / 2}px) scale(${d / q.width})`}, {transform:'none'}], {duration:1000, easing:'cubic-bezier(.5,.02,.12,1)', fill:'backwards'}); ru.classList.add('sale'); }
+  puCaras(); puEncuadra();
+}
+function puAtras(){
+  if (pu.fijo) return; const p = pu.p;
+  if (p === 'quien' && !puNuevo()) return isMember(allPeople.find(x => x.id === me), curG) && store.get('ronda_grp') === curG ? (show('app'), render()) : goGroups();
+  if (p === 'puerta'){ curG = null; grState.link = null; applyGroup(); if (!puNuevo()) return goGroups(); return puPaso('calle', {atras:1}); }
+  puPaso(PU_ATRAS[p] || 'calle', {atras:1});
+}
+const puListo = () => dbState === 'ok' && groupsLoaded && genteOk;
+function entra(p){ puMonta(); show('who'); puPaso(!puListo() ? 'carga' : p || (curG ? 'puerta' : 'calle')); }
+// llegan datos nuevos mientras estás en la puerta
+function renderWho(){
+  const p = pu.p; if (!p || !puE('.pu-w')) return entra();
+  if (p === 'carga'){ if (dbState === 'off') return PU.carga(); if (!puListo() || inviteBusy || store.get('ronda_inv')) return; if (puNuevo()) puPaso(curG ? 'puerta' : 'calle'); else if (curG && isMember(allPeople.find(x => x.id === me), curG)) enterGroup(curG, {toast:false}); else goGroups(); return; }
+  const l = p === 'puerta' ? people.map(x => x.id).join() : p === 'quien' ? allPeople.map(x => x.id + x.name).join() : ''; if (l === pu.gente) return; pu.gente = l;
+  if (p === 'puerta'){ PU.puerta(); puCaras(); } else if (p === 'quien') puQuien(true);
+}
+const puFalta = m => puDice(m, true);
+const puRed = () => { if (readOnly){ puFalta(RO_MSG); return false; } if (!db || navigator.onLine === false){ puFalta('Sin cobertura no puedo apuntarte. Prueba en cuanto vuelva.'); return false; } return true; };
+const PU = {
+  carga(){ const off = dbState === 'off'; puDice(off ? 'Sin conexión no puedo mirar la lista.' : 'Un segundo, que miro la lista…'); puE('.pu-ft').innerHTML = off ? puBtn('puRe', 'Probar otra vez') : ''; if (off) puE('#puRe').onclick = () => location.reload(); },
+  calle(){
+    puDice(rand(['¿Con quién vienes?', 'Buenas noches. ¿Con quién vienes?']));
+    puE('.pu-ft').innerHTML = puBtn('puBusca', 'Mi grupo ya está dentro') + puBtn('puMonta', 'Montar un grupo nuevo', 'b2');
+    puE('#puBusca').onclick = () => { puPaso('busca'); puE('#puQ').focus({preventScroll:true}); };
+    puE('#puMonta').onclick = () => { puPaso('local'); puE('#newName').focus({preventScroll:true}); };
+  },
+  busca(){
+    puDice('¿Cómo se llama el grupo?');
+    puE('.pu-c').innerHTML = `<label class="pu-in1">${svgI('search')}<input id="puQ" type="search" placeholder="Nombre del grupo" aria-label="Nombre del grupo" autocomplete="off" enterkeyhint="search"></label><div class="pu-li"></div>`;
+    const q = puE('#puQ'), li = puE('.pu-li'); q.value = pu.q || '';
+    const pinta = () => { const t = normTxt(q.value.trim()); pu.q = q.value; if (!t){ li.innerHTML = ''; return; }
+      const L = [...new Set([MIB, ...Object.keys(groups)])].filter(g => grp(g) && normTxt(grp(g).name).includes(t)).slice(0, 20);
+      li.innerHTML = L.length ? L.map((g, i) => { const m = allPeople.filter(p => isMember(p, g)); return `<button type="button" class="pu-gr" data-g="${esc(g)}" style="--i:${i};--gc:${grColor(g)}"><span class="e">${esc(grp(g).emoji || '🍻')}</span><span class="t"><b>${esc(grp(g).name)}</b><small>${plural(m.length, 'persona', 'personas')} dentro</small></span><span class="f">${m.slice(0, 3).map(p => `<i>${av(p)}</i>`).join('')}</span></button>`; }).join('') : `<p class="pu-na">No me suena ningún «${esc(q.value.trim())}».</p>${puBtn('puCrea', 'Montarlo yo', 'b2')}`;
+      li.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { pu.gsel = b.dataset.g; puPaso('clave'); puE('#puPw').focus({preventScroll:true}); });
+      const c = puE('#puCrea'); if (c) c.onclick = () => { pu.gname = q.value.trim().slice(0, 24); puPaso('local'); puE('#newName').focus({preventScroll:true}); }; };
+    q.oninput = pinta; pinta();
+  },
+  clave(){
+    const g = pu.gsel; puDice('¿Contraseña?');
+    puE('.pu-c').innerHTML = '<i class="pu-aro"></i>';
+    puE('.pu-ft').innerHTML = `<label class="pu-in1"><input id="puPw" type="password" placeholder="Dila bajito" aria-label="Contraseña de ${esc(grpName(g))}" autocomplete="off" enterkeyhint="go"></label>${puBtn('puOk', 'Decirla')}`;
+    puE('#puOk').onclick = async () => {
+      const i = puE('#puPw'), v = i.value; if (!v.trim()){ puFalta('No te he oído. ¿Contraseña?'); return; }
+      const ok = await passHash(g, v) === await groupHash(g); if (pu.p !== 'clave') return;
+      if (!ok){ puFalta(rand(['Esa no es. Pregunta a los tuyos.', 'Nanai. Prueba otra.', 'Con esa no entra ni el dueño.'])); i.select(); return; }
+      puE('.pu-mira').classList.add('si'); puDice('Eso es. Adelante.'); vib(20); i.blur(); pu.fijo = 1;
+      if (!puNuevo()){ if (!canWrite(true)){ pu.fijo = 0; return; } try { await joinGroup(g); enterGroup(g, {toast:false}); } catch(x){ pu.fijo = 0; puFalta(writeErrMsg(x)); } return; }
+      pu.t = setTimeout(() => { curG = g; applyGroup(); grState.invited = g; puPaso('puerta'); }, RM ? 300 : 950);
+    };
+  },
+  local(){
+    puDice('¿Cómo se llama tu grupo?'); const i = puE('#newName');
+    puE('.pu-c').innerHTML = `<div class="pu-em" role="group" aria-label="Icono del grupo">${GR_EMOJIS.map((e, k) => `<button type="button" data-ge="${e}" style="--i:${k}" aria-pressed="${pu.gemo === e}">${e}</button>`).join('')}</div>`;
+    puE('.pu-ft').innerHTML = puBtn('puOk', 'Siguiente');
+    puE('.pu-c').querySelectorAll('[data-ge]').forEach(b => b.onclick = () => { pu.gemo = b.dataset.ge; puE('.pu-c').querySelectorAll('[data-ge]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
+    i.value = pu.gname; i.oninput = () => { pu.gname = i.value; puRotulo(); };
+    puE('#puOk').onclick = () => { const n = i.value.trim().replace(/\s+/g, ' ');
+      if (n.length < 2){ puFalta('Ponle un nombre al grupo.'); i.focus({preventScroll:true}); return; }
+      if ([MIB, ...Object.keys(groups)].some(g => grp(g) && normTxt(grp(g).name) === normTxt(n))){ puFalta('Ese ya existe. Búscalo o ponle otro nombre.'); return; }
+      pu.gname = n; puPaso('llave'); puE('#puPw').focus({preventScroll:true}); };
+  },
+  llave(){
+    puDice('Elige una contraseña. Es la que diréis en la puerta.');
+    puE('.pu-ft').innerHTML = `<label class="pu-in1"><input id="puPw" type="text" maxlength="30" placeholder="Contraseña" aria-label="Contraseña del grupo" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>${puBtn('puOk', 'Abrir el local')}`;
+    puE('#puOk').onclick = async e => { const b = e.currentTarget, v = puE('#puPw').value.trim(); if (b.disabled) return;
+      if (v.length < 3){ puFalta('Más larga: tres letras como poco.'); return; } if (!puRed()) return;
+      b.disabled = true; b.textContent = 'Levantando la persiana…'; pu.fijo = 1;
+      try { const g = await createGroup(pu.gname, v, pu.gemo); pu.fijo = 0; pu.gname = ''; if (!puNuevo()){ await joinGroup(g); enterGroup(g, {toast:false}); return; } curG = g; applyGroup(); grState.invited = g; pu.estreno = 1; puPaso('puerta'); party(1); }
+      catch(x){ pu.fijo = 0; puFalta(writeErrMsg(x)); b.disabled = false; b.textContent = 'Abrir el local'; } };
+  },
+  puerta(){
+    const n = people.length, hay = allPeople.length > 0; pu.gente = people.map(x => x.id).join();
+    puDice(pu.estreno ? 'Local abierto. ¿Entras?' : !n ? 'Aún no hay nadie. ¿Entras?' : `Ya hay ${n} dentro. ¿Es tu primera vez?`); pu.estreno = 0;
+    puE('.pu-ft').innerHTML = puBtn('newBtn', 'Es mi primera vez') + (hay ? puBtn('puYa', 'Ya tengo posavasos', 'b2') : '');
+    puE('#newBtn').onclick = puAlta; const y = puE('#puYa'); if (y) y.onclick = () => puPaso('quien');
+  },
+  quien(){ puDice('¿Cuál es el tuyo?'); puE('.pu-c').innerHTML = '<div class="pu-lc"></div>'; puE('.pu-ft').innerHTML = puBtn('newBtn', 'No tengo, soy nuevo', 'b2'); puE('#newBtn').onclick = puAlta; puQuien(); },
+  nombre(){
+    puDice('¿Cómo te llaman?'); const i = puE('#newName'), ft = puE('.pu-ft');
+    const soyYo = () => allPeople.find(p => p.name.toLowerCase() === i.value.trim().toLowerCase());
+    const pie = () => { const y = soyYo(); if (ft.dataset.y === String(!!y) && ft.children.length) return; ft.dataset.y = String(!!y); ft.innerHTML = y ? puBtn('puSoy', 'Sí, soy yo') + puBtn('puOk', 'No, pongo otro', 'b2') : puBtn('puOk', 'Siguiente'); puE('#puOk').onclick = sig; const s = puE('#puSoy'); if (s) s.onclick = () => { const p = soyYo(); if (p) puElige(p.id); }; };
+    const sig = () => { const n = i.value.trim().replace(/\s+/g, ' ');
+      if (!n){ puFalta('Dime algo, aunque sea un mote.'); i.focus({preventScroll:true}); return; }
+      if (soyYo()){ puFalta('Ese ya está pillado. Ponte otro.'); i.focus({preventScroll:true}); i.select(); return; }
+      newName = n; vib(15); puPaso('careto'); };
+    i.value = newName; ft.dataset.y = ''; pie();
+    i.oninput = () => { newName = i.value; puRotulo(); pie(); clearTimeout(pu.q); pu.q = setTimeout(() => { if (pu.p !== 'nombre') return; puDice(soyYo() ? 'Ese ya tiene posavasos. ¿Eres tú?' : !newName.trim() ? '¿Cómo te llaman?' : rand(['Suena a peligro.', 'Con ese nombre invitas tú.', 'Ese nombre me lo apunto.', 'Ya te veo cerrando el bar.'])); }, 650); };
+  },
+  careto(){
+    pu.L = [...(newEmoji && newEmoji.startsWith('img:') ? [newEmoji] : pu.foto ? [pu.foto] : []), ...Object.keys(ART).map(k => 'art:' + k)];
+    puDice(`¿Y esa cara? Foto: ${RETOS[retoI].replace(/^./, c => c.toLowerCase())}.`);
+    puE('.pu-c').innerHTML = `<div class="pu-ru" role="group" aria-label="Tu careto"><i class="pu-aro"></i>${pu.L.map((e, i) => `<button type="button" class="pu-it" data-i="${i}" aria-label="${e.startsWith('img:') ? 'Tu foto' : esc(ART[e.slice(4)].n)}">${av({emoji:e})}</button>`).join('')}</div><b class="pu-nm"></b>
+      <div class="pu-fo"><label class="pu-b b3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.500l1.500-2.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.500"/></svg>Hacer foto<input type="file" accept="image/*" capture="user" data-photo></label><label class="pu-b b3">Galería<input type="file" accept="image/*" data-photo></label><button type="button" class="pu-b b3" id="puDado" aria-label="Al azar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="3.500" width="17" height="17" rx="4.500"/><g fill="currentColor" stroke="none"><circle cx="8.500" cy="8.500" r="1.600"/><circle cx="15.500" cy="8.500" r="1.600"/><circle cx="12" cy="12" r="1.600"/><circle cx="8.500" cy="15.500" r="1.600"/><circle cx="15.500" cy="15.500" r="1.600"/></g></svg></button></div>`;
+    puE('.pu-ft').innerHTML = puBtn('puOk', 'Con esta cara entro');
+    const ru = puE('.pu-ru'), N = pu.L.length, ve = (i, ms = 420) => puGira(Math.round(i), ms), im = pu.L.indexOf(newEmoji);
+    puE('.pu-bo').onclick = () => { if (pu.p !== 'careto') return; retoI = (retoI + 1) % RETOS.length; puDice(`Otra: ${RETOS[retoI].replace(/^./, c => c.toLowerCase())}.`); };
+    if (im >= 0){ pu.pos = im; puRueda(); puFijaCara(); } else { pu.pos = Math.floor(Math.random() * N); puRueda(); pu.t = setTimeout(() => puGira(Math.round(pu.pos) + N + Math.floor(Math.random() * 5), 1500), RM ? 0 : 820); newEmoji = pu.L[Math.round(pu.pos) % N]; }
+    let x0 = null, p0 = 0, mv = 0, v = 0, lx = 0, lt = 0;
+    ru.onpointerdown = e => { cancelAnimationFrame(pu.raf); clearTimeout(pu.t); x0 = lx = e.clientX; lt = e.timeStamp; p0 = pu.pos; mv = v = 0; };
+    ru.onpointermove = e => { if (x0 == null) return; const dx = e.clientX - x0; if (Math.abs(dx) > 6 && !mv){ mv = 1; try { ru.setPointerCapture(e.pointerId); } catch(x){} } if (e.timeStamp > lt) v = (e.clientX - lx) / (e.timeStamp - lt); lx = e.clientX; lt = e.timeStamp; if (mv){ pu.pos = p0 - dx / (pu.D * .74); puRueda(); } };
+    ru.onpointerup = ru.onpointercancel = e => { if (x0 == null) return; x0 = null; if (mv){ ve(pu.pos - Math.max(-2, Math.min(2, v * 1.3)), 520); return; } const b = e.type === 'pointerup' && e.target.closest('[data-i]'); if (b){ let d = (+b.dataset.i - pu.pos) % N; if (d > N / 2) d -= N; if (d < -N / 2) d += N; ve(pu.pos + d); } else ve(pu.pos); };
+    ru.onkeydown = e => { const d = {ArrowRight:1, ArrowLeft:-1}[e.key]; if (d){ e.preventDefault(); ve(Math.round(pu.pos) + d); } };
+    puE('#puDado').onclick = () => { vib(12); puGira(Math.round(pu.pos) + N + 2 + Math.floor(Math.random() * (N - 3)), 1700); };
+    puE('.pu-c').querySelectorAll('[data-photo]').forEach(inp => inp.onchange = async () => { const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
+      try { const url = await openCropper(await loadImage(f)); if (!url || pu.p !== 'careto') return; pu.foto = newEmoji = 'img:' + url; PU.careto(); const fl = document.createElement('i'); fl.className = 'pu-fl'; $('#who').appendChild(fl); setTimeout(() => fl.remove(), 700); vib([20, 40, 60]); puGesto('si'); puDice(rand(['Material de chantaje. Me la quedo.', 'Con esa cara te dejo pasar siempre.', 'Esa va a la pared.'])); }
+      catch(x){ puFalta(x.message); } });
+    puE('#puOk').onclick = () => { cancelAnimationFrame(pu.raf); clearTimeout(pu.t); newEmoji = pu.L[puIdx()]; vib(15); puPaso('amor'); };
+  },
+  amor(){
+    puDice('Última: ¿cómo estás de amores?'); puTono();
+    puE('.pu-c').innerHTML = `<div class="pu-am" id="newStatus" role="group" aria-label="¿Cómo estás de amores?">${Object.entries(PU_AMOR).map(([k, a], i) => `<button type="button" data-s="${k}" aria-pressed="${newStatus === k}" style="--ac:${a.c};--i:${i}"><svg viewBox="-8 -12 116 122" aria-hidden="true">${a.svg}</svg><b>${a.n}</b><small>${a.s}</small></button>`).join('')}</div>`;
+    puE('.pu-c').querySelectorAll('[data-s]').forEach(b => b.onclick = () => { if (pu.fijo) return; newStatus = b.dataset.s; vib(20); puE('.pu-c').querySelectorAll('[data-s]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); puGesto('si');
+      puDice(newStatus === 'soltero' ? rand(['Suerte ahí dentro.', 'Uy, que se prepare el bar.']) : rand(['Pues hoy haces de celestino.', 'Entonces ayudas a los demás.'])); puE('.pu-ft').innerHTML = ''; clearTimeout(pu.t); pu.t = setTimeout(puCrea, RM ? 200 : 1150); });
+  },
+  dentro(){ puDice(pu.nuevo ? 'Estás en la lista.' : rand(['¡Hombre, tú otra vez!', 'Pasa, que hay sitio.'])); }
+};
+function puAlta(){ puPaso('nombre'); puE('#newName').focus({preventScroll:true}); }
+function puQuien(q){
+  const box = puE('.pu-lc'); if (!box) return; const ab = !!box.querySelector('details[open]'), y = box.scrollTop, az = (a, b) => a.name.localeCompare(b.name, 'es');
+  const ca = (p, i) => `<button type="button" class="pu-co" data-id="${esc(p.id)}" style="--i:${Math.min(i, 14)}"><span>${av(p)}</span><b>${esc(p.name)}</b></button>`, L = [...people].sort(az), O = allPeople.filter(p => !isMember(p, curG)).sort(az);
+  pu.gente = allPeople.map(x => x.id + x.name).join(); box.classList.toggle('quieto', !!q);
+  box.innerHTML = `${L.length ? `<div class="pu-gd">${L.map(ca).join('')}</div>` : '<p class="pu-na">Aquí todavía no hay nadie.</p>'}${O.length ? `<details ${ab || !L.length ? 'open' : ''}><summary>Tengo perfil en otro grupo</summary><div class="pu-gd">${O.map(ca).join('')}</div></details>` : ''}`; box.scrollTop = y;
+  box.querySelectorAll('[data-id]').forEach(b => b.onclick = () => puElige(b.dataset.id));
+}
+// alguien que ya tiene perfil: si es de otro grupo, se une a este
+async function puElige(id){
+  if (pu.fijo) return; const p = allPeople.find(x => x.id === id); if (!p) return;
+  if (!isMember(p, curG)){ if (!canWrite()) return; const a = me; pu.fijo = 1; me = id; try { await joinGroup(curG); } catch(e){ me = a; pu.fijo = 0; puFalta(writeErrMsg(e)); return; } applyGroup(); }
+  puDentro(id, false);
+}
+const puIdx = () => { const N = pu.L.length; return ((Math.round(pu.pos) % N) + N) % N; };
+function puTono(){ if (newEmoji && newEmoji.startsWith('art:')){ const c = yoPal({emoji:newEmoji}); puColor(c.p); } else puColor('#FFE27A', '#FF8A1E'); }
+function puFijaCara(){ newEmoji = pu.L[puIdx()]; const n = puE('.pu-nm'), t = newEmoji.startsWith('img:') ? 'Tú, en persona' : ART[newEmoji.slice(4)].n; if (n && n.textContent !== t){ n.textContent = t; n.classList.remove('va'); void n.offsetWidth; n.classList.add('va'); } puTono(); }
+function puRueda(){
+  const ru = puE('.pu-ru'); if (!ru) return; const aro = puE('.pu-ru .pu-aro'), D = pu.D = aro.offsetWidth, N = pu.L.length;
+  ru.querySelectorAll('.pu-it').forEach((b, i) => { let d = (i - pu.pos) % N; if (d > N / 2) d -= N; if (d < -N / 2) d += N; const a = Math.abs(d), v = a < 2.6; b.style.visibility = v ? '' : 'hidden'; if (!v) return; const s = a < 1 ? .8 - a * .34 : .46 - (a - 1) * .1, x = Math.sign(d) * (a < 1 ? a * .82 : .82 + (a - 1) * .52) * D; b.style.transform = `translate(${x.toFixed(1)}px,${(a * a * D * .05).toFixed(1)}px) scale(${s.toFixed(3)}) rotate(${(d * 9).toFixed(1)}deg)`; b.style.zIndex = String(20 - Math.round(a * 5)); b.style.opacity = a > 1.9 ? Math.max(0, 1 - (a - 1.9) * 1.5).toFixed(2) : ''; b.tabIndex = a < .5 ? 0 : -1; });
+  const k = puIdx(); if (k !== pu.ult){ pu.ult = k; vib(4); }
+}
+function puGira(a, ms){
+  cancelAnimationFrame(pu.raf); const p0 = pu.pos, t0 = performance.now(), nm = puE('.pu-nm'); if (Math.abs(a - p0) > 2 && nm){ nm.textContent = ''; }
+  const go = t => { const k = RM ? 1 : Math.max(0, Math.min(1, (t - t0) / ms)); pu.pos = p0 + (a - p0) * (1 - Math.pow(1 - k, 3.2)); if (k >= 1) pu.pos = ((a % pu.L.length) + pu.L.length) % pu.L.length; puRueda(); if (k < 1) pu.raf = requestAnimationFrame(go); else { puFijaCara(); puE('.pu-aro')?.animate?.([{scale:1}, {scale:1.07}, {scale:1}], {duration:300}); } };
+  go(t0);
+}
+async function puCrea(){
+  if (pu.p !== 'amor' || pu.fijo) return;
+  const n = newName.trim(), otra = m => { puFalta(m); puE('.pu-ft').innerHTML = puBtn('puOk', 'Probar otra vez'); puE('#puOk').onclick = puCrea; };
+  if (allPeople.some(p => p.name.toLowerCase() === n.toLowerCase())){ puPaso('nombre', {atras:1}); puFalta('Alguien acaba de pillar ese nombre. Ponte otro.'); return; }
+  if (readOnly) return otra(RO_MSG); if (!db || navigator.onLine === false) return otra('Sin cobertura no puedo apuntarte. Prueba en cuanto vuelva.');
+  pu.fijo = 1; puE('.pu-ft').innerHTML = ''; const p = {name:n, emoji:newEmoji, status:newStatus, groups:curG ? [curG] : [MIB], createdAt:Date.now()}; let id = null;
+  try { const ref = db.collection('people').doc(); id = ref.id; if (!allPeople.some(x => x.id === id)) allPeople.push({id, ...p}); await conPrisa(ref.set(p)); applyGroup(); puDentro(id, true); }
+  catch(x){ allPeople = allPeople.filter(q => q.id !== id); applyGroup(); pu.fijo = 0; otra(writeErrMsg(x)); }
+}
+// el final: posavasos sellado, gafas fuera, puerta abierta y para dentro
+function puDentro(id, nuevo){
+  const p = allPeople.find(x => x.id === id); newName = p.name; pu.nuevo = nuevo; newEmoji = p.emoji; puPaso('dentro'); pu.fijo = 1; puTono(); const w = $('#who'), n = pu.n, c = yoPal(p);
+  const G = people.filter(x => x.id !== id).slice(0, 7).map(av); while (G.length < 3) G.push(`<img src="niveles/${[3, 4, 7][G.length]}.webp" alt="">`);
+  puE('.pu-ge').innerHTML = G.map((h, i) => `<span style="--i:${i};--x:${G.length < 2 ? 50 : 19 + 62 * i / (G.length - 1)}%;--y:${i % 2 ? 42 : 20}%">${h}</span>`).join('');
+  const ca = document.createElement('div'); ca.className = 'pu-se'; ca.style.setProperty('--sc', c.b); ca.innerHTML = `<span>${av(p)}</span>${nuevo ? '<b>Dentro</b>' : ''}`; w.appendChild(ca); const fx = RM ? null : sbFx(w), T = [], en = (ms, f) => T.push(setTimeout(() => n === pu.n && f(), ms)), h = nuevo ? 0 : 900;
+  let ya = false; const fin = () => { if (ya) return; ya = true; T.forEach(clearTimeout); w.onclick = null; w.classList.add('cruza'); const d = puE('.pu-d'), W = w.clientWidth, H = w.clientHeight; w.classList.add('abre'); puCam(W / 2, H * .3, 3.6);
+    setTimeout(() => { newName = ''; newStatus = null; newEmoji = null; pu.foto = null; pickMe(id, nuevo); setTimeout(() => { fx?.stop(); w.classList.remove('abre', 'cruza', 'sella'); pu.p = null; w.innerHTML = ''; pu.fijo = 0; }, 1300); }, RM ? 0 : 420); };
+  if (RM){ w.classList.add('sella', 'abre'); setTimeout(fin, 1200); return; }
+  if (nuevo) en(720, () => { w.classList.add('sella'); vib([40, 30, 90]); fx.burst(w.clientWidth / 2, w.clientHeight * .5, 46, [c.p, c.b, '#fff'], {kind:'s', speed:10, g:.12, life:36, size:3}); });
+  en(1650 - h, () => { puGesto('si'); w.classList.add('abre'); if (nuevo) puDice(rand(['Pasa, pasa. Y pide algo.', '¡A la barra!', 'Toda la casa es tuya.'])); vib([20, 30, 20]); });
+  en(2000 - h, () => { const C = [c.p, '#FF4FA3', '#3DF2F5', '#FFD25E', '#8CF5A8', '#fff'], H = w.clientHeight, W = w.clientWidth; fx.burst(W / 2, H * .5, nuevo ? 110 : 50, C, {speed:15, spread:2.6}); if (nuevo){ fx.burst(0, H * .7, 40, C, {dir:-1.05, spread:.9, speed:17}); fx.burst(W, H * .7, 40, C, {dir:-2.09, spread:.9, speed:17}); } });
+  en((nuevo ? 3900 : 2900) - h, fin); setTimeout(() => { if (!ya) w.onclick = fin; }, 900);
 }
 function pickMe(id, isNew){
   me = id; store.set('ronda_me', id); statsPid = null; grState.link = null;
   if (curG){ store.set('ronda_grp', curG); applyGroup(); pkReset(); casMounted = false; }
   pourTo(() => {
     Object.keys(seenAt).forEach(k => delete seenAt[k]); show('app'); setView('mine', {arriba:true});
-    if (!isNew) toast(`${rand(['Bienvenido a la barra','Pasa, que hay sitio','Ya estás dentro'])}, ${person(id)?.name || ''}`);
   });
 }
 $('#helpBtn').onclick = () => { const z = guZona(); if (GU_P[z] && !guVivo) guia(z); };
 $('#meChip').onclick = () => openProfile();
 $('#grpBtn').onclick = () => goGroups();
-$('#whoBack').onclick = () => goGroups();
 
 /* ================= DB ================= */
 // Base de datos: Firebase en la web publicada (GitHub Pages); la de Claude dentro del artifact.
@@ -1709,7 +1909,7 @@ function noPuntuar(s){ if (s) store.set('ronda_nonota_' + me, JSON.stringify([..
 function abrirSobre(pack){ setView('album', {arriba:true}).then(() => { if (pack && view === 'album' && !document.querySelector('.al-view:not(.al-bye)')) sbOpen(pack); }); } // motion: va al Álbum y, al llegar, abre
 function renderMine(){
   const el = $('#view');
-  if (!person(me) && dbState === 'ok'){ el.innerHTML = `<div class="sec card"><p>No encontramos tu posavasos.</p><button class="btn" id="goWho">Elegir quién soy</button></div>`; $('#goWho').onclick = () => { show('who'); renderWho(); }; return; }
+  if (!person(me) && dbState === 'ok'){ el.innerHTML = `<div class="sec card"><p>No encontramos tu posavasos.</p><button class="btn" id="goWho">Elegir quién soy</button></div>`; $('#goWho').onclick = () => entra('quien'); return; }
   const key = tonightKey(), tonight = mineTonight('nights'), pts = ptsOf(tonight), lv = levelFor(pts), next = LEVELS[lv+1], prev = LEVELS[lv][0];
   const progress = next ? (pts - prev) / (next[0] - prev) : 1, cnt = k => tonight.filter(i => i.t === k).length;
   const recent = allDrinks().filter(d => d.pid === me).reverse().slice(0, logAll ? 25 : 4), more = allDrinks().filter(d => d.pid === me).length > 4;
@@ -5688,7 +5888,7 @@ function renderBurdel(){
 /* ================= MI PERFIL ================= */
 function openProfile(){
   const p = person(me);
-  if (!p){ show('who'); renderWho(); return; }
+  if (!p){ entra('quien'); return; }
   let pick = p.emoji || '🍺', st = p.status || null;
   const box = $('#avModal'); box.hidden = false;
   box.innerHTML = `<div class="tcard">
@@ -5718,7 +5918,7 @@ function openProfile(){
   $('#pfStatus').querySelectorAll('button').forEach(b => b.onclick = () => { st = b.dataset.s; $('#pfStatus').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
   $('#avClose').onclick = $('#pfCancel').onclick = closeAv;
   box.onclick = e => { if (e.target === box) closeAv(); };
-  $('#pfSwitch').onclick = () => { closeAv(); show('who'); renderWho(); };
+  $('#pfSwitch').onclick = () => { closeAv(); entra('quien'); };
   $('#pfTuto').onclick = () => { closeAv(); guOtra(); };
   $('#avSave').onclick = async () => {
     const name = $('#pfName').value.trim(); const err = $('#pfErr');
@@ -6274,7 +6474,7 @@ function closeTuto(){
 // los de siempre (ya tenían perfil en este móvil) entran directos en MIB
 if (me && !curG && store.get('ronda_ok') === '1'){ curG = MIB; store.set('ronda_grp', MIB); }
 applyGroup();
-if (me && curG && !store.get('ronda_inv')){ show('app'); render(); guMira(); } else { show('groups'); renderGroups(); }
+if (me && curG && !store.get('ronda_inv')){ show('app'); render(); guMira(); } else if (me && !store.get('ronda_inv')){ show('groups'); renderGroups(); } else entra();
 setTimeout(loadCartas, 1200);
 // una sola vez, a quien ya conocía la app de antes
 function whatsNew(){
