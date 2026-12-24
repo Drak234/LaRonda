@@ -1028,7 +1028,7 @@ function plaza(el, o){
    Tocar un sitio conocido ficha al momento; si ya estabas en otro, sales de aquel. */
 // en la lista de sitios, cada bar con el dibujo de su cromo (si ya lo has abierto) y cada restaurante con su foto
 let dnSt = null;
-const dnImg = e => { const k = `${e.t}|${e.key}`, im = e.t !== 'resto' && dnSt && dnSt.got.has(k) && dnSt.img[k], f = e.t === 'resto' && restoFotos(e.key)[0]; return im ? `<img class="dn-cr" src="${esc(im)}" alt="" loading="lazy">` : f && isImg(imgCache[f.id]) ? `<img class="dn-cr" src="${imgCache[f.id]}" alt="">` : icoG(e.t); };
+const dnImg = e => { const k = `${e.t}|${e.key}`, im = e.t !== 'resto' && (!dnSt || dnSt.got.has(k)) && cartaImgs()[k], f = e.t === 'resto' && restoFotos(e.key)[0]; return im ? `<img class="dn-cr" src="${esc(im)}" alt="" loading="lazy">` : f && isImg(imgCache[f.id]) ? `<img class="dn-cr" src="${imgCache[f.id]}" alt="">` : icoG(e.t); };
 const askPlace = (t, join) => openDonde({t, join}); // al fichar siempre se dice el sitio
 function openDonde(o = {}){
   if (!canWrite()) return;
@@ -2375,8 +2375,11 @@ function askRestoRating(s){
 const CAM_I = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>';
 const GAL_I = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M21 16l-5-5-9 9"/></svg>';
 const PEN_I = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
-const restoFotos = k => Object.values(fotos).filter(f => f.k === 'resto' && f.pk === k && (f.g || MIB) === curG && person(f.pid)).sort((a, b) => b.ts - a.ts);
-const crImg = (f, cls = '') => `<img class="${cls} loading" data-foto="${esc(f.id)}" ${isImg(imgCache[f.id]) ? `src="${imgCache[f.id]}"` : ''} alt="${esc(f.caption || 'Foto del restaurante')}" loading="lazy">`;
+const restoNuestras = k => Object.values(fotos).filter(f => f.k === 'resto' && f.pk === k && (f.g || MIB) === curG && person(f.pid)).sort((a, b) => b.ts - a.ts);
+// las fotos de un restaurante valen para todos los grupos: primero las vuestras y luego las de los demás (sin decir de quién son)
+const restoFotos = k => { const m = restoNuestras(k), ya = new Set(m.map(f => f.id)); return [...m, ...Object.values(fotos).filter(f => f.k === 'resto' && f.pk === k && !ya.has(f.id) && allPeople.some(p => p.id === f.pid)).sort((a, b) => b.ts - a.ts)]; };
+const deOtro = f => (f.g || MIB) !== curG;
+const crImg = (f, cls = '') => `<img class="${cls} loading" data-foto="${esc(f.id)}" ${isImg(imgCache[f.id]) ? `src="${imgCache[f.id]}"` : ''} alt="${esc(!deOtro(f) && f.caption || 'Foto del restaurante')}" loading="lazy">`;
 function crLoadImgs(){ document.querySelectorAll('#crRoot img[data-foto]').forEach(i => { const id = i.dataset.foto; if (isImg(imgCache[id])) i.classList.remove('loading'); else needImg(id); }); }
 async function restoUpload(file, name){
   if (!canWrite(!isFB()) || !file) return;
@@ -2407,7 +2410,7 @@ function openRestoFoto(id){
   const draw = () => {
     box.innerHTML = `<div class="tcard cr-lb"><div class="ttop"><span class="tstep">${esc(f.place || 'Restaurante')}</span><button class="tskip" data-x>Cerrar</button></div>
       <img data-foto="${esc(f.id)}" class="loading" ${isImg(imgCache[f.id]) ? `src="${imgCache[f.id]}"` : ''} alt="${esc(f.caption || 'Foto del restaurante')}">
-      <div class="tbody">${f.caption ? `<b>${esc(f.caption)}</b>` : ''}<span class="hint">${av(p)} ${esc(p?.name || '¿?')} · ${fmtNightLong(f.night)}</span></div>
+      <div class="tbody">${f.caption && !deOtro(f) ? `<b>${esc(f.caption)}</b>` : ''}<span class="hint">${deOtro(f) ? 'Foto de otra cuadrilla' : `${av(p)} ${esc(p?.name || '¿?')} · ${fmtNightLong(f.night)}`}</span></div>
       ${f.pid === me ? `<div class="tfoot"><span class="hint">La subiste tú.</span><button class="del ${armed ? 'arm' : ''}" data-del>${armed ? '¿Seguro? Toca otra vez' : 'Quitar foto'}</button></div>` : ''}</div>`;
     box.querySelector('[data-x]').onclick = close;
     const d = box.querySelector('[data-del]'); if (d) d.onclick = async () => {
@@ -2516,7 +2519,7 @@ function renameResto(p){
     if (!canWrite()) return;
     const old = p.key, docs = new Set(p.visits.map(v => `${v.pid}__${v.doc || v.night}`));
     docs.forEach(id => writeArr('fichajes', id, itemsOf('fichajes', id).map(it => it.t === 'resto' && placeKey(it.place) === old ? {...it, place:name, ...(tipo ? {tipo} : {})} : it)));
-    restoFotos(old).forEach(f => { const up = {place:name, pk:placeKey(name)}; fotos[f.id] = {...f, ...up}; db.collection('fotos').doc(f.id).update(up).catch(() => {}); });
+    restoNuestras(old).forEach(f => { const up = {place:name, pk:placeKey(name)}; fotos[f.id] = {...f, ...up}; db.collection('fotos').doc(f.id).update(up).catch(() => {}); });
     close(); render(); toast(name !== p.name ? `Ahora se llama ${name}. Cambiado para toda la cuadrilla.` : `Guardado: ${name} es ${TMAP[tipo]?.[1].toLowerCase() || 'otro'}.`);
   };
   setTimeout(() => { const i = $('#crRen'); if (i){ i.focus({preventScroll:true}); i.select(); } }, 60);
@@ -2569,7 +2572,7 @@ function crCard(p, i){
     </summary>
     <div class="cr-votes">${p.notas.length ? p.notas.map(s => `<div class="cr-vote"><span class="va">${av(person(s.pid))}</span><span>${esc(person(s.pid)?.name || '¿?')} <small>· ${fmtNight(s.night)}${s.precio ? ' · ' + '€'.repeat(s.precio) : ''}${s.repe === true ? ' · volvería' : s.repe === false ? ' · no vuelve' : ''}</small>${s.plato ? `<br><small>Pidió: ${esc(s.plato)}</small>` : ''}</span><span class="n" style="--vc:${cRank(s.nota)[2]}">${s.nota}</span></div>`).join('')
       : '<div class="cr-vote"><span></span><span><small>Nadie le ha puesto nota todavía.</small></span><span></span></div>'}</div>
-    ${ph.length ? `<div class="cr-gal">${ph.map((f, j) => `<button type="button" data-cfoto="${esc(f.id)}" style="--r:${[-2, 1.5, -1, 2][j % 4]}deg">${crImg(f)}<small>${esc(f.caption || person(f.pid)?.name || '')}</small></button>`).join('')}</div>` : ''}
+    ${ph.length ? `<div class="cr-gal">${ph.map((f, j) => `<button type="button" data-cfoto="${esc(f.id)}" style="--r:${[-2, 1.5, -1, 2][j % 4]}deg">${crImg(f)}<small>${esc(deOtro(f) ? 'De otra cuadrilla' : f.caption || person(f.pid)?.name || '')}</small></button>`).join('')}</div>` : ''}
     <div class="cr-acts"><button type="button" class="cr-btn sm" data-crjoin="${esc(p.key)}">Yo también estuve</button><label class="cr-btn sm">${CAM_I} Añadir foto<input type="file" accept="image/*" hidden data-cup="${esc(p.key)}"></label>
       <button type="button" class="cr-btn sm" data-cren="${esc(p.key)}">${PEN_I} Nombre y tipo</button></div>
   </details>`;
@@ -2615,7 +2618,7 @@ function gdPage(p, i){
     <div class="gd-head"><span>Nº ${i + 1}${p.tipo ? ' · ' + TMAP[p.tipo][1] : ''}</span><span>La Guía Comilonas</span></div>
     <div class="gd-top"><div><h3>${esc(p.name)}</h3><div class="gd-tags">${tipoChip(p.tipo)}${p.precio ? eurHtml(p.precio) : ''}</div></div>
       <div class="gd-score">${r ? `${starsHtml(p.avg)}<b>${fmtPts(p.avg)}</b><small>${esc(r[1])}</small>` : '<small>Sin nota todavía</small>'}</div></div>
-    ${ph.length ? `<figure class="gd-photo"><button type="button" data-cfoto="${esc(ph[0].id)}" aria-label="Ver foto">${crImg(ph[0])}</button>${ph[0].caption ? `<figcaption>${esc(ph[0].caption)}</figcaption>` : ''}</figure>
+    ${ph.length ? `<figure class="gd-photo"><button type="button" data-cfoto="${esc(ph[0].id)}" aria-label="Ver foto">${crImg(ph[0])}</button>${ph[0].caption && !deOtro(ph[0]) ? `<figcaption>${esc(ph[0].caption)}</figcaption>` : ''}</figure>
       ${ph.length > 1 ? `<div class="gd-thumbs">${ph.slice(1, 5).map(f => `<button type="button" data-cfoto="${esc(f.id)}" aria-label="Ver foto">${crImg(f)}</button>`).join('')}</div>` : ''}`
       : `<div class="gd-nophoto">${CR_BOWL}<span>Todavía no hay fotos de este sitio.</span><label class="cr-btn sm">${CAM_I} Subir la primera<input type="file" accept="image/*" hidden data-cup="${esc(p.key)}"></label></div>`}
     <div class="gd-cols">
@@ -2770,13 +2773,16 @@ function sbSync(){
   }
   if (k !== sbLast){ sbLast = k; if (have.length && !$('#app').hidden){ paintBadges(); refresh(); } }
 }
+// la imagen de un bar o una discoteca es del sitio, no del grupo: vale para cualquiera que tenga ese cromo
+let cImg = {}, cImgDe = null;
+const cartaImgs = () => { if (cImgDe !== CARTAS){ cImgDe = CARTAS; cImg = {}; const now = Date.now(); (CARTAS?.packs || []).forEach(p => { if ((p.ts || 0) <= now && Array.isArray(p.cards)) p.cards.forEach(c => { if (c.img) cImg[`${c.t}|${c.k}`] = c.img; }); }); } return cImg; };
 function cartaState(){
   const now = Date.now(), g = curG || MIB;
   const packs = (CARTAS?.packs || []).filter(p => p.g === g && (p.ts || 0) <= now && Array.isArray(p.cards));
   if (!packs.length) return null;
-  const op = sbOpened(), got = new Set(), sealed = new Set(), img = {};
-  packs.forEach(p => p.cards.forEach(c => { const k = `${c.t}|${c.k}`; if (c.img) img[k] = c.img; (op.has(p.id) ? got : sealed).add(k); }));
-  return {got, sealed, img, todo: packs.filter(p => !op.has(p.id))};
+  const op = sbOpened(), got = new Set(), sealed = new Set();
+  packs.forEach(p => p.cards.forEach(c => { const k = `${c.t}|${c.k}`; (op.has(p.id) ? got : sealed).add(k); }));
+  return {got, sealed, todo: packs.filter(p => !op.has(p.id))};
 }
 function alCards(t, st){
   const list = (t === 'resto' ? restos() : realm(t)).slice().sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1) || b.visits.length - a.visits.length || b.last - a.last);
@@ -2784,7 +2790,7 @@ function alCards(t, st){
     const tier = tierOf(p.avg), hours = p.visits.reduce((a, v) => a + sessDur(v), 0), k = `${t}|${p.key || placeKey(p.name)}`;
     const lock = !st || st.got.has(k) ? null : st.sealed.has(k) ? 'sealed' : 'sunday';
     return {...p, t, tier, r: tier.k, num: i + 1, total: list.length, hours, first: Math.min(...p.visits.map(v => v.ts)), hue: hueOf(p.name), ck: k, lock,
-      img: t !== 'resto' && st ? st.img[k] || null : null,
+      img: t !== 'resto' ? cartaImgs()[k] || null : null,
       photo: t === 'resto' ? restoFotos(p.key || placeKey(p.name))[0] || null : null};
   });
 }
