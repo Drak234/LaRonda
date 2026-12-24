@@ -1269,6 +1269,7 @@ function openDonde(o = {}){
     fichar(t, todos.find(x => x.t === t && x.key === placeKey(name))?.name || name); // si ya existe, con su nombre de siempre
   };
   h.el.querySelectorAll('[data-with]').forEach(b => b.onclick = () => { h.close(); joinFriend(b.dataset.with); });
+  const td = h.el.querySelector('[data-todos]'); if (td) td.onclick = () => { h.close(); openTodos(); };
   const out = h.el.querySelector('[data-out]'); if (out) out.onclick = () => { h.close(); checkOut(Date.now()); };
   h.el.addEventListener('click', e => { if (e.target.closest('[data-casa]')) h.close(); });
 }
@@ -1294,6 +1295,47 @@ function checkIn(t, join, placeName){
     render(); toast(open ? `Vale, sigues ${PLACES[open.t].en}${open.place ? ' (' + open.place + ')' : ''}.` : 'Deshecho. Aquí no ha pasado nada.');
   }});
 }
+/* ---- Irse todos: uno desficha a los demás que siguen fichados ----
+   Sale si estás dentro con gente, o si ya has salido tú y ellos siguen en el mismo sitio. */
+const mismoSitio = (a, b) => a.t === b.t && placeKey(a.place) === placeKey(b.place);
+function quedan(){
+  const mio = openSession(me) || allFich().filter(x => x.pid === me && x.out && Date.now() - x.out < 14 * 3600e3).pop(); if (!mio) return null;
+  const ps = people.filter(p => { const o = p.id !== me && openSession(p.id); return o && mismoSitio(o, mio); });
+  return ps.length ? {ps, s:mio, yo:!mio.out} : null;
+}
+function quedanHtml(){
+  const q = quedan(); if (!q) return ''; const n = q.ps.length, si = q.s.place || PLACES[q.s.t].n;
+  return `<div class="td-b" style="--fc:${PLACES[q.s.t].hi}"><span class="td-av" aria-hidden="true">${q.ps.slice(0, 3).map(p => `<i>${av(p)}</i>`).join('')}</span><span class="td-t"><b>${n === 1 ? `${esc(q.ps[0].name)} ${q.yo ? 'está contigo' : 'sigue dentro'}` : `${n} ${q.yo ? 'contigo' : 'siguen dentro'}`}</b><small>${esc(si)}</small></span><button class="btn sm" data-todos>${q.yo ? 'Nos vamos' : 'Desfichar'}</button></div>`;
+}
+// cierra (o reabre) el fichaje de otro leyendo antes lo último que tiene guardado, para no pisar lo que apunte desde su móvil
+async function salidaDe(s, out){
+  const id = `${s.pid}__${s.doc || s.night}`, ref = db.collection('fichajes').doc(id);
+  const cambia = L => L.map(it => { if (it.ts !== s.ts || (out ? it.out : it.outPor !== me)) return it; const n = {...it}; if (out){ n.out = out; n.outPor = me; } else { delete n.out; delete n.outPor; } return n; });
+  if (!isFB() || !db.runTransaction){ await ref.set({pid:s.pid, night:id.split('__')[1], updatedAt:Date.now(), items:cambia(itemsOf('fichajes', id))}); return; }
+  await db.runTransaction(async tx => { const d = await tx.get(ref); if (d.exists) tx.update(ref, {items:cambia(d.data().items || []), updatedAt:Date.now()}); });
+}
+function openTodos(){
+  if (!canWrite(true)) return;
+  const q = quedan(), con = new Set((q?.ps || []).map(p => p.id)), yo = openSession(me); if (yo) con.add(me);
+  const L = people.filter(p => openSession(p.id)).sort((a, b) => con.has(b.id) - con.has(a.id) || (b.id === me) - (a.id === me) || a.name.localeCompare(b.name, 'es')); if (!L.length) return;
+  let hace = 0; const T = [[0, 'Ahora'], [15, '15 min'], [30, '30 min'], [60, '1 h'], [120, '2 h']];
+  const h = sheet(`<div class="bar-sh td"><div class="bar-h"><h2>¿Quién se va?</h2></div>
+    <div class="td-g">${L.map((p, i) => { const s = openSession(p.id); return `<button type="button" data-p="${esc(p.id)}" aria-pressed="${con.has(p.id)}" style="--i:${i}"><span>${av(p)}</span><b>${p.id === me ? 'Tú' : esc(p.name)}</b><small>${esc(s.place || PLACES[s.t].n)}</small></button>`; }).join('')}</div>
+    <span class="lbl">¿Cuándo os fuisteis?</span><div class="td-h" role="group" aria-label="Cuándo">${T.map(([m, t]) => `<button type="button" data-m="${m}" aria-pressed="${!m}"${m ? ` aria-label="Hace ${t}"` : ''}>${m ? `<small>Hace</small>${t}` : t}</button>`).join('')}</div>
+    <button class="btn" data-ya></button></div>`, {label:'Desfichar a varios'});
+  const b = h.el.querySelector('[data-ya]'), pie = () => { b.disabled = !con.size; b.textContent = !con.size ? 'Elige a alguien' : con.size === 1 ? (con.has(me) ? 'Desficharme' : `Desfichar a ${person([...con][0]).name}`) : `Desfichar a los ${con.size}`; }; pie();
+  h.el.querySelectorAll('[data-p]').forEach(x => x.onclick = () => { const id = x.dataset.p; con.has(id) ? con.delete(id) : con.add(id); x.setAttribute('aria-pressed', String(con.has(id))); vib(10); pie(); });
+  h.el.querySelectorAll('[data-m]').forEach(x => x.onclick = () => { hace = +x.dataset.m; h.el.querySelectorAll('[data-m]').forEach(y => y.setAttribute('aria-pressed', String(y === x))); });
+  b.onclick = async () => {
+    if (!canWrite(true)) return; b.disabled = true; b.textContent = 'Pagando la cuenta…';
+    const at = Date.now() - hace * 60e3, ss = [...con].filter(id => id !== me).map(id => openSession(id)).filter(Boolean), res = await Promise.allSettled(ss.map(s => conPrisa(salidaDe(s, Math.max(s.ts + 60000, at)), 9000)));
+    const bien = ss.filter((_, i) => res[i].status === 'fulfilled' && res[i].value !== 'cola'), mal = ss.length - bien.length, mio = con.has(me) && openSession(me);
+    h.close(); if (mio) checkOut(at, {aviso:false}); else softRender(); vib([30, 40, 60]);
+    if (mal){ toast(`${plural(mal, 'fichaje no se ha', 'fichajes no se han')} podido cerrar. Prueba otra vez.`); return; }
+    const n = bien.length + (mio ? 1 : 0); stamp('Fuera', n === 1 ? '1 desfichado' : `${n} desfichados`);
+    toast(n === 1 && bien[0] ? `${person(bien[0].pid)?.name} ya está fuera.` : `Hecho: ${n} fuera del bar.`.replace('del bar', mio || bien[0] ? PLACES[(mio || bien[0]).t].de : ''), {label:'Deshacer', fn:async () => { if (mio){ if (rateOf === mio.ts) shut($('#rateModal')); setOut(mio, null); } const u = await Promise.allSettled(bien.map(s => salidaDe(s, null))); render(); toast(u.some(x => x.status === 'rejected') ? 'No se han podido deshacer todos.' : 'Vale, siguen dentro.'); }});
+  };
+}
 // amigos fichados ahora mismo en otro sitio distinto al mío
 function friendsInside(){
   const mine = openSession(me);
@@ -1306,7 +1348,7 @@ function withHtml(){
   const by = {}; fr.forEach(([p, s]) => { const k = s.place ? s.t + '|' + placeKey(s.place) : p.id; (by[k] = by[k] || []).push([p, s]); });
   return `<div class="withs"><span class="lbl">${openSession(me) ? '¿Te mueves con alguien?' : '¿Estás con alguien?'}</span>
     <div class="with-list">${Object.values(by).map(l => { const s = l[0][1]; return `<button class="with-btn" data-with="${esc(l[0][0].id)}" style="--fc:${PLACES[s.t].hi}">
-      <span class="with-av">${av(l[0][0])}</span><span class="with-t"><b>Estoy con ${esc(nombres(l.map(x => x[0])))}</b><span>${svgI(s.t)} ${s.place ? esc(s.place) : PLACES[s.t].n} · desde las ${fmtTime(l[l.length - 1][1].ts)}</span></span></button>`; }).join('')}</div></div>`;
+      <span class="with-av">${av(l[0][0])}</span><span class="with-t"><b>Estoy con ${esc(nombres(l.map(x => x[0])))}</b><span>${svgI(s.t)} ${s.place ? esc(s.place) : PLACES[s.t].n} · desde las ${fmtTime(l[l.length - 1][1].ts)}</span></span></button>`; }).join('')}</div><button type="button" class="td-ya" data-todos>¿Ya se han ido? Desfichar a otros</button></div>`;
 }
 // «Okal», «Okal y Marta», «Okal, Marta y 2 más»
 const nombres = ps => { const n = ps.map(p => p.name); return n.length < 3 ? n.join(' y ') : n.length === 3 ? `${n[0]}, ${n[1]} y ${n[2]}` : `${n[0]}, ${n[1]} y ${n.length - 2} más`; };
@@ -1915,7 +1957,7 @@ function renderMine(){
   const recent = allDrinks().filter(d => d.pid === me).reverse().slice(0, logAll ? 25 : 4), more = allDrinks().filter(d => d.pid === me).length > 4;
   const dry = dryStreak(tonight), thirsty = dry >= 3 && pts >= 5, nAgua = cnt('agua');
   document.body.dataset.pedo = lv >= 7 ? 3 : lv >= 6 ? 2 : lv >= 5 ? 1 : 0;
-  el.innerHTML = heroHtml(pts, lv, next, progress) + `
+  el.innerHTML = heroHtml(pts, lv, next, progress) + `${quedanHtml()}
     <div class="sec sec-dk"><div class="sec-h"><h2>¿Qué va a ser?</h2></div>
       ${ruedaHtml(cnt)}
       <div class="wt ${thirsty ? 'nag' : ''}"><span class="wt-art">${icoG('agua')}</span><div><b>${thirsty ? 'Toca agua' : 'Vaso de agua'}</b><span>${thirsty ? WATER_NAG(dry) : lv >= 6 ? 'Hoy no conduces tú. Ni el coche ni el patinete.' : nAgua ? `Llevas ${nAgua}. Mañana te lo agradeces.` : 'No suma puntos, resta resaca.'}</span></div>
@@ -1951,6 +1993,7 @@ function bindFich(el){
   el.querySelectorAll('[data-with]').forEach(b => b.onclick = () => joinFriend(b.dataset.with));
   el.querySelectorAll('#whereBtn,#fMove,[data-donde]').forEach(b => b.onclick = () => openDonde());
   el.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => askRating(allFich().find(x => x.pid === me && x.ts === Number(b.dataset.rate))));
+  const td = el.querySelector('[data-todos]'); if (td) td.onclick = openTodos;
   const fo = $('#fOut'); if (fo) fo.onclick = () => checkOut(Date.now());
   const fe = $('#fEdit'); if (fe) fe.onclick = openEditFich;
 }
@@ -6296,7 +6339,7 @@ const GU_E = {
 const GU_P = {
   mine:() => { const s = openSession(me), n = person(me)?.name || '', b0 = Math.round(rw.tgt); return [
     {t:n.length > 14 ? '¡Hola!' : `¡Hola, ${n}!`, s:'Te lo enseño en un momento', d:1.9},
-    s ? {e:'.bh-fi', t:'Aquí estás', s:'Al salir, desfichas y pones nota', g:'toca', en:'#fOut'} : {e:'.bh-fi', t:'Aquí fichas', s:'Toca el sitio donde estás', g:'toca', en:'.plz-s[data-t="bar"]'},
+    s ? {e:'.bh-fi', t:'Aquí estás', s:quedan() ? 'Al salir, desfichas tú o a todos' : 'Al salir, desfichas y pones nota', g:'toca', en:'#fOut'} : {e:'.bh-fi', t:'Aquí fichas', s:'Toca el sitio donde estás', g:'toca', en:'.plz-s[data-t="bar"]'},
     {e:'#rw', t:'Gira la rueda', s:'Elige lo que bebes', g:'desliza', en:'.rw-st', de:[.74, .5], a:[.3, .5], vivo:true, fin:() => { const e = $('#rw'); let k = Math.round(rw.tgt) - b0; for (let i = 0; e && i < Math.min(6, Math.abs(k)); i++) e.dispatchEvent(new KeyboardEvent('keydown', {key:k > 0 ? 'ArrowLeft' : 'ArrowRight'})); }},
     {e:'.rw-go', t:'Toca y apuntado', s:'Más fuerte, más puntos', g:'toca'},
     {r:() => { const h = $('.bh').getBoundingClientRect(), w = Math.min(132, h.width * .335) + 30; return {x:h.right - w - 8, y:h.top + 48, w, h:h.height - 74, r:22}; }, t:'Se llena tu vaso', s:'Y vas subiendo de nivel'},
