@@ -704,11 +704,10 @@ function pickMe(id, isNew){
   if (curG){ store.set('ronda_grp', curG); applyGroup(); pkReset(); casMounted = false; }
   pourTo(() => {
     Object.keys(seenAt).forEach(k => delete seenAt[k]); show('app'); setView('mine', {arriba:true});
-    if (isNew && !store.get('ronda_tuto_' + id)) setTimeout(() => openTuto(), 500);
-    else toast(`${rand(['Bienvenido a la barra','Pasa, que hay sitio','Ya estás dentro'])}, ${person(id)?.name || ''}`);
+    if (!isNew) toast(`${rand(['Bienvenido a la barra','Pasa, que hay sitio','Ya estás dentro'])}, ${person(id)?.name || ''}`);
   });
 }
-$('#helpBtn').onclick = () => openTuto();
+$('#helpBtn').onclick = () => { const z = guZona(); if (GU_P[z] && !guVivo) guia(z); };
 $('#meChip').onclick = () => openProfile();
 $('#grpBtn').onclick = () => goGroups();
 $('#whoBack').onclick = () => goGroups();
@@ -1312,7 +1311,7 @@ function setView(v, o = {}){ // o.arriba: entra por el principio aunque recordem
   const go = () => {
     const top0 = elV.getBoundingClientRect().top;
     view = v; hubLast[VIEWS[v].hub] = v;
-    applyTheme(v); casinoForce = true; paintNav(); render(); window.scrollTo(0, y);
+    applyTheme(v); casinoForce = true; paintNav(); render(); window.scrollTo(0, y); guMira();
     // la pantalla que se va se queda donde la estabas mirando, en vez de saltar a su principio
     document.documentElement.style.setProperty('--vy', Math.round(top0 - elV.getBoundingClientRect().top) + 'px');
   };
@@ -4129,7 +4128,7 @@ function mountPoker(){
   box.innerHTML = `<div class="ctable pk-wrap" id="pkRoot"><div class="pk-head"><h3>Póker</h3><button class="pk-help" id="pkHelp">¿Cómo va?</button></div><p class="crule">Texas Hold'em entre la cuadrilla. Siéntate, el primero que se sienta manda y reparte.</p><div id="pkBody"></div></div>`;
   $('#pkHelp').onclick = () => openTuto(PK_TUTO);
   pkPaint();
-  if (me && !store.get(PK_TUTO.key + me)) setTimeout(() => { if (document.getElementById('pkRoot') && $('#tuto').hidden) openTuto(PK_TUTO); }, 450);
+  guMira();
 }
 function pkPaint(soft){
   const body = document.getElementById('pkBody'); if (!body) return;
@@ -5698,7 +5697,7 @@ function openProfile(){
         </div></div>
       <div style="display:grid;gap:8px"><span class="lbl">Tu careto · se cambia al momento</span><div class="picker" id="avPicker"></div></div>
       <div class="err" id="pfErr" role="alert"></div>
-      <div class="row prof-extra"><button class="seg" id="pfSwitch">No soy yo: cambiar de persona</button><button class="seg" id="pfTuto">Ver el tutorial</button></div>
+      <div class="row prof-extra"><button class="seg" id="pfSwitch">No soy yo: cambiar de persona</button><button class="seg" id="pfTuto">Ver las guías otra vez</button></div>
     </div>
     <div class="tfoot"><button class="btn sm ghost" id="pfCancel">Cancelar</button><button class="btn sm" id="avSave">Guardar cambios</button></div></div>`;
   const prev = () => { $('#avPrev').innerHTML = av({emoji:pick}); };
@@ -5714,7 +5713,7 @@ function openProfile(){
   $('#avClose').onclick = $('#pfCancel').onclick = closeAv;
   box.onclick = e => { if (e.target === box) closeAv(); };
   $('#pfSwitch').onclick = () => { closeAv(); show('who'); renderWho(); };
-  $('#pfTuto').onclick = () => { closeAv(); openTuto(); };
+  $('#pfTuto').onclick = () => { closeAv(); guOtra(); };
   $('#avSave').onclick = async () => {
     const name = $('#pfName').value.trim(); const err = $('#pfErr');
     if (!name){ err.textContent = 'Ponte un nombre, aunque sea un mote.'; return; }
@@ -6078,18 +6077,131 @@ function openCuenta(q){
   imprime(true);
 }
 
-/* ================= TUTORIAL ================= */
-const TUTO = [
-  {ill:'glass',   t:'Bienvenido a La Ronda', p:'La app para contar lo que bebe tu cuadrilla. Como Strava, pero con resaca. Arriba, tu grupo: tócalo para cambiar o crear otro. Abajo, La barra, Cuadrilla, Álbum y Vicio, con Snapmatic en el centro.', joke:'Cinco zonas. Las que pisas en una noche buena.'},
-  {ill:'stepper', tab:'mine', t:'Apunta lo que bebes', p:'Gira la rueda y toca la bebida. Más fuerte, más puntos. Sin cobertura también apunta. La noche va de 17:00 a 17:00.', joke:'De "Sobrio como un juez" a 5 estrellas de búsqueda. Tú verás.'},
-  {ill:'fichar',  tab:'mine', t:'Ficha al entrar', p:'Arriba, clava tu pin en el sitio donde estás o únete a un amigo. Al salir, desfichas y le pones nota, ya o más tarde. «Me voy a casa» avisa a los demás. ¿Se te olvidó? A las 12 h te desficha la app.', joke:'Como en el curro, pero aquí vas con ganas.'},
-  {ill:'perfil',  tab:'stats', t:'Tus stats y El Banco', p:'Tu ficha se abre y te cuenta tus noches: desliza y toca todo. En El Banco (en Vicio), pasa las tarjetas y toca una: ahí está lo que llevas fundido. El lápiz cambia tu foto, nombre o estado.', joke:'Si te pusiste un nombre absurdo, aún estás a tiempo.'},
-  {ill:'podium',  tab:'group', t:'El grupo y El top', p:'En El grupo, la bandeja con lo que lleva cada uno y dónde está. En El top, los vasos dicen quién manda. La cuenta es el tique de la noche, para mandarlo al grupo.', joke:'Spoiler: el problema del grupo eres tú.'},
-  {ill:'fotos',   tab:'fotos', t:'Snapmatic', p:'La red social de la cuadrilla, en el botón del centro. Desliza para pasar fotos, toca dos veces para darle me gusta y suelta tu comentario. ¿Alguien dice una barbaridad? Guárdala en su +: se publica a las 10:00.', joke:'Lo que se sube, no se olvida.'},
-  {ill:'casino',  tab:'casino', t:'Gran Casino Resaca', p:'Póker y ajedrez con la cuadrilla, tragaperras pirata, ruleta, blackjack, más o menos, dados y La Verdad con 500 preguntas picantes.', joke:'La banca siempre gana. Tú, a veces bebes.'},
-  {ill:'tabernia', tab:'album', t:'El Álbum, Tabernia y Comilonas', p:'Cada sitio es un cromo y los nuevos llegan en sobre los domingos. Tabernia es la ciudad de todos: toca un edificio o a quien pase. Los restaurantes, en Comilonas.', joke:'Que los dioses del vermut nos protejan.'},
-  {ill:'neon',    tab:'burdel', t:'El Burdel', p:'Solteros: +20 por lío y +10 si hay koito. En pareja: +25 por ayudar a otro. ¿Dudas? El botón ? de arriba.', joke:'Lo que pasa en el burdel, se queda en el burdel.'}
-];
+/* ================= GUÍAS =================
+   La primera vez que entras en cada zona, unos segundos de guía encima de la pantalla de verdad: el foco viaja de una cosa a otra,
+   un dedo hace el gesto y la app responde (con toques fingidos que nunca apuntan nada). Toque: siguiente. Mantener: pausa. */
+// zona: [fondo del rótulo, tinta, letra, velo, color del trazo]
+const GU_E = {
+  mine:['#E62E86', '#fff', "Anton", '10,3,34', '#FF4FA3'], stats:['#FFC53D', '#06281E', "Anybody", '0,28,20', '#FFC53D'], group:['#C8402B', '#FFF6E8', "Gloock", '30,18,12', '#E2533A'], top:['#C8402B', '#FFF6E8', "Gloock", '30,18,12', '#E2533A'],
+  album:['#fff', '#101736', "Archivo", '6,9,30', '#7FB4FF'], tabernia:['#FFC93C', '#2A2140', "Bagel Fat One", '26,18,58', '#FFC93C'], comer:['#E0162B', '#fff', "Bodoni Moda", '8,4,5', '#FF3B4E'], casino:['#E7C46A', '#1A1206', "Limelight", '2,20,12', '#E7C46A'], poker:['#E7C46A', '#1A1206', "Limelight", '2,20,12', '#E7C46A'],
+  burdel:['#D81E8C', '#fff', "Bagel Fat One", '14,4,26', '#FF3CAC'], banco:['#fff', '#0A0C11', "Instrument Sans", '3,5,10', '#6BFFB0']
+};
+// cada paso: a qué apunta, qué dice, qué hace el dedo y qué se deshace al pasar al siguiente
+const GU_P = {
+  mine:() => { const s = openSession(me), n = person(me)?.name || '', b0 = Math.round(rw.tgt); return [
+    {t:n.length > 14 ? '¡Hola!' : `¡Hola, ${n}!`, s:'Te lo enseño en un momento', d:1.9},
+    s ? {e:'.bh-fi', t:'Aquí estás', s:'Al salir, desfichas y pones nota', g:'toca', en:'#fOut'} : {e:'.bh-fi', t:'Aquí fichas', s:'Toca el sitio donde estás', g:'toca', en:'.plz-s[data-t="bar"]'},
+    {e:'#rw', t:'Gira la rueda', s:'Elige lo que bebes', g:'desliza', en:'.rw-st', de:[.74, .5], a:[.3, .5], vivo:true, fin:() => { const e = $('#rw'); let k = Math.round(rw.tgt) - b0; for (let i = 0; e && i < Math.min(6, Math.abs(k)); i++) e.dispatchEvent(new KeyboardEvent('keydown', {key:k > 0 ? 'ArrowLeft' : 'ArrowRight'})); }},
+    {e:'.rw-go', t:'Toca y apuntado', s:'Más fuerte, más puntos', g:'toca'},
+    {r:() => { const h = $('.bh').getBoundingClientRect(), w = Math.min(132, h.width * .335) + 30; return {x:h.right - w - 8, y:h.top + 48, w, h:h.height - 74, r:22}; }, t:'Se llena tu vaso', s:'Y vas subiendo de nivel'},
+    {e:'.hubs', t:'Y todo lo demás', s:'Cuadrilla, fotos, álbum y vicio', m:6}]; },
+  stats:() => [
+    {e:'.yo-co', t:'Tu ficha', s:'Tócala y se da la vuelta', g:'toca', hace:() => $('.yo-co')?.click(), fin:() => $('.yo-co')?.click()},
+    {e:'.yo-ed', t:'Cambia tu foto', s:'Y tu nombre o tu estado', g:'toca'},
+    {e:'.yo-ge', t:'Cotillea a los demás', s:'Toca a quien quieras', g:'toca', en:'.yo-ge button:nth-of-type(2)'},
+    {e:'.yo', todo:1, t:'Desliza hacia arriba', s:'Y sale otro dato tuyo', g:'desliza', de:[.5, .7], a:[.5, .3], vivo:true, y:.2, fin:() => { if (Y.el && Y.el.isConnected) yoVe(0); }}],
+  group:() => [
+    {e:'.ms-g', t:'Toca a alguien', s:'Y ves lo que lleva', g:'toca', en:'.ms-g button:nth-of-type(2)', hace:() => document.querySelectorAll('.ms-g button')[1]?.click(), fin:() => document.querySelector('.ms-g button')?.click()},
+    {e:'#bj', t:'Esta es la bandeja', s:'Todo lo que ha caído', m:4},
+    {e:'.ms-s', t:'Elige cuándo', s:'Esta noche, este mes o siempre', g:'toca', en:'.ms-s button:nth-of-type(2)'},
+    {e:'#msCuenta', t:'Pide la cuenta', s:'Un tique para mandar al grupo', g:'toca'}],
+  top:() => [
+    {e:'#vss', t:'Aquí se ve quién manda', s:'Más lleno, más puntos', m:4},
+    {e:'.ms-p', t:'Cambia de bebida', s:'Cada una tiene su rey', g:'toca', en:'.ms-p button:nth-of-type(2)', hace:() => document.querySelectorAll('.ms-p button')[1]?.click(), fin:() => document.querySelector('.ms-p button')?.click()},
+    {e:'.ms-s', t:'Elige cuándo', s:'Esta noche, este mes o siempre', g:'toca', en:'.ms-s button:nth-of-type(2)'}],
+  album:() => [
+    {e:'#shelf', t:'Desliza', s:'Bares, discotecas y restaurantes', g:'desliza', de:[.72, .5], a:[.32, .5], vivo:true, fin:() => { const e = $('#shelf'), w = e && e.clientWidth; if (e) [['pointerdown', 0], ['pointermove', .2], ['pointermove', .42], ['pointerup', .42]].forEach(([t, k]) => guToca(e, t, 77, 60 + w * k, 400)); }},
+    {e:'#shelf', t:'Toca para abrirlo', s:'Cada sitio es un cromo', g:'toca'},
+    {t:'¡Sobres!', s:'Los domingos, cromos nuevos', d:2}],
+  tabernia:() => { const Z = ciudad.Z, b = (() => { const C = Z.el.getBoundingClientRect(), i = Z.S.map((s, i) => [i, ciudad.donde(s)]).filter(([, p]) => p[0] > C.width * .25 && p[0] < C.width * .75 && p[1] > C.height * .42 && p[1] < C.height * .72).sort((a, c) => Math.abs(a[1][0] - C.width / 2) - Math.abs(c[1][0] - C.width / 2))[0]; return i && i[0]; })(), casa = () => { if (Z.el && Z.el.isConnected){ $('.ci-x')?.click(); ciudad.vuelve(); } }; return [
+    {e:'.ci', todo:1, t:'Arrastra', s:'Y paseas por la ciudad', g:'desliza', de:[.68, .62], a:[.36, .46], vivo:true, y:.17},
+    {e:'.ci', todo:1, t:'Pellizca', s:'Para acercarte o alejarte', g:'pellizca', de:[.5, .52], vivo:true, y:.17, fin:casa},
+    b != null && {e:'.ci', todo:1, t:'Toca un local', s:'Notas, visitas y quién está dentro', g:'toca', p:() => { const C = Z.el.getBoundingClientRect(), q = ciudad.donde(Z.S[b]); return [C.left + q[0], C.top + q[1]]; }, hace:() => ciudad.elige(b), y:.17, d:3, fin:casa},
+    {e:'.ci-ls', t:'O búscalo aquí', s:'Todos los sitios, en lista', g:'toca'}]; },
+  comer:() => [
+    {e:'.cr-hero .cr-addbtn', t:'Añade un restaurante', s:'Si ya fuisteis, con su nota', g:'toca'},
+    {e:'details.cr-card', t:'Toca uno', s:'Notas, platos y lo que cuesta', g:'toca', en:'details.cr-card summary'},
+    {e:'.cr-mode', t:'Mira la Guía', s:'Vuestros mejores sitios', g:'toca', en:'.cr-mode button:nth-of-type(2)'}],
+  casino:() => [
+    {e:'.game-pick', t:'Elige juego', s:'Ocho para picaros', g:'toca', en:'.gchip:nth-of-type(3)'},
+    {e:'#casGame', t:'Y juegas aquí', s:'Las reglas, siempre arriba', m:0, y:.67}],
+  poker:() => [
+    {e:$('#pkSit') ? '#pkSit' : '.pk-table', t:'Siéntate a la mesa', s:'Empiezas con 100 fichas', g:$('#pkSit') && 'toca'},
+    {e:'.pk-table', t:'Manda la corona', s:'El primero que llega reparte', m:4},
+    {e:'#pkHelp', t:'¿No sabes jugar?', s:'Aquí tienes las reglas', g:'toca'}],
+  burdel:() => [
+    {e:'.status', t:'Di cómo estás', s:'Con pareja o sin ella', g:'toca', en:'.status button'},
+    {e:'.act-add', t:'Apunta y suma', s:'Cada cosa tiene sus puntos', g:'toca'}],
+  banco:() => [
+    {e:'.bn', todo:1, t:'Desliza hacia abajo', s:'Y pasas de tarjeta', g:'desliza', de:[.5, .3], a:[.5, .56], vivo:true, y:.86},
+    {e:'.bn', todo:1, t:'Toca la tarjeta', s:'Y se abre su pantalla', g:'toca', de:[.5, .45], hace:() => bnAbre(true), y:.8, d:3, fin:() => { if (BN.el && BN.el.isConnected) bnAbre(false); }},
+    {e:'.bn-ra', t:'Elige cuándo', s:'Mes, año o desde siempre', g:'toca', en:'.bn-ra button:nth-of-type(2)'}]
+};
+const guK = z => `ronda_gu_${z}_${me}`, guZona = () => view === 'casino' && document.getElementById('pkRoot') && store.get(guK('casino')) ? 'poker' : view;
+let guT = 0, guUlt = 0, guVivo = null;
+addEventListener('pointerdown', () => { guUlt = performance.now(); }, {capture:true, passive:true});
+// ¿está la zona quieta y a la vista? (sin hojas, sin la entrada a medias y sin nadie tocando)
+const guLista = z => !document.hidden && !splashOn && !$('#app').hidden && !guVivo && performance.now() - guUlt > 900 && !document.querySelector('.sheet-w,.gu,.sn-gu,.sn-in,.nv,.al-view,html[data-vt]') && ['tuto', 'avModal', 'rateModal', 'fotoModal', 'cropModal'].every(i => document.getElementById(i).hidden) && ({
+  mine:() => $('.rw-go') && $('.bh-fi'), stats:() => Y.el && Y.el.isConnected && !Y.in && Y.o === 1 && !statsPid, album:() => $('#shelf') && !ab.open && !ab.busy, tabernia:() => $('.ci.listo') && ciudad && !ciudad.Z.fies && !ciudad.Z.en && ciudad.Z.S.length, banco:() => BN.el && BN.el.isConnected && BN.in == null && !BN.a, group:() => $('#bj') && $('.ms-g'), top:() => $('#vss'), comer:() => $('.cr-hero'), burdel:() => $('.status'), casino:() => $('.game-pick'), poker:() => $('.pk-table')
+}[z] || (() => false))();
+function guMira(){ // se arma al entrar en una zona y espera a que esté lista
+  clearTimeout(guT); let n = 0; const f = () => { const z = guZona(); if (!me || !GU_P[z] || store.get(guK(z)) || ++n > 90) return; if (guLista(z)) guia(z); else guT = setTimeout(f, 400); }; guT = setTimeout(f, RM ? 500 : 900);
+}
+function guOtra(){ Object.keys(GU_P).forEach(z => store.set(guK(z), null)); store.set('ronda_sng_' + me, null); if (view === 'fotos'){ const S = $('#sn'); if (S) setTimeout(snGuia, 700, S); } else guMira(); }
+// toques fingidos: solo arrastres; un toque nunca llega a pulsar un botón
+const guToca = (el, t, id, x, y) => { try { el.dispatchEvent(new PointerEvent(t, {pointerId:id, clientX:x, clientY:y, bubbles:true, cancelable:true, pointerType:'touch', isPrimary:id === 77, button:t === 'pointermove' ? -1 : 0, buttons:t === 'pointerup' ? 0 : 1})); } catch(e){} };
+function guia(z){
+  const E = GU_E[z], P = GU_P[z]().filter(p => p && (p.r || !p.e || document.querySelector(p.e))); if (!P.length || guVivo) return; store.set(guK(z), '1');
+  const W = innerWidth, H = innerHeight, G = document.createElement('div'), v0 = view, sy = scrollY, hb = $('.hubs').getBoundingClientRect(), O = (u, a, b) => Math.max(0, Math.min(1, (u - a) / (b - a))), bk = k => 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2;
+  G.className = 'gu'; G.dataset.z = z; G.setAttribute('role', 'dialog'); G.setAttribute('aria-modal', 'true'); G.setAttribute('aria-label', 'Guía rápida'); G.style.cssText = `--gb:${E[0]};--gi:${E[1]};--gf:'${E[2]}';--gv:${E[3]};--gl:${E[4]}`;
+  G.innerHTML = `<svg width="${W}" height="${H}" aria-hidden="true"><path class="v" fill-rule="evenodd"/><path class="o b"/><path class="o"/><path class="l b"/><path class="l"/><path class="u b"/><path class="u"/><g class="d"><path class="e"/><circle class="q"/><circle class="q"/><circle class="f"/><circle class="f"/></g></svg><p aria-live="polite"><b></b><small></small></p><div class="gu-t">${P.map(() => '<i><s></s></i>').join('')}</div><button class="gu-x">Saltar</button>${RM ? '<span class="gu-n">Toca para seguir</span>' : ''}`;
+  document.body.appendChild(G); const q = s => G.querySelector(s), ve = q('.v'), ob = q('.o.b'), ol = q('.o:not(.b)'), lb = q('.l.b'), ll = q('.l:not(.b)'), ub = q('.u.b'), ul = q('.u:not(.b)'), D = q('.d'), es = q('.e'), fs = [...G.querySelectorAll('.f')], qs = [...G.querySelectorAll('.q')], p = q('p'), tb = q('p b'), ts = q('p small'), br = [...G.querySelectorAll('.gu-t s')], st = q('.gu-t').getBoundingClientRect().bottom;
+  let i = -1, u = 0, d = 0, S = null, ant = {x:-80, y:-80, w:W + 160, h:H + 160, r:0}, act = ant, raf = 0, l = 0, pau = false, dedo = null, sal = 0;
+  guVivo = true; const nada = {x:W / 2, y:H * .46, w:0, h:0, r:0}, todo = {x:-80, y:-80, w:W + 160, h:H + 160, r:0}, caja = r => { const m = Math.max(0, Math.min(r.r, r.w / 2, r.h / 2)); return `M${r.x + m} ${r.y}h${r.w - 2 * m}a${m} ${m} 0 0 1 ${m} ${m}v${r.h - 2 * m}a${m} ${m} 0 0 1 ${-m} ${m}h${-(r.w - 2 * m)}a${m} ${m} 0 0 1 ${-m} ${-m}v${-(r.h - 2 * m)}a${m} ${m} 0 0 1 ${m} ${-m}z`; };
+  const manda = (t, id, x, y, el) => guToca(el, t, id, x, y);
+  const suelta = c => { if (dedo){ dedo.p.forEach((a, n) => manda(c ? 'pointercancel' : 'pointerup', 77 + n, a[0], a[1], dedo.el)); dedo = null; } };
+  const cierraPaso = () => { suelta(true); if (S && S.fin && S.hecho){ try { S.fin(); } catch(e){} } };
+  const paso = n => {
+    cierraPaso(); br.forEach((b, k) => { b.style.transform = `scaleX(${k < n ? 1 : 0})`; }); if (n >= P.length) return acaba(); if (i >= 0) ant = act; i = n; u = 0; S = {...P[n]}; d = S.d || 2.4; vib(6);
+    const el = S.e && document.querySelector(S.e); let r = null, y0 = scrollY, y1 = y0;
+    if (S.r) y1 = 0; else if (el && !S.todo && !el.closest('.tabs,.ci,.yo,.bn')){ const c = el.getBoundingClientRect(), a = ($('#shell').getBoundingClientRect().bottom || 0) + 12, b = hb.top - 34; if (c.top < a || c.bottom > b) y1 = Math.max(0, Math.min(document.documentElement.scrollHeight - H, y0 + (c.height > b - a ? c.top - a : c.top + c.height / 2 - (a + b) / 2))); }
+    if (S.e === '#rw' && P[n + 1]?.e === '.rw-go'){ const c = $('.rw-go').getBoundingClientRect(); if (c.bottom + y0 - y1 > hb.top - 34) y1 = Math.min(document.documentElement.scrollHeight - H, c.bottom + y0 - hb.top + 40); }
+    S.y0 = y0; S.y1 = y1; const dy = y0 - y1;
+    if (S.r){ r = S.r(); r.y += dy; } else if (el){ const c = el.getBoundingClientRect(), m = S.m ?? 7; r = {x:c.left - m, y:c.top - m + dy, w:c.width + m * 2, h:c.height + m * 2}; const a = S.todo ? 0 : 6, y9 = el.closest('.tabs') ? H : hb.top - 20; if (r.y < a){ r.h -= a - r.y; r.y = a; } if (r.y + r.h > y9) r.h = y9 - r.y; if (r.x < 4){ r.w -= 4 - r.x; r.x = 4; } if (r.x + r.w > W - 4) r.w = W - 4 - r.x; r.r = Math.min(r.w, r.h) < 64 ? r.h / 2 : 26; }
+    S.f = S.todo ? todo : r || nada; S.z = r;
+    tb.textContent = S.t; ts.textContent = S.s; p.classList.toggle('sola', !r); p.style.left = p.style.top = '0'; const pw = p.offsetWidth, ph = p.offsetHeight, top = st + 56, bot = hb.top - 26; let x = W / 2, y = H * .46, fl = null, arriba = false;
+    if (r && !S.todo){ const ab = H - 16 - (r.y + r.h), ar = r.y - top, cx = r.x + r.w / 2; if (Math.max(ab, ar) > ph + 26){ arriba = ar >= ab; const hu = Math.min(74, (arriba ? ar : ab) - ph - 4); y = arriba ? r.y - hu - ph / 2 : r.y + r.h + hu + ph / 2; const lado = cx > W * .62 ? -1 : cx < W * .38 ? 1 : n % 2 ? 1 : -1; x = r.w > W * .6 ? W / 2 + lado * W * .06 : cx + lado * 46; x = Math.max(16 + pw / 2, Math.min(W - 16 - pw / 2, x)); if (hu > 34){ const sx = Math.max(x - pw / 2 + 24, Math.min(x + pw / 2 - 24, x - lado * pw * .22)), ex = Math.max(r.x + 20, Math.min(r.x + r.w - 20, r.w > W * .6 ? cx - lado * 14 : cx)); fl = snFlecha(sx, y + (arriba ? ph / 2 + 5 : -ph / 2 - 5), ex, arriba ? r.y - 7 : r.y + r.h + 7, (arriba ? 1 : -1) * lado * 20, 0); } } else y = r.y + r.h * (S.y ?? .5); }
+    else if (S.todo) y = r.y + r.h * (S.y ?? .2); y = Math.max(top + ph / 2, Math.min(Math.max(bot, H - 16) - ph / 2, y)); S.x = x - pw / 2; S.yy = y - ph / 2; S.gi = r ? (n % 2 ? 2.2 : -2.6) : -2; p.style.transformOrigin = `50% ${arriba ? 100 : 0}%`;
+    [lb, ll].forEach(e => e.setAttribute('d', fl ? fl[0] : 'M0 0')); [ub, ul].forEach(e => e.setAttribute('d', fl ? fl[1] : 'M0 0')); S.fl = !!fl; S.on = false; [ob, ol].forEach(e => e.setAttribute('d', r && !S.todo ? caja(r) : 'M0 0')); S.an = !!r && !S.todo;
+    if (S.g){ const b = S.p ? null : (S.en && document.querySelector(S.en) || el).getBoundingClientRect(), pt = (f, g) => [b.left + b.width * f, b.top + dy + b.height * g], de = S.de || [.5, .5]; S.A = b ? pt(...de) : [W / 2, H / 2]; S.B = S.a ? pt(...S.a) : S.A; if (S.vivo) S.el = document.querySelector(S.en || S.e); }
+  };
+  const tr = (e, k) => { e.style.strokeDashoffset = 1.02 * (1 - k); e.style.opacity = k > .01 ? 1 : 0; };
+  [ob, ol, lb, ll, ub, ul].forEach(e => e.setAttribute('pathLength', 1));
+  const pinta = () => {
+    const f = RM ? 1 : E_IO(O(u, 0, .55)), en = RM ? 1 : O(u, .26, .58), e2 = RM ? 1 : O(u, .42, .7), out = RM ? 0 : O(u, d - .16, d); act = yoLerp(ant, S.f, f); if (S.y1 !== S.y0 && (u < .62 || RM)) scrollTo(0, S.y0 + (S.y1 - S.y0) * f); ve.setAttribute('d', `M0 0H${W}V${H}H0Z ${act.w > 1 ? caja(act) : ''}`); ve.style.opacity = i === 0 && !RM ? O(u, 0, .3) : 1;
+    p.style.opacity = Math.min(1, en * 3) * (1 - out); p.style.transform = `translate(${S.x.toFixed(1)}px,${(S.yy + (1 - en) * 22 - out * 10).toFixed(1)}px) rotate(${S.gi}deg) scale(${(.55 + .45 * bk(en)).toFixed(3)})`; tb.style.clipPath = `inset(-20% ${(100 - 104 * E_OUT(en)).toFixed(1)}% -20% -4%)`; ts.style.clipPath = `inset(0 ${(100 - 102 * E_OUT(e2)).toFixed(1)}% 0 0)`;
+    const k = S.an ? (RM ? 1 : E_IO(O(u, .4, .95))) : 0, a = S.fl ? (RM ? 1 : E_IO(O(u, .5, .85))) : 0, c = S.fl ? (RM ? 1 : O(u, .82, .95)) : 0; tr(ob, k); tr(ol, k); tr(lb, a); tr(ll, a); tr(ub, c); tr(ul, c); [ob, ol, lb, ll, ub, ul].forEach(e => { if (out) e.style.opacity = Math.min(+e.style.opacity, 1 - out); });
+    // el dedo
+    D.style.opacity = 0; if (!S.g || RM) return; const t0 = .82, t1 = S.g === 'toca' ? 1.12 : 1.62, on = O(u, t0 - .2, t0 - .04) * (1 - O(u, t1 + .12, t1 + .32)); D.style.opacity = on; if (S.p && u < t1){ S.A = S.B = S.p(); }
+    const m = E_IO(O(u, t0, t1)); let pos = [[S.A[0] + (S.B[0] - S.A[0]) * m, S.A[1] + (S.B[1] - S.A[1]) * m]]; if (S.g === 'pellizca'){ const z = 34 + 50 * m, X = S.A[0], Q = S.A[1]; pos = [[X - z, Q + z * .7], [X + z, Q - z * .7]]; }
+    const ap = S.g === 'toca' ? O(u, t0, t0 + .1) * (1 - O(u, t0 + .16, t0 + .3)) : O(u, t0 - .08, t0) * (1 - O(u, t1, t1 + .14)); fs.forEach((e, n) => { const x = pos[n]; e.style.opacity = x ? 1 : 0; if (x){ e.setAttribute('cx', x[0]); e.setAttribute('cy', x[1]); e.setAttribute('r', 24 - 6 * ap); } });
+    es.setAttribute('d', S.g === 'desliza' ? `M${S.A[0] + (pos[0][0] - S.A[0]) * O(u, t1 - .1, t1 + .24)} ${S.A[1] + (pos[0][1] - S.A[1]) * O(u, t1 - .1, t1 + .24)}L${pos[0][0]} ${pos[0][1]}` : 'M0 0'); es.style.opacity = S.g === 'desliza' ? 1 : 0; qs.forEach((e, n) => { const w = S.g === 'toca' ? O(u, t0 + .08 + n * .14, t0 + .62 + n * .14) : 0; e.setAttribute('cx', pos[0][0]); e.setAttribute('cy', pos[0][1]); e.setAttribute('r', 18 + 50 * E_OUT(w)); e.style.opacity = w > 0 ? 1 - w : 0; e.style.strokeWidth = 9 * (1 - w) + 1; });
+    if (S.vivo && S.el && S.el.isConnected){ if (u >= t0 && u < t1){ if (!dedo){ dedo = {el:S.el, p:pos}; S.hecho = true; pos.forEach((x, n) => manda('pointerdown', 77 + n, x[0], x[1], S.el)); } else pos.forEach((x, n) => manda('pointermove', 77 + n, x[0], x[1], S.el)); if (dedo) dedo.p = pos; } else if (dedo) suelta(false); }
+    if (S.hace && !S.hecho && u >= t0 + .1){ S.hecho = true; vib(8); try { S.hace(); } catch(e){} }
+  };
+  const fuera = () => { cancelAnimationFrame(raf); cierraPaso(); S = null; G.remove(); guVivo = null; removeEventListener('keydown', tecla, true); if (view === v0 && Math.abs(scrollY - sy) > 4) scrollTo({top:sy, behavior:RM ? 'auto' : 'smooth'}); }, acaba = () => { if (sal) return; suelta(true); S = null; sal = .001; if (RM) return fuera(); };
+  const tecla = e => { if (e.key === 'Escape'){ e.stopPropagation(); salta(); } else if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter' && document.activeElement !== q('.gu-x')){ e.preventDefault(); e.stopPropagation(); sigue(); } }, sigue = () => { if (sal) return; paso(i + 1); if (RM && S) pinta(); }, salta = () => { if (sal) return; cierraPaso(); S = null; sal = .001; vib(5); if (RM) fuera(); };
+  addEventListener('keydown', tecla, true); let pt = 0; G.onpointerdown = e => { if (e.target.closest('.gu-x')) return; pt = performance.now(); pau = true; }; G.onpointerup = e => { if (!pt) return; const c = performance.now() - pt < 320; pt = 0; pau = false; if (c) sigue(); }; G.onpointercancel = () => { pt = 0; pau = false; }; q('.gu-x').onclick = salta; G.addEventListener('touchmove', e => e.preventDefault(), {passive:false}); G.addEventListener('wheel', e => e.preventDefault(), {passive:false});
+  const cuadro = n => {
+    if (!G.isConnected) return; if (view !== v0 || $('#app').hidden) return fuera(); const dt = Math.min(.05, l ? (n - l) / 1000 : 0); l = n; holdAnim(600);
+    if (sal){ sal += dt; const k = O(sal, 0, .42), r = yoLerp(act, todo, E_IN(k)); ve.setAttribute('d', `M0 0H${W}V${H}H0Z ${r.w > 1 ? caja(r) : ''}`); G.style.opacity = 1 - O(sal, .2, .42); p.style.opacity = Math.min(+p.style.opacity, 1 - O(sal, 0, .14)); [ob, ol, lb, ll, ub, ul, D].forEach(e => { e.style.opacity = Math.min(+e.style.opacity, 1 - O(sal, 0, .14)); }); if (sal > .43) return fuera(); }
+    else { if (!pau && !document.hidden) u += dt; if (u >= d) paso(i + 1); if (S){ pinta(); br[i].style.transform = `scaleX(${Math.min(1, u / d).toFixed(3)})`; } }
+    raf = requestAnimationFrame(cuadro);
+  };
+  paso(0); if (S) pinta(); G.tabIndex = -1; G.focus({preventScroll:true}); if (!RM) raf = requestAnimationFrame(cuadro);
+}
+
+/* ================= REGLAS DEL PÓKER ================= */
 const PK_TUTO = [
   {ill:'pk-sit',   t:'Siéntate a la mesa', p:'Pulsa «Sentarme a la mesa». La primera vez te damos 100 fichas y lo que ganes o pierdas se queda contigo. Si llegas a cero, recompras otras 100.', joke:'Las fichas no son euros. El Banco no se entera.'},
   {ill:'pk-start', t:'El primero manda', p:'El primero que se sienta es el líder (lleva la corona ♛). Cuando haya al menos dos, pulsa «Iniciar partida» y el croupier reparte. Las siguientes manos salen solas. Si el líder se levanta, manda el siguiente; si os levantáis todos, partida nueva (las fichas se guardan).', joke:'Ser líder no te da mejores cartas. Lo hemos comprobado.'},
@@ -6098,34 +6210,9 @@ const PK_TUTO = [
 ];
 PK_TUTO.done = '¡A jugar!'; PK_TUTO.key = 'ronda_pktuto_';
 PK_TUTO.toasts = ['Siéntate y que reparta el croupier.','Cara de póker activada.','Recuerda: farolear también vale.'];
-TUTO.key = 'ronda_tuto_';
-let tutoI = 0, tutoTick = null, tutoDeck = TUTO;
+let tutoI = 0, tutoDeck = PK_TUTO;
 function tutoIll(k){
   const emo = av(person(me));
-  if (k === 'glass') return `<div class="till">
-    <svg class="t-glass" viewBox="0 0 200 270" aria-hidden="true"><defs><clipPath id="tclip"><path d="M34 22 L166 22 L150 244 Q149 252 141 252 L59 252 Q51 252 50 244 Z"/></clipPath></defs>
-      <g clip-path="url(#tclip)"><g class="t-liq"><rect x="0" y="0" width="200" height="300" fill="#F2B33D"/><rect x="0" y="-10" width="200" height="16" rx="8" fill="var(--foam)"/></g></g>
-      <path d="M34 22 L166 22 L150 244 Q149 252 141 252 L59 252 Q51 252 50 244 Z" fill="none" stroke="var(--ink)" stroke-opacity=".6" stroke-width="4" stroke-linejoin="round"/></svg>
-    <span class="t-emo">${emo}</span></div>`;
-  if (k === 'stepper') return `<div class="till"><div class="t-mock">
-      <div class="row1"><span class="ic">${svgI('cerveza')}</span><div><b>Cerveza</b><div class="hint" style="font-size:12px">+1 pt</div></div></div>
-      <div class="stepper"><button tabindex="-1" aria-hidden="true">−</button><span class="val" id="tCount">1</span><button class="plus tap" tabindex="-1" aria-hidden="true">+</button></div>
-    </div><span class="t-finger" aria-hidden="true">👆</span></div>`;
-  if (k === 'fichar') return `<div class="till"><div class="fich on disco" style="--fc:#C4A8FF;width:min(260px,86%);padding:14px;gap:6px">
-      <div class="live"><span class="pulse-dot"></span><b style="font-size:13.5px">Fichado en la discoteca</b></div>
-      <div class="timer" style="font-size:34px" data-since="${Date.now() - 2*3600e3 - 17*60e3}">02:17:00</div>
-      <div class="hint" style="font-size:12.5px">Y subiendo…</div></div></div>`;
-  if (k === 'points') return `<div class="till"><div class="t-board">
-      ${[...DRINKS].sort((a,b) => b.pts - a.pts).map((d,i) => `<div style="animation-delay:${i*80}ms"><span>${esc(d.n)}</span><b>${fmtPts(d.pts)}</b></div>`).join('')}<div style="animation-delay:480ms"><span>Agua</span><b>0</b></div></div></div>`;
-  if (k === 'podium') return `<div class="till"><div class="t-pod">
-      <div><span>🤷</span><i style="height:60px;background:#C9CDD2;animation-delay:.15s">2</i></div>
-      <div><span style="position:relative">${emo}</span><i style="height:96px;background:var(--amber);animation-delay:.35s">1</i></div>
-      <div><span>🙈</span><i style="height:44px;background:#C98A55;animation-delay:.5s">3</i></div></div></div>`;
-  if (k === 'perfil') return `<div class="till"><div style="display:grid;gap:12px;justify-items:center">
-      <div class="me-chip" style="pointer-events:none;font-size:15px"><span class="e">${emo}</span><span class="n">${esc(person(me)?.name || 'Tu nombre')}</span></div>
-      <div class="t-prof">${['Foto haciendo el tonto','Nombre o mote','Soltero/a o en pareja'].map((x,i) => `<span style="animation-delay:${300 + i*180}ms">✓ ${x}</span>`).join('')}</div>
-    </div><span class="t-finger" style="right:calc(50% - 90px);bottom:auto;top:58px" aria-hidden="true">👆</span></div>`;
-  if (k === 'casino') return `<div class="till" style="background:radial-gradient(ellipse at 50% 40%,#1F7A4C,#0A3A22 75%)"><div style="display:flex;gap:10px;align-items:center"><div style="width:52px;transform:rotate(-14deg)">${DIE_SVG}</div><div class="cards" style="min-height:0">${cardHtml({r:'A',s:'♠',red:0})}${cardHtml({r:'K',s:'♥',red:1})}</div></div></div>`;
   const felt = 'background:radial-gradient(ellipse at 50% 45%,#2A9460,#13643C 60%,#0A3A22)';
   if (k === 'pk-sit') return `<div class="till t-pk" style="${felt}"><div class="t-pkseats">
       ${[['🦊',0],[emo,1],['🐙',0]].map(([e, lead], i) => `<span class="t-pkseat" style="animation-delay:${i*160}ms"><span class="pk-chair"></span><span class="pk-av">${e}${lead ? '<em class="pk-crown">♛</em>' : ''}</span><small>${lead ? 'Tú · 100' : '100'}</small></span>`).join('')}
@@ -6137,12 +6224,9 @@ function tutoIll(k){
       <div class="pk-turn" style="font-size:19px">Te toca</div>
       <div style="display:flex;gap:6px">${pkCard(56, {cls:'lg'})}${pkCard(53, {cls:'lg'})}</div>
       <div class="t-pkacts">${['Retirarme','Pasar','Apostar','All-in'].map((b, i) => `<span style="animation-delay:${300 + i*120}ms">${b}</span>`).join('')}</div></div></div>`;
-  if (k === 'pk-rules') return `<div class="till t-pk" style="${felt}"><div class="t-pkrank">
+  return `<div class="till t-pk" style="${felt}"><div class="t-pkrank">
       ${['Escalera de color','Póker','Full','Color','Escalera','Trío','Doble pareja','Pareja','Carta alta'].map((h, i) => `<span style="animation-delay:${i*70}ms"><b>${i + 1}</b>${h}</span>`).join('')}
     </div></div>`;
-  if (k === 'tabernia') return `<div class="till t-ciu"><img src="snap/ciudad.webp" alt="" width="720" height="440"></div>`;
-  if (k === 'fotos') return `<div class="till"><div class="sn" style="margin:0">${SN_DEF}<div class="sn-c viva" style="position:relative;display:block;width:150px;transform:rotate(-4deg)"><div class="sn-x" style="width:150px;height:168px"><div class="sn-fr" style="padding:14px"><p style="font-size:54px;transform:none;text-align:center">🤳</p></div><div class="sn-dd">${snDib('corona', 150, 168)}</div><div class="sn-ba"><div class="sn-cap"><span style="font-size:17px">Snapmatic</span></div></div></div></div></div></div>`;
-  return `<div class="till neon"><div class="t-sign"><span class="el">EL</span><span class="bd">BU<span class="flick">R</span>DEL</span></div></div>`;
 }
 function renderTuto(dir){
   const D = tutoDeck, s = D[tutoI]; const last = tutoI === D.length - 1;
@@ -6151,25 +6235,23 @@ function renderTuto(dir){
     <div class="ttop"><span class="tstep">${tutoI + 1} / ${D.length}</span>${last ? '' : '<button class="tskip" id="tSkip">Saltar</button>'}</div>
     <div class="tslide ${dir < 0 ? 'back' : ''}">
       ${tutoIll(s.ill)}
-      <div class="tbody">${s.tab ? `<span class="ttab">${icoV(VIEWS[s.tab].i)} ${[...new Set([HUBS[VIEWS[s.tab].hub].n, esc(VIEWS[s.tab].n)])].join(' · ')}</span>` : ''}<h2 id="tutoTitle">${esc(s.t)}</h2><p>${esc(s.p)}</p><div class="joke">${esc(s.joke)}</div></div>
+      <div class="tbody"><h2 id="tutoTitle">${esc(s.t)}</h2><p>${esc(s.p)}</p><div class="joke">${esc(s.joke)}</div></div>
     </div>
     <div class="tfoot">
       <div class="tdots" aria-hidden="true">${D.map((_,i) => `<i class="${i === tutoI ? 'on' : ''}"></i>`).join('')}</div>
-      <div class="tnav">${tutoI ? '<button class="btn sm ghost" id="tPrev">Atrás</button>' : ''}<button class="btn sm" id="tNext">${last ? (D.done || '¡A la barra!') : tutoI ? 'Siguiente' : 'Vamos'}</button></div>
+      <div class="tnav">${tutoI ? '<button class="btn sm ghost" id="tPrev">Atrás</button>' : ''}<button class="btn sm" id="tNext">${last ? D.done : tutoI ? 'Siguiente' : 'Vamos'}</button></div>
     </div></div>`;
   $('#tNext').onclick = () => last ? closeTuto() : goTuto(1);
   const pv = $('#tPrev'); if (pv) pv.onclick = () => goTuto(-1);
   const sk = $('#tSkip'); if (sk) sk.onclick = closeTuto;
-  clearInterval(tutoTick);
-  if (s.ill === 'stepper'){ let n = 1; tutoTick = setInterval(() => { const c = $('#tCount'); if (!c) return; n = n >= 5 ? 1 : n + 1; c.textContent = n; c.classList.remove('pulse'); void c.offsetWidth; c.classList.add('pulse'); }, 900); }
   $('#tNext').focus({preventScroll:true});
 }
 function goTuto(d){ const n = tutoI + d; if (n < 0 || n >= tutoDeck.length) return; tutoI = n; renderTuto(d); }
-function openTuto(deck){ tutoDeck = Array.isArray(deck) ? deck : TUTO; tutoI = 0; $('#tuto').hidden = false; renderTuto(1); }
+function openTuto(deck){ tutoDeck = deck; tutoI = 0; $('#tuto').hidden = false; renderTuto(1); }
 function closeTuto(){
-  clearInterval(tutoTick); shut($('#tuto'));
+  shut($('#tuto'));
   if (me) store.set(tutoDeck.key + me, '1');
-  toast(rand(tutoDeck.toasts || ['Ya sabes todo. Ahora, a beber con cabeza.','Lección aprendida. Que empiece la ronda.','Tutorial superado. Te has ganado una caña.']));
+  toast(rand(tutoDeck.toasts));
 }
 (() => {
   const box = $('#tuto'); let x0 = null;
@@ -6186,7 +6268,7 @@ function closeTuto(){
 // los de siempre (ya tenían perfil en este móvil) entran directos en MIB
 if (me && !curG && store.get('ronda_ok') === '1'){ curG = MIB; store.set('ronda_grp', MIB); }
 applyGroup();
-if (me && curG && !store.get('ronda_inv')){ show('app'); render(); } else { show('groups'); renderGroups(); }
+if (me && curG && !store.get('ronda_inv')){ show('app'); render(); guMira(); } else { show('groups'); renderGroups(); }
 setTimeout(loadCartas, 1200);
 // una sola vez, a quien ya conocía la app de antes
 function whatsNew(){
