@@ -6412,7 +6412,7 @@ const GU_P = {
     {e:'.ci', todo:1, t:'Arrastra', s:'Y paseas por la ciudad', g:'desliza', de:[.68, .62], a:[.36, .46], vivo:true, y:.17},
     {e:'.ci', todo:1, t:'Pellizca', s:'Para acercarte o alejarte', g:'pellizca', de:[.5, .52], vivo:true, y:.17, fin:casa},
     b != null && {e:'.ci', todo:1, t:'Toca un local', s:'Notas, visitas y quién está dentro', g:'toca', p:() => { const C = Z.el.getBoundingClientRect(), q = ciudad.donde(Z.S[b]); return [C.left + q[0], C.top + q[1]]; }, hace:() => ciudad.elige(b), y:.17, d:3, fin:casa},
-    $('.ci.varias') ? {e:'.ci-is', t:'Cambia de isla', s:'Hay una por ciudad', g:'toca'} : {e:'.ci-ls', t:'O búscalo aquí', s:'Todos los sitios, en lista', g:'toca'}]; },
+    $('.ci.varias') ? {e:'.ci-is', t:'Cambia de isla', s:'Cada ciudad, con su gente', g:'toca'} : {e:'.ci-ls', t:'O búscalo aquí', s:'Todos los sitios, en lista', g:'toca'}]; },
   comer:() => [
     {e:'.cr-hero .cr-addbtn', t:'Añade un restaurante', s:'Si ya fuisteis, con su nota', g:'toca'},
     {e:'details.cr-card', t:'Toca uno', s:'Notas, platos y lo que cuesta', g:'toca', en:'details.cr-card summary'},
