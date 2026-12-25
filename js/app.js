@@ -375,8 +375,16 @@ function ciudades(){ // Madrid primero y las demás por orden de llegada
   allFich().filter(s => s.place).forEach(s => { const k = ciuK(s), e = m[k] = m[k] || {k, n:ciuDe(s), ts:s.ts, l:new Set()}; if (e.ts) e.ts = Math.min(e.ts, s.ts); e.l.add(s.t + '|' + placeKey(s.place)); });
   return Object.values(m).sort((a, b) => a.ts - b.ts).map(e => ({k:e.k, n:e.n, num:e.l.size}));
 }
-// dónde anda alguien: donde está fichado, o donde fichó en las últimas 20 h; si no, en Madrid
-const ciudadHoy = (pid, h = 20) => { const s = openSession(pid) || allFich().filter(x => x.pid === pid && Date.now() - x.ts < h * 3600e3).sort((a, b) => b.ts - a.ts)[0]; return s ? ciuDe(s) : CIU0; };
+// de dónde es cada uno: de la ciudad donde más ha fichado. Quien solo ha fichado en Bilbao es de Bilbao y nunca sale en Madrid, y al revés
+const visitasDe = pid => { const m = {}; allFich().forEach(s => { if (s.pid === pid){ const c = ciuDe(s), e = m[c] = m[c] || {c, n:0, ts:0}; e.n++; e.ts = Math.max(e.ts, s.ts); } }); return Object.values(m).sort((a, b) => b.n - a.n || b.ts - a.ts); };
+function casaDe(pid){
+  const v = visitasDe(pid); if (v.length) return v[0].c;
+  // aún no ha fichado nunca: es de donde sean los que están en los mismos grupos que él
+  const gs = p => (p.groups || ['mib']).slice().sort().join(), yo = allPeople.find(p => p.id === pid), m = {}; if (yo) people.forEach(p => { if (p.id !== pid && gs(p) === gs(yo)){ const w = visitasDe(p.id)[0]; if (w) m[w.c] = (m[w.c] || 0) + 1; } });
+  return Object.entries(m).sort((a, b) => b[1] - a[1])[0]?.[0] || (yo && esFam(pid) && !isMember(yo, 'mib') ? 'Bilbao' : CIU0);
+}
+// dónde anda ahora: donde está fichado, o donde fichó hace poco (h horas); si no, en su ciudad. Siempre en una sola
+const ciudadHoy = (pid, h = 20) => { const s = openSession(pid) || allFich().filter(x => x.pid === pid && Date.now() - x.ts < h * 3600e3).sort((a, b) => b.ts - a.ts)[0]; return s ? ciuDe(s) : casaDe(pid); };
 // la fila de etiquetas: tocas una o añades otra
 const ciuHtml = sel => { const L = ciudades(), k = placeKey(sel); if (!L.some(c => c.k === k)) L.push({k, n:sel}); return `<div class="ciu" role="group" aria-label="Ciudad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.500s7-6.300 7-12a7 7 0 1 0-14 0c0 5.700 7 12 7 12z"/><circle cx="12" cy="9.500" r="2.500"/></svg>${L.map(c => `<button type="button" data-ciu="${esc(c.n)}" aria-pressed="${c.k === k}">${esc(c.n)}</button>`).join('')}<button type="button" class="mas" data-ciumas aria-label="Añadir ciudad">+ Otra</button></div>`; };
 function ciuActiva(box, cual, onPick){
