@@ -294,12 +294,16 @@ function pullDown(host, cardOf, close){
   const box = document.getElementById(id), btn = () => box.querySelector('.ttop .tskip:last-of-type');
   pullDown(box, () => btn() && box.querySelector('.tcard'), v => { const b = btn(); if (!b) return; shutV = v; try { b.click(); } finally { shutV = 0; } if (!box.hidden) box.querySelector('.tcard')?.style.removeProperty('transform'); });
 });
-// iOS, con la app en la pantalla de inicio, a veces calcula la pantalla más corta de lo que es y la barra de abajo se queda a media altura.
-// Si hay margen seguro arriba y abajo, la app ocupa la pantalla entera: lo que falte hasta el borde se baja (--bb).
+// iOS, con la app en la pantalla de inicio, a veces da una pantalla más corta (le quita lo que mide la barra de la hora) y no pinta nada
+// por debajo: el menú sale cortado y queda una franja vacía (WebKit 301108). Solo pasa si la página es más corta que la pantalla, así que
+// app.css la hace siempre igual de alta. Si aun así se queda corta, por ejemplo al cerrar el teclado, aquí se le obliga a medir otra vez.
+let revisaAlto = () => {};
 if (navigator.standalone){
-  const pr = document.createElement('i'); pr.style.cssText = 'position:fixed;inset:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)'; document.documentElement.appendChild(pr); let bb = 0, q = 0;
-  const mide = () => { q = 0; const c = getComputedStyle(pr), llena = parseFloat(c.paddingTop) > 0 && parseFloat(c.paddingBottom) > 0 && matchMedia('(orientation:portrait)').matches, d = Math.round(Math.max(screen.height, screen.width) - pr.getBoundingClientRect().height), n = llena && d > 4 && d < 130 ? d : 0; if (n !== bb){ bb = n; document.documentElement.style.setProperty('--bb', n + 'px'); } };
-  const pide = () => { q = q || setTimeout(mide, 60); }; mide(); [400, 1500].forEach(t => setTimeout(mide, t)); ['resize', 'orientationchange', 'pageshow', 'focusout'].forEach(e => addEventListener(e, pide)); addEventListener('scroll', pide, {passive:true}); document.addEventListener('visibilitychange', pide);
+  const R = document.documentElement, pr = document.createElement('i'); pr.style.cssText = 'position:fixed;inset:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)'; R.appendChild(pr); let n = 0, q = 0;
+  const alto = () => Math.max(screen.height, screen.width), falta = () => { const c = getComputedStyle(pr), d = Math.round(alto() - pr.getBoundingClientRect().height); return parseFloat(c.paddingTop) > 0 && parseFloat(c.paddingBottom) > 0 && d > 4 && d < 130 ? d : 0; };
+  const cura = () => { q = 0; if (!matchMedia('(orientation:portrait)').matches){ R.style.minHeight = ''; return; } if (document.hidden || !falta() || document.activeElement?.matches('input,textarea,select')) return;
+    R.style.minHeight = alto() + 'px'; const y = scrollY, a = document.getElementById('app'); if (++n > 1 && a && !a.hidden){ a.style.display = 'none'; void a.offsetHeight; a.style.display = ''; } scrollTo(0, y + 1); scrollTo(0, y); if (n < 4) q = setTimeout(cura, 220 * n); };
+  revisaAlto = () => { n = 0; clearTimeout(q); q = setTimeout(cura, 120); }; revisaAlto(); setTimeout(revisaAlto, 1500); ['resize', 'orientationchange', 'pageshow', 'focusout'].forEach(e => addEventListener(e, revisaAlto)); document.addEventListener('visibilitychange', revisaAlto);
 }
 // el teclado del móvil tapa lo que hay debajo: --kb es su altura y las hojas suben ese tanto
 if (window.visualViewport){
@@ -1612,7 +1616,7 @@ function setView(v, o = {}){ // o.arriba: entra por el principio aunque recordem
   const go = () => {
     const top0 = elV.getBoundingClientRect().top;
     view = v; hubLast[VIEWS[v].hub] = v;
-    applyTheme(v); casinoForce = true; paintNav(); render(); window.scrollTo(0, y); guMira();
+    applyTheme(v); casinoForce = true; paintNav(); render(); window.scrollTo(0, y); guMira(); revisaAlto();
     // la pantalla que se va se queda donde la estabas mirando, en vez de saltar a su principio
     document.documentElement.style.setProperty('--vy', Math.round(top0 - elV.getBoundingClientRect().top) + 'px');
   };
