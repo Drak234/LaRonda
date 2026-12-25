@@ -2121,14 +2121,13 @@ body.al-open:has(.cx) .tabs{visibility:visible}
 .tm-img .tm-sp{width:6.5%;background:linear-gradient(90deg,rgba(0,0,0,.55),rgba(255,255,255,.22) 34%,rgba(0,0,0,.05) 62%,rgba(0,0,0,.5) 92%,rgba(255,255,255,.14))}
 .tm-img .tm-q{top:auto;bottom:2.6%;font-size:max(12px,4.4cqi);transform:translateX(-50%);background:rgba(10,4,24,.82);box-shadow:0 0 0 1px rgba(255,255,255,.22)}
 
-/* --- el Álbum con sitio propio: botón con las portadas --- */
-.hub-tm{position:relative;display:block;width:34px;height:24px;transition:transform .35s var(--spring)}
-.hub-tm img{position:absolute;top:-4px;left:50%;width:20px;height:28px;margin-left:-10px;object-fit:cover;border-radius:2px 4px 4px 2px;box-shadow:0 0 0 1.5px var(--ink-2),0 2px 5px rgba(0,0,0,.5);transform-origin:50% 100%;transition:transform .35s var(--spring),box-shadow .2s}
-.hub-tm img:first-child{transform:translateX(5px) rotate(13deg)}.hub-tm img:last-child{transform:translateX(-4px) rotate(-7deg)}
-.hub-alb.on .hub-tm img{box-shadow:0 0 0 1.5px var(--acc),0 2px 8px rgba(0,0,0,.5)}
-.hub-alb.on .hub-tm img:first-child{transform:translateX(8px) rotate(19deg)}.hub-alb.on .hub-tm img:last-child{transform:translateX(-6px) rotate(-12deg)}
-.hub-alb:active .hub-tm{transform:scale(.88)}
-.hub-alb[data-badge]::after{left:calc(50% + 12px);top:3px;z-index:1}
+/* --- Tabernia manda en su zona: botón con la isla --- */
+.hub svg.hub-is{width:46px;height:44px;margin:-20px 0 0;overflow:visible;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45));transition:transform .4s var(--spring)}
+.hub-ja{transform-origin:24px 17px;transition:transform .45s var(--spring)}
+.hub-tab.on svg.hub-is{transform:translateY(-4px) scale(1.14)}.hub-tab.on .hub-ja{animation:hubJa .7s var(--spring) both}.hub-tab:active svg.hub-is{transform:scale(.9)}
+@keyframes hubJa{0%{transform:none}35%{transform:translateY(-5px) rotate(-10deg)}70%{transform:rotate(5deg)}100%{transform:none}}
+.hub-tab[data-badge]::after{left:calc(50% + 14px);top:-2px;z-index:1}
+@media (prefers-reduced-motion:reduce){.hub-tab.on .hub-ja{animation:none}}
 
 /* ================= CROMOS DE DISCOTECA: la foto de la noche por detrás ================= */
 .cc.cc-noche{background:conic-gradient(from 210deg,#FF4FA3,#B57BFF,#42E8FF,#7B2FF7,#FF4FA3)}

@@ -1551,8 +1551,8 @@ const VIEWS = {
   group:{n:'El grupo', hub:'cuadrilla', theme:'mesa', i:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'},
   top:{n:'El top', hub:'cuadrilla', theme:'mesa', i:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>'},
   fotos:{n:'Snapmatic', hub:'snap', theme:'snap', i:'<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>'},
-  album:{n:'Álbum', hub:'album', theme:'album', i:'<rect x="3" y="5" width="11" height="15" rx="2"/><path d="M14 7.5l4.6 1.4a1.6 1.6 0 0 1 1.1 2l-3 9.6a1.6 1.6 0 0 1-2 1.1L11 20.6"/><path d="M6.5 15.5h4"/>'},
   tabernia:{n:'Tabernia', hub:'album', theme:'urbe', i:'<path d="M4 21V9l2-1V4h2v2h2V4h4v2h2V4h2v4l2 1v12z"/><path d="M10 21v-4a2 2 0 0 1 4 0v4"/>'},
+  album:{n:'Álbum', hub:'album', theme:'album', i:'<rect x="3" y="5" width="11" height="15" rx="2"/><path d="M14 7.5l4.6 1.4a1.6 1.6 0 0 1 1.1 2l-3 9.6a1.6 1.6 0 0 1-2 1.1L11 20.6"/><path d="M6.5 15.5h4"/>'},
   comer:{n:'Comilonas', hub:'album', theme:'gastro', i:'<path d="M5 3v5a2.5 2.5 0 0 0 5 0V3M7.5 3v18"/><path d="M18 21V3c-2.4 1.3-3.8 3.9-3.8 7v4.2H18"/>'},
   casino:{n:'Casino', hub:'vicio', theme:'casino', i:'<rect x="3" y="3" width="13" height="13" rx="3"/><path d="M16 8h2a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-7a3 3 0 0 1-3-3v-2"/><circle cx="7.5" cy="7.5" r=".9" fill="currentColor"/><circle cx="11.5" cy="11.5" r=".9" fill="currentColor"/>'},
   burdel:{n:'El Burdel', hub:'vicio', theme:'neon', i:'<path d="M12 20s-7.5-4.6-7.5-10A4 4 0 0 1 12 7.6 4 4 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>'},
@@ -1564,13 +1564,13 @@ const HUBS = {
   barra:{n:'La barra', i:VIEWS.mine.i},
   cuadrilla:{n:'Cuadrilla', i:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>'},
   snap:{n:'Snapmatic', i:VIEWS.fotos.i},
-  album:{n:'Álbum', i:VIEWS.album.i},
+  album:{n:'Tabernia', i:VIEWS.tabernia.i}, // la zona de Tabernia: dentro van también el Álbum y Comilonas
   vicio:{n:'Vicio', i:'<path d="M12 21.5c3.900 0 6.700-2.800 6.700-6.700 0-4.100-2.900-6.100-4.100-10.300-2 1.900-3 4.100-2.800 6.500-1.100-.8-2-2.100-2.100-3.800C7 9.200 5.300 11.900 5.300 14.800c0 3.900 2.800 6.700 6.700 6.700z"/><path d="M12 21.5c-1.600 0-2.800-1.300-2.800-3 0-1.800 1.500-2.900 2.800-4.700 1.300 1.800 2.800 2.900 2.800 4.700 0 1.700-1.200 3-2.800 3z"/>'}
 };
-// portadas pequeñas para el botón del menú
-const TOMO_M = {bar:'portadas/bar-m.webp', disco:'portadas/disco-m.webp'};
+// el botón de Tabernia: una isla con su bar y la jarra en la azotea
+const ISLA = `<svg class="hub-is" viewBox="0 0 48 46" aria-hidden="true"><ellipse cx="24" cy="37" rx="23" ry="8.500" fill="#2D9FE3"/><path d="M5 38.500c3-2 6-2 9 0M34 40c3-2 6-2 9 0" fill="none" stroke="#BDEBFF" stroke-width="1.500" stroke-linecap="round"/><ellipse cx="24" cy="35.500" rx="18.500" ry="6.500" fill="#FCE2A0"/><ellipse cx="24" cy="34" rx="16" ry="5.200" fill="#79D266"/><path d="M11 18l13 5.500V38L11 32.500z" fill="#FF9A4D"/><path d="M37 18l-13 5.500V38l13-5.500z" fill="#E0663A"/><path d="M11 18l13-5.500L37 18l-13 5.500z" fill="#FFF3DC"/><path d="M27.500 28.700l6-2.500v7.700l-6 2.500z" fill="#5A2A4A"/><path d="M9.500 25l14.500 6v-4l-13-5.500z" fill="#fff"/><path d="M9.500 25l3.600 1.500.9-3.800-3-1.200zM16.800 28l3.600 1.500.4-4-3.300-1.300z" fill="#E8384F"/><g class="hub-ja"><path d="M30 7.500h3.200a2 2 0 0 1 2 2V13a2 2 0 0 1-2 2H30" fill="none" stroke="#FFE7A8" stroke-width="2.200"/><path d="M17 5.500h13.500V17c0 3-13.500 3-13.500 0z" fill="#FFB21E"/><path d="M20 9v7.500M23.700 9.500V17M27.400 9v7.500" stroke="#FFDD7A" stroke-width="1.600" stroke-linecap="round"/><path d="M15.800 6.500a3 3 0 0 1 2.600-4.300A4 4 0 0 1 25 1.300a3.400 3.400 0 0 1 5.300 1.600 2.700 2.700 0 0 1 .7 4.300c-1 1-2.300.6-3 0-.6 1.400-2.600 1.600-3.600.4-1 1.800-3.400 1.800-4 0-1.200 1-3.700.9-4.600-1.100z" fill="#fff"/></g></svg>`;
 const hubViews = h => VORDER.filter(v => VIEWS[v].hub === h);
-const hubLast = {barra:'mine', cuadrilla:'group', snap:'fotos', album:'album', vicio:'casino'};
+const hubLast = {barra:'mine', cuadrilla:'group', snap:'fotos', album:'tabernia', vicio:'casino'};
 const icoV = (d, sw = 2) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 function applyTheme(v){ const t = v && VIEWS[v]?.theme; THEMES.forEach(x => document.body.classList.toggle(x, x === t)); document.body.dataset.v = v || ''; }
 function paintNav(){
@@ -1578,11 +1578,12 @@ function paintNav(){
   if (!nav.dataset.ok){
     nav.dataset.ok = 1;
     const b = h => `<button class="hub" data-hub="${h}">${icoV(HUBS[h].i)}<span>${HUBS[h].n}</span></button>`;
-    nav.innerHTML = `<div class="hubs">${b('barra')}${b('cuadrilla')}<button class="fab" id="fab" aria-label="Snapmatic"><span class="fab-in"><img src="snap/logo.webp" alt=""><img src="snap/logo.webp" alt=""></span></button><button class="hub hub-alb" data-hub="album"><span class="hub-tm" aria-hidden="true"><img src="${TOMO_M.disco}" alt=""><img src="${TOMO_M.bar}" alt=""></span><span>Álbum</span></button>${b('vicio')}</div>`;
+    nav.innerHTML = `<div class="hubs">${b('barra')}${b('cuadrilla')}<button class="fab" id="fab" aria-label="Snapmatic"><span class="fab-in"><img src="snap/logo.webp" alt=""><img src="snap/logo.webp" alt=""></span></button><button class="hub hub-tab" data-hub="album">${ISLA}<span>Tabernia</span></button>${b('vicio')}</div>`;
     nav.querySelectorAll('.hub').forEach(x => x.onclick = () => { const h = x.dataset.hub;
-      // el Álbum siempre entra por la estantería; si ya estás dentro de uno, lo cierra
-      if (h === 'album'){ if (view === 'album' && ab.open){ closeAlbum(); return; } if (view !== 'album'){ if (!ab.busy) ab.open = null; vib(8); setView('album', {arriba:true}); return; } }
+      // este botón lleva siempre a la ciudad, aunque estés en el Álbum o en Comilonas
+      if (h === 'album' && view !== 'tabernia'){ vib(8); setView('tabernia', {arriba:true}); return; }
       if (VIEWS[view].hub === h) { scrollTo({top:0, behavior:RM ? 'auto' : 'smooth'}); return; } vib(8); setView(hubLast[h]); });
+    nav.querySelector('.hub-tab').addEventListener('pointerdown', () => cargaCiudad().catch(() => {}), {once:true, passive:true}); // la ciudad empieza a bajar en cuanto tocas
     $('#fab').onclick = irSnap;
   }
   nav.querySelectorAll('.hub').forEach(x => { const on = x.dataset.hub === hub; x.classList.toggle('on', on); on ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'); });
@@ -6397,7 +6398,7 @@ const GU_P = {
     {e:'#rw', t:'Gira la rueda', s:'Del chupito al refresco', g:'desliza', en:'.rw-st', de:[.74, .5], a:[.3, .5], vivo:true, fin:() => { const e = $('#rw'); let k = Math.round(rw.tgt) - b0; for (let i = 0; e && i < Math.min(6, Math.abs(k)); i++) e.dispatchEvent(new KeyboardEvent('keydown', {key:k > 0 ? 'ArrowLeft' : 'ArrowRight'})); }},
     {e:'.rw-go', t:'Toca y apuntado', s:'Más fuerte, más puntos', g:'toca'},
     {r:() => { const h = $('.bh').getBoundingClientRect(), w = Math.min(132, h.width * .335) + 30; return {x:h.right - w - 8, y:h.top + 48, w, h:h.height - 74, r:22}; }, t:'Se llena tu vaso', s:'Y vas subiendo de nivel'},
-    {e:'.hubs', t:'Y todo lo demás', s:'Cuadrilla, fotos, álbum y vicio', m:6}]; },
+    {e:'.hubs', t:'Y todo lo demás', s:'Cuadrilla, fotos, Tabernia y vicio', m:6}]; },
   stats:() => [
     {e:'.yo-co', t:'Tu ficha', s:'Tócala y se da la vuelta', g:'toca', hace:() => $('.yo-co')?.click(), fin:() => $('.yo-co')?.click()},
     {e:'.yo-ed', t:'Cambia tu foto', s:'Y tu nombre o tu estado', g:'toca'},
