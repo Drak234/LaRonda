@@ -364,6 +364,29 @@ function flat(coll){
 const allDrinks = () => flat('nights');
 const allBurdel = () => flat('burdel');
 const allFich = () => flat('fichajes').filter(s => PLACES[s.t]);
+/* ---- ciudades: cada fichaje lleva una etiqueta (campo ciu) y cada etiqueta es una isla de Tabernia. Sin etiqueta, Madrid ---- */
+const CIU0 = 'Madrid';
+// David pidió pasar a Bilbao los sitios del 24 y 25-12-2026: se aplica a los de Odrifamily que aún no llevaban etiqueta
+const BIO_A = 1798088400000, BIO_B = 1798261200000, fam = {};
+const esFam = pid => { if (fam.p !== allPeople || fam.g !== groups){ const g = Object.keys(groups).filter(k => /famil/.test(placeKey(groups[k]?.name))); fam.p = allPeople; fam.g = groups; fam.s = new Set(allPeople.filter(p => g.some(k => isMember(p, k))).map(p => p.id)); } return fam.s.has(pid); };
+const ciuDe = s => s.ciu || (s.ts >= BIO_A && s.ts < BIO_B && esFam(s.pid) ? 'Bilbao' : CIU0), ciuK = s => placeKey(ciuDe(s));
+function ciudades(){ // Madrid primero y las demás por orden de llegada
+  const m = {[placeKey(CIU0)]:{k:placeKey(CIU0), n:CIU0, ts:0, l:new Set()}};
+  allFich().filter(s => s.place).forEach(s => { const k = ciuK(s), e = m[k] = m[k] || {k, n:ciuDe(s), ts:s.ts, l:new Set()}; if (e.ts) e.ts = Math.min(e.ts, s.ts); e.l.add(s.t + '|' + placeKey(s.place)); });
+  return Object.values(m).sort((a, b) => a.ts - b.ts).map(e => ({k:e.k, n:e.n, num:e.l.size}));
+}
+// dónde anda alguien: donde está fichado, o donde fichó en las últimas 20 h; si no, en Madrid
+const ciudadHoy = (pid, h = 20) => { const s = openSession(pid) || allFich().filter(x => x.pid === pid && Date.now() - x.ts < h * 3600e3).sort((a, b) => b.ts - a.ts)[0]; return s ? ciuDe(s) : CIU0; };
+// la fila de etiquetas: tocas una o añades otra
+const ciuHtml = sel => { const L = ciudades(), k = placeKey(sel); if (!L.some(c => c.k === k)) L.push({k, n:sel}); return `<div class="ciu" role="group" aria-label="Ciudad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.500s7-6.300 7-12a7 7 0 1 0-14 0c0 5.700 7 12 7 12z"/><circle cx="12" cy="9.500" r="2.500"/></svg>${L.map(c => `<button type="button" data-ciu="${esc(c.n)}" aria-pressed="${c.k === k}">${esc(c.n)}</button>`).join('')}<button type="button" class="mas" data-ciumas aria-label="Añadir ciudad">+ Otra</button></div>`; };
+function ciuActiva(box, cual, onPick){
+  const va = n => { box.innerHTML = ciuHtml(n).replace(/^<div[^>]*>|<\/div>$/g, ''); pon(); onPick(n); const b = box.querySelector('[aria-pressed=true]'); if (b){ box.scrollTo({left:b.offsetLeft - box.clientWidth / 2 + b.offsetWidth / 2, behavior:RM ? 'auto' : 'smooth'}); if (!RM) b.animate([{transform:'scale(.8)'}, {transform:'scale(1.12)'}, {transform:'none'}], {duration:320, easing:EASE}); } vib(8); };
+  const pon = () => { box.querySelectorAll('[data-ciu]').forEach(b => b.onclick = () => { cual = b.dataset.ciu; va(cual); });
+    box.querySelector('[data-ciumas]').onclick = e => { const i = document.createElement('input'); i.className = 'ciu-in'; i.maxLength = 24; i.placeholder = '¿Qué ciudad?'; i.setAttribute('aria-label', 'Nombre de la ciudad'); i.autocomplete = 'off'; i.enterKeyHint = 'done'; e.currentTarget.replaceWith(i); i.focus({preventScroll:true}); box.scrollLeft = box.scrollWidth; let ya = false;
+      const fin = () => { if (ya) return; ya = true; const t = i.value.trim().replace(/\s+/g, ' '), y = t && ciudades().find(c => c.k === placeKey(t)); if (placeKey(t)) cual = y ? y.n : t.replace(/(^|\s)(\p{Ll})/gu, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Del|La|Las|Los|El|Y) /g, m => m.toLowerCase()); va(cual); };
+      i.onblur = fin; i.onkeydown = ev => { if (ev.key === 'Enter'){ ev.preventDefault(); ev.stopPropagation(); fin(); } }; }; };
+  pon();
+}
 // desfichaje automático, en dos plazos:
 // · a las 2 h la app pregunta si sigues; si no contestas, a las 3 h te desficha y cuentan esas 3 h.
 // · si contestas que sí (campo ok), aguanta hasta las 12 h; ahí se cierra solo y cuenta 5 h.
@@ -1109,7 +1132,7 @@ function setOut(s, out){
 // sitios de la cuadrilla: primero los tres últimos míos, luego los más visitados
 function sitios(){
   const m = {};
-  allFich().filter(x => x.place).forEach(x => { const k = x.t + '|' + placeKey(x.place), e = m[k] = m[k] || {t:x.t, key:placeKey(x.place), names:{}, n:0, mio:0, nota:null};
+  allFich().filter(x => x.place).forEach(x => { const k = x.t + '|' + placeKey(x.place) + '|' + ciuK(x), e = m[k] = m[k] || {t:x.t, key:placeKey(x.place), ck:ciuK(x), ciu:ciuDe(x), names:{}, n:0, mio:0, nota:null};
     e.names[x.place] = (e.names[x.place] || 0) + 1; e.n++; if (x.pid === me){ e.mio = Math.max(e.mio, x.ts); if (x.nota) e.nota = x.nota; } });
   const all = Object.values(m).map(e => ({...e, name:Object.entries(e.names).sort((a, b) => b[1] - a[1])[0][0]}));
   const mios = all.filter(e => e.mio).sort((a, b) => b.mio - a.mio).slice(0, 3);
@@ -1241,13 +1264,14 @@ const askPlace = (t, join) => openDonde({t, join}); // al fichar siempre se dice
 function openDonde(o = {}){
   if (!canWrite()) return;
   dnSt = cartaState();
-  const s = openSession(me), join = o.join, todos = sitios().filter(e => !s || e.t !== s.t || e.key !== placeKey(s.place));
+  const s = openSession(me), join = o.join, todos = sitios().filter(e => !s || e.t !== s.t || e.key !== placeKey(s.place) || e.ck !== ciuK(s)); let ciu = ciudadHoy(join ? join.pid : me);
   let t = o.t || (s ? s.t : 'bar');
   const h = sheet(`<div class="bar-sh donde"><div class="bar-h"><h2>${s && !o.t ? '¿Cambias de sitio?' : '¿Dónde estás?'}</h2></div>
     ${s ? `<div class="dn-now" style="--fc:${PLACES[s.t].hi}"><span class="dn-ic">${icoG(s.t)}</span><span><small>Ahora estás en</small><b>${esc(s.place || PLACES[s.t].n)}</b><em data-since="${s.ts}">${clock(Date.now() - s.ts)}</em></span><button class="btn sm out" data-out>${svgI('logout')} Desfichar</button></div>${vueltaHtml()}` : ''}
     ${join ? '' : withHtml()}
     <form id="placeForm" autocomplete="off">
       ${plazaHtml(t)}
+      ${ciuHtml(ciu)}
       <input class="txt" id="placeIn" maxlength="40" aria-label="Nombre del sitio" enterkeyhint="go">
       <div class="err" id="placeErr" role="alert"></div>
       <button class="btn" type="submit" hidden></button>
@@ -1255,26 +1279,27 @@ function openDonde(o = {}){
     </form></div>`, {label:'¿Dónde estás?'});
   const q = h.el.querySelector('#placeIn'), list = h.el.querySelector('#dnList'), ok = h.el.querySelector('#placeForm .btn');
   h.el.firstElementChild.style.touchAction = 'pan-y'; // la lista cambia de largo al escribir
-  const fichar = (tt, name) => { h.close(); checkIn(tt, join, name); };
+  const fichar = (tt, name, c = ciu) => { h.close(); checkIn(tt, join, name, c); };
   const paint = () => {
-    const txt = q.value.trim(), k = placeKey(txt), P = PLACES[t];
+    const txt = q.value.trim(), k = placeKey(txt), P = PLACES[t], ck = placeKey(ciu);
     q.placeholder = P.ph;
-    const hits = (k ? todos.filter(e => e.key.includes(k)).sort((a, b) => b.key.startsWith(k) - a.key.startsWith(k) || (b.t === t) - (a.t === t)) : todos.filter(e => e.t === t)).slice(0, 6);
-    ok.hidden = !txt || hits.some(e => e.key === k && e.t === t); ok.classList.toggle('flojo', !!hits.length); ok.innerHTML = txt ? `${svgI(t)} Fichar en «${esc(txt)}»` : '';
-    list.innerHTML = hits.length ? `<span class="lbl">${k ? '¿Es alguno de estos?' : 'Un toque y estás dentro'}</span>${hits.map(e => `<button type="button" class="dn-it" data-name="${esc(e.name)}" data-nt="${e.t}" style="--fc:${PLACES[e.t].hi}"><span class="dn-ic">${dnImg(e)}</span><span><b>${esc(e.name)}</b><small>${e.mio ? `Tu última vez, el ${fmtNight(nightKey(e.mio))}${e.nota ? ` · le diste un ${e.nota}` : ''}` : `Aún no has ido · ${plural(e.n, 'visita', 'visitas')} de la cuadrilla`}</small></span></button>`).join('')}`
-      : k ? '' : `<p class="hint">Aún no hay ${t === 'bar' ? 'bares' : t === 'disco' ? 'discotecas' : 'restaurantes'} en la lista. Escribe el nombre y lo estrenas tú.</p>`;
+    const hits = (k ? todos.filter(e => e.key.includes(k)).sort((a, b) => (b.ck === ck) - (a.ck === ck) || b.key.startsWith(k) - a.key.startsWith(k) || (b.t === t) - (a.t === t)) : todos.filter(e => e.t === t && e.ck === ck)).slice(0, 6);
+    ok.hidden = !txt || hits.some(e => e.key === k && e.t === t && e.ck === ck); ok.classList.toggle('flojo', !!hits.length); ok.innerHTML = txt ? `${svgI(t)} Fichar en «${esc(txt)}»` : '';
+    list.innerHTML = hits.length ? `<span class="lbl">${k ? '¿Es alguno de estos?' : 'Un toque y estás dentro'}</span>${hits.map(e => `<button type="button" class="dn-it" data-name="${esc(e.name)}" data-nt="${e.t}" data-nc="${esc(e.ciu)}" style="--fc:${PLACES[e.t].hi}"><span class="dn-ic">${dnImg(e)}</span><span><b>${esc(e.name)}</b><small>${e.ck !== ck ? `${esc(e.ciu)} · ` : ''}${e.mio ? `Tu última vez, el ${fmtNight(nightKey(e.mio))}${e.nota ? ` · le diste un ${e.nota}` : ''}` : `Aún no has ido · ${plural(e.n, 'visita', 'visitas')} de la cuadrilla`}</small></span></button>`).join('')}`
+      : k ? '' : `<p class="hint">Aún no hay ${t === 'bar' ? 'bares' : t === 'disco' ? 'discotecas' : 'restaurantes'} en ${esc(ciu)}. Escribe el nombre y lo estrenas tú.</p>`;
   };
   paint(); q.oninput = () => { h.el.querySelector('#placeErr').textContent = ''; paint(); };
   plaza(h.el.querySelector('.plz'), {onPick:k => {
     const d = PZ_K.indexOf(k) - PZ_K.indexOf(t); t = k; paint();
     if (d && !RM) [...list.children].forEach((e, n) => e.animate([{opacity:0, transform:`translateX(${d > 0 ? 26 : -26}px)`}, {opacity:1, transform:'none'}], {duration:300, delay:n * 28, easing:EASE, fill:'backwards'}));
   }});
-  list.onclick = e => { const b = e.target.closest('[data-name]'); if (b) fichar(b.dataset.nt, b.dataset.name); };
+  list.onclick = e => { const b = e.target.closest('[data-name]'); if (b) fichar(b.dataset.nt, b.dataset.name, b.dataset.nc); };
+  ciuActiva(h.el.querySelector('.ciu'), ciu, c => { ciu = c; paint(); if (!RM) [...list.children].forEach((e, n) => e.animate([{opacity:0, transform:'translateY(14px)'}, {opacity:1, transform:'none'}], {duration:280, delay:n * 28, easing:EASE, fill:'backwards'})); });
   h.el.querySelector('#placeForm').onsubmit = e => {
     e.preventDefault();
     const name = q.value.trim().replace(/\s+/g, ' ').slice(0, 40);
     if (!name){ h.el.querySelector('#placeErr').textContent = PLACES[t].err; q.focus(); return; }
-    fichar(t, todos.find(x => x.t === t && x.key === placeKey(name))?.name || name); // si ya existe, con su nombre de siempre
+    fichar(t, todos.find(x => x.t === t && x.key === placeKey(name) && x.ck === placeKey(ciu))?.name || name); // si ya existe, con su nombre de siempre
   };
   h.el.querySelectorAll('[data-with]').forEach(b => b.onclick = () => { h.close(); joinFriend(b.dataset.with); });
   const td = h.el.querySelector('[data-todos]'); if (td) td.onclick = () => { h.close(); openTodos(); };
@@ -1284,28 +1309,28 @@ function openDonde(o = {}){
 function joinFriend(pid){
   const s = openSession(pid); if (!s){ toast('Ya no está fichado.'); render(); return; }
   const join = {pid, place:s.place || ''};
-  if (join.place) checkIn(s.t, join); else askPlace(s.t, join);
+  if (join.place) checkIn(s.t, join, '', ciuDe(s)); else askPlace(s.t, join);
 }
 let rateOf = 0; // de qué visita es la ventana de nota abierta
-function checkIn(t, join, placeName){
+function checkIn(t, join, placeName, ciudad){
   if (!canWrite()) return;
   const place = (placeName || (join && join.place) || '').trim().slice(0, 40);
-  const open = openSession(me);
-  if (open && open.t === t && placeKey(open.place) === placeKey(place)){ toast(`Ya estabas en ${place}. Sigue, sigue.`); return; }
+  const open = openSession(me), ciu = ciudad || (allFich().filter(x => x.t === t && placeKey(x.place) === placeKey(place)).pop() || {}).ciu || ciudadHoy(me);
+  if (open && open.t === t && placeKey(open.place) === placeKey(place) && ciuK(open) === placeKey(ciu)){ toast(`Ya estabas en ${place}. Sigue, sigue.`); return; }
   if (open) setOut(open, Math.max(open.ts + 1000, Date.now()));
-  const {id, item} = addItem('fichajes', t, {...(place ? {place} : {}), ...(join ? {con:join.pid} : {})});
+  const {id, item} = addItem('fichajes', t, {...(place ? {place} : {}), ciu, ...(join ? {con:join.pid} : {})});
   vib([40, 60, 40]);
   morph('.bh-fi', render);
   stamp(PLACES[t].st, join ? `Con ${person(join.pid)?.name || 'la cuadrilla'}` : open ? `Sales ${PLACES[open.t].de} y fichas` : 'Fichado', t === 'disco');
   // la nota del sitio del que sales no salta ahora: queda en faltaPuntuar()
-  toast(`Fichado en ${place}`, {label:'Deshacer', fn:() => {
+  toast(`Fichado en ${place}${placeKey(ciu) === placeKey(CIU0) ? '' : `, ${ciu}`}`, {label:'Deshacer', fn:() => {
     writeArr('fichajes', id, itemsOf('fichajes', id).filter(it => it.ts !== item.ts)); if (open) setOut(open, null);
     render(); toast(open ? `Vale, sigues ${PLACES[open.t].en}${open.place ? ' (' + open.place + ')' : ''}.` : 'Deshecho. Aquí no ha pasado nada.');
   }});
 }
 /* ---- Irse todos: uno desficha a los demás que siguen fichados ----
    Sale si estás dentro con gente, o si ya has salido tú y ellos siguen en el mismo sitio. */
-const mismoSitio = (a, b) => a.t === b.t && placeKey(a.place) === placeKey(b.place);
+const mismoSitio = (a, b) => a.t === b.t && placeKey(a.place) === placeKey(b.place) && ciuK(a) === ciuK(b);
 function quedan(){
   const mio = openSession(me) || allFich().filter(x => x.pid === me && x.out && Date.now() - x.out < 14 * 3600e3).pop(); if (!mio) return null;
   const ps = people.filter(p => { const o = p.id !== me && openSession(p.id); return o && mismoSitio(o, mio); });
@@ -1317,11 +1342,19 @@ function quedanHtml(){
   return `<div class="td-b" style="--fc:${PLACES[q.s.t].hi}"><span class="td-av" aria-hidden="true">${q.ps.slice(0, 3).map(p => `<i>${av(p)}</i>`).join('')}</span><span class="td-t"><b>${n === 1 ? `${esc(q.ps[0].name)} ${q.yo ? 'está contigo' : 'sigue dentro'}` : `${n} ${q.yo ? 'contigo' : 'siguen dentro'}`}</b><small>${esc(si)}</small></span><button class="btn sm" data-todos>${q.yo ? 'Nos vamos' : 'Desfichar'}</button></div>`;
 }
 // cierra (o reabre) el fichaje de otro leyendo antes lo último que tiene guardado, para no pisar lo que apunte desde su móvil
-async function salidaDe(s, out){
-  const id = `${s.pid}__${s.doc || s.night}`, ref = db.collection('fichajes').doc(id);
-  const cambia = L => L.map(it => { if (it.ts !== s.ts || (out ? it.out : it.outPor !== me)) return it; const n = {...it}; if (out){ n.out = out; n.outPor = me; } else { delete n.out; delete n.outPor; } return n; });
-  if (!isFB() || !db.runTransaction){ await ref.set({pid:s.pid, night:id.split('__')[1], updatedAt:Date.now(), items:cambia(itemsOf('fichajes', id))}); return; }
+async function cambiaFich(id, cambia){
+  const ref = db.collection('fichajes').doc(id);
+  if (!isFB() || !db.runTransaction){ const [pid, night] = id.split('__'); await ref.set({pid, night, updatedAt:Date.now(), items:cambia(itemsOf('fichajes', id))}); return; }
   await db.runTransaction(async tx => { const d = await tx.get(ref); if (d.exists) tx.update(ref, {items:cambia(d.data().items || []), updatedAt:Date.now()}); });
+}
+const salidaDe = (s, out) => cambiaFich(`${s.pid}__${s.doc || s.night}`, L => L.map(it => { if (it.ts !== s.ts || (out ? it.out : it.outPor !== me)) return it; const n = {...it}; if (out){ n.out = out; n.outPor = me; } else { delete n.out; delete n.outPor; } return n; }));
+// pasa un sitio entero, con todas sus visitas, a otra ciudad
+function mueveSitio(t, k, de, fin){
+  if (!canWrite(true)) return; const V = allFich().filter(x => x.t === t && placeKey(x.place) === k && ciuK(x) === de); if (!V.length) return; const nm = V[V.length - 1].place;
+  const h = sheet(`<div class="bar-sh"><div class="bar-h"><h2>¿En qué ciudad está?</h2></div><p class="hint" style="margin:0">${esc(nm)}, con ${plural(V.length, 'su visita', 'sus ' + V.length + ' visitas').replace(/^\d+ /, '')}</p>${ciuHtml(ciuDe(V[0]))}</div>`, {label:'Cambiar de ciudad'});
+  ciuActiva(h.el.querySelector('.ciu'), ciuDe(V[0]), async c => { if (placeKey(c) === de) return; h.close(); if (!canWrite(true)) return; const antes = ciuDe(V[0]);
+    const pon = async n => { const D = {}; V.forEach(x => { const id = `${x.pid}__${x.doc || x.night}`; (D[id] = D[id] || new Set()).add(x.ts); }); const q = await Promise.allSettled(Object.entries(D).map(([id, ts]) => conPrisa(cambiaFich(id, L => L.map(it => ts.has(it.ts) ? {...it, ciu:n} : it)), 9000))); return !q.some(x => x.status === 'rejected' || x.value === 'cola'); };
+    if (await pon(c)){ fin && fin(placeKey(c)); toast(`${nm} se muda a ${c}.`, {label:'Deshacer', fn:async () => { toast(await pon(antes) ? `Vale, vuelve a ${antes}.` : 'No se ha podido deshacer.'); }}); } else toast('No se ha podido mover del todo. Prueba otra vez.'); });
 }
 function openTodos(o = {}){ // solo: desde «ya me fui», sin los que están en otro sitio
   if (!canWrite(true)) return;
@@ -2036,6 +2069,7 @@ function openEditFich(){
       <div class="rate-ico" style="--fc:${P.hi}">${icoG(s.t)}</div>
       <h2>${esc(s.place || P.n)}</h2>
       <label class="ef-f ef-name"><span>Nombre del sitio</span><input class="txt" id="efName" maxlength="40" value="${esc(s.place || '')}" placeholder="¿Cómo se llama?"></label>
+      ${ciuHtml(ciuDe(s))}
       ${s.out ? '<div class="hint">Ajusta las horas a lo que estuviste de verdad.</div>' : `<div class="dn-tipos ef-stay" role="group" aria-label="¿Sigues dentro?"><button type="button" data-stay="1" style="--fc:${P.hi}">Sigo dentro</button><button type="button" data-stay="0" style="--fc:${P.hi}">Ya me fui</button></div>`}
       <div class="ef-grid">
         <label class="ef-f"><span>Entré a las</span><input type="time" id="efIn" value="${hm(s.ts)}"></label>
@@ -2048,7 +2082,7 @@ function openEditFich(){
       <div class="row" style="justify-content:center"><button class="btn sm" id="efSave">Guardar</button>${s.out ? '<button class="btn sm ghost" id="efOpen">Sigo dentro</button>' : ''}</div>
     </div></div>`;
   const close = () => { shut(box); };
-  let stay = !s.out;
+  let stay = !s.out, ciu = ciuDe(s); ciuActiva(box.querySelector('.ciu'), ciu, c => { ciu = c; });
   const calc = () => {
     const [ih, im] = $('#efIn').value.split(':').map(Number), [oh, om] = $('#efOut').value.split(':').map(Number);
     if ([ih, im].some(isNaN) || (!stay && [oh, om].some(isNaN))) return null;
@@ -2078,13 +2112,13 @@ function openEditFich(){
     if (stay){
       if (r[0] > Date.now()){ $('#efErr').textContent = 'Esa hora aún no ha llegado.'; return; }
       if (!canWrite()) return;
-      setFields(s, {ts:r[0], ...(Date.now() - r[0] > AUTO_PREG ? {ok:Date.now()} : {}), ...(nm ? {place:nm} : {})}); close(); render(); toast('Corregido. Sigues dentro.'); return;
+      setFields(s, {ts:r[0], ...(Date.now() - r[0] > AUTO_PREG ? {ok:Date.now()} : {}), ciu, ...(nm ? {place:nm} : {})}); close(); render(); toast('Corregido. Sigues dentro.'); return;
     }
     if (r[1] > Date.now() + 60000){ $('#efErr').textContent = 'La hora de salida aún no ha llegado.'; return; }
     if (r[1] - r[0] < 60000){ $('#efErr').textContent = 'Tienes que haber estado al menos un minuto.'; return; }
     if (r[1] - r[0] > 20 * 3600e3){ $('#efErr').textContent = 'Más de 20 horas seguidas no cuela. Revisa las horas.'; return; }
     if (!canWrite()) return;
-    setFields(s, {ts:r[0], out:r[1], edited:true, ...(nm ? {place:nm} : {})}); close(); render();
+    setFields(s, {ts:r[0], out:r[1], edited:true, ciu, ...(nm ? {place:nm} : {})}); close(); render();
     toast(`Fichaje corregido: ${fmtDur(r[1] - r[0])} ${P.en}`);
   };
   const op = $('#efOpen'); if (op) op.onclick = () => { if (!canWrite()) return; sigoDentro(s); close(); render(); toast('Vale, sigues dentro. El reloj vuelve a correr.'); };
@@ -2510,9 +2544,9 @@ function askRating(s){
   });
   setTimeout(() => { const i = $('#rateName'); if (i) i.focus({preventScroll:true}); }, 60);
 }
-function realm(t){
+function realm(t, c){ // c: solo los de esa ciudad
   const m = {};
-  allFich().filter(s => s.t === t && s.place).forEach(s => {
+  allFich().filter(s => s.t === t && s.place && (!c || ciuK(s) === c)).forEach(s => {
     const k = placeKey(s.place); const e = m[k] = m[k] || {names:{}, visits:[], notas:[]};
     e.names[s.place] = (e.names[s.place] || 0) + 1; e.visits.push(s); if (s.nota) e.notas.push(s);
   });
@@ -2529,7 +2563,7 @@ function realm(t){
 let ciudad = null, ciudadReq = null;
 function cargaCiudad(){
   return ciudadReq = ciudadReq || new Promise((ok, no) => { const e = document.createElement('script'), v = (document.querySelector('script[src*="js/app.js"]')?.src.split('?v=')[1]) || ''; e.src = 'js/ciudad.js' + (v ? '?v=' + v : ''); e.onload = ok; e.onerror = () => { ciudadReq = null; no(new Error('sin red')); }; document.head.appendChild(e); }).then(() => {
-    ciudad = window.LRCiudad({RM, vib, esc, plural, fmtPts, hashStr, store, sheet, toast, av, ART, loadSrc, emoTxt, yoPal, person, realm, restos, placeKey, rankFor, notaColor, TMAP, allFich, openSession, askRating, checkIn, openDiscoFoto, setView, fmtNight, nightKey, holdAnim, render, me:() => me, people:() => people, grupo:() => curG || MIB, frases:() => frases().filter(f => abiertas(f.night)).map(f => f.txt)});
+    ciudad = window.LRCiudad({RM, vib, esc, plural, fmtPts, hashStr, store, sheet, toast, av, ART, loadSrc, emoTxt, yoPal, person, realm, restos, placeKey, rankFor, notaColor, TMAP, allFich, openSession, askRating, checkIn, openDiscoFoto, setView, fmtNight, nightKey, holdAnim, render, ciudades, ciuK, ciudadHoy:(id, h) => placeKey(ciudadHoy(id, h)), mueveSitio, me:() => me, people:() => people, grupo:() => curG || MIB, frases:() => frases().filter(f => abiertas(f.night)).map(f => f.txt)});
   });
 }
 async function renderTabernia(){
@@ -2735,7 +2769,8 @@ function addRestoManual(pre = {}){
     if (itemsOf('fichajes', id).some(it => it.t === 'resto' && placeKey(it.place) === placeKey(name))){ $('#caErr').textContent = 'Ya tienes ese restaurante apuntado ese día.'; return; }
     if (!canWrite()) return;
     const plato = $('#caPlato').value.trim().replace(/\s+/g, ' ').slice(0, 40), coment = $('#caComent').value.trim().replace(/\s+/g, ' ').slice(0, 120);
-    writeArr('fichajes', id, [...itemsOf('fichajes', id), {t:'resto', ts, out, place:name, nota, precio: precio || null, plato, repe, tipo, coment, edited:true, manual:true, ...(jv ? {con:jv.pid} : {})}]);
+    const kn = jv || allFich().filter(x => x.t === 'resto' && placeKey(x.place) === placeKey(name)).pop(); // en la ciudad donde ya estaba
+    writeArr('fichajes', id, [...itemsOf('fichajes', id), {t:'resto', ts, out, place:name, nota, precio: precio || null, plato, repe, tipo, coment, edited:true, manual:true, ...(kn ? {ciu:ciuDe(kn)} : {}), ...(jv ? {con:jv.pid} : {})}]);
     close(); render();
     toast(jv ? `Apuntado: estuviste en ${name} con ${person(jv.pid)?.name || 'la cuadrilla'}. ${C_QUIPS(nota)}` : `${name} apuntado con un ${nota}. ${C_QUIPS(nota)}`);
     if (file) setTimeout(() => restoUpload(file, name), 350);
@@ -2770,8 +2805,8 @@ function renameResto(p){
   };
   setTimeout(() => { const i = $('#crRen'); if (i){ i.focus({preventScroll:true}); i.select(); } }, 60);
 }
-function restos(){
-  return realm('resto').map(p => {
+function restos(c){
+  return realm('resto', c).map(p => {
     const pr = p.notas.filter(s => s.precio);
     const dishes = {}; p.visits.filter(s => s.plato).forEach(s => { const k = placeKey(s.plato); const d = dishes[k] = dishes[k] || {n:s.plato, c:0}; d.c++; });
     const rp = p.notas.filter(s => s.repe === true || s.repe === false);
@@ -6369,7 +6404,7 @@ const GU_P = {
     {e:'.ci', todo:1, t:'Arrastra', s:'Y paseas por la ciudad', g:'desliza', de:[.68, .62], a:[.36, .46], vivo:true, y:.17},
     {e:'.ci', todo:1, t:'Pellizca', s:'Para acercarte o alejarte', g:'pellizca', de:[.5, .52], vivo:true, y:.17, fin:casa},
     b != null && {e:'.ci', todo:1, t:'Toca un local', s:'Notas, visitas y quién está dentro', g:'toca', p:() => { const C = Z.el.getBoundingClientRect(), q = ciudad.donde(Z.S[b]); return [C.left + q[0], C.top + q[1]]; }, hace:() => ciudad.elige(b), y:.17, d:3, fin:casa},
-    {e:'.ci-ls', t:'O búscalo aquí', s:'Todos los sitios, en lista', g:'toca'}]; },
+    $('.ci.varias') ? {e:'.ci-is', t:'Cambia de isla', s:'Hay una por ciudad', g:'toca'} : {e:'.ci-ls', t:'O búscalo aquí', s:'Todos los sitios, en lista', g:'toca'}]; },
   comer:() => [
     {e:'.cr-hero .cr-addbtn', t:'Añade un restaurante', s:'Si ya fuisteis, con su nota', g:'toca'},
     {e:'details.cr-card', t:'Toca uno', s:'Notas, platos y lo que cuesta', g:'toca', en:'details.cr-card summary'},
