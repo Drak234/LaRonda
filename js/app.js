@@ -6417,7 +6417,7 @@ const GU_P = {
     {e:'#shelf', t:'Toca para abrirlo', s:'Cada sitio es un cromo', g:'toca'},
     {t:'¡Sobres!', s:'Los domingos, cromos nuevos', d:2}],
   tabernia:() => { const Z = ciudad.Z, b = (() => { const C = Z.el.getBoundingClientRect(), i = Z.S.map((s, i) => [i, ciudad.donde(s)]).filter(([, p]) => p[0] > C.width * .25 && p[0] < C.width * .75 && p[1] > C.height * .42 && p[1] < C.height * .72).sort((a, c) => Math.abs(a[1][0] - C.width / 2) - Math.abs(c[1][0] - C.width / 2))[0]; return i && i[0]; })(), casa = () => { if (Z.el && Z.el.isConnected){ $('.ci-x')?.click(); ciudad.vuelve(); } }; return [
-    {e:'.ci', todo:1, t:'Arrastra', s:'Y paseas por la ciudad', g:'desliza', de:[.68, .62], a:[.36, .46], vivo:true, y:.17},
+    {e:'.ci', todo:1, t:'Arrastra', s:'Siempre está pasando algo', g:'desliza', de:[.68, .62], a:[.36, .46], vivo:true, y:.17},
     {e:'.ci', todo:1, t:'Pellizca', s:'Para acercarte o alejarte', g:'pellizca', de:[.5, .52], vivo:true, y:.17, fin:casa},
     b != null && {e:'.ci', todo:1, t:'Toca un local', s:'Notas, visitas y quién está dentro', g:'toca', p:() => { const C = Z.el.getBoundingClientRect(), q = ciudad.donde(Z.S[b]); return [C.left + q[0], C.top + q[1]]; }, hace:() => ciudad.elige(b), y:.17, d:3, fin:casa},
     $('.ci.varias') ? {e:'.ci-is', t:'Cambia de isla', s:'Cada ciudad, con su gente', g:'toca'} : {e:'.ci-ls', t:'O búscalo aquí', s:'Todos los sitios, en lista', g:'toca'}]; },
