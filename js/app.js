@@ -1090,7 +1090,7 @@ const canWrite = net => {
 function addItem(coll, t, extra={}){
   const now = Date.now(); const id = `${me}__${nightKey(now)}`;
   const item = {t, ts:now, ...extra};
-  writeArr(coll, id, [...itemsOf(coll, id), item], item);
+  const antes = ecoGana(me); writeArr(coll, id, [...itemsOf(coll, id), item], item); if (pk.raw) moGana(ecoGana(me) - antes);
   return {id, item};
 }
 function removeLast(coll, t){
@@ -1132,7 +1132,7 @@ function addDrink(t, from){
   if (scene) levelUp = {from:lvBefore, to:lvAfter};
   repaint(); bumpVal(t);
   if (up && !scene) setTimeout(() => nivelUp(lvAfter), 600);
-  toast(t === 'agua' ? rand(WATER_CHEERS) : `${rand(t === 'refresco' ? SODA_CHEERS : CHEERS)} +${fmtPts(DMAP[t].pts)} pts`, {label:'Deshacer', fn:() => undoAdd('nights', id, item.ts)});
+  toast(t === 'agua' ? rand(WATER_CHEERS) : pk.raw && t !== 'refresco' && !eco.ult ? 'Apuntado. Beber ya no da más monedas hoy' : `${rand(t === 'refresco' ? SODA_CHEERS : CHEERS)} +${fmtPts(DMAP[t].pts)} pts`, {label:'Deshacer', fn:() => undoAdd('nights', id, item.ts)});
 }
 function addBurdel(t, extra={}){
   if (!canWrite()) return;
@@ -1640,6 +1640,7 @@ function render(){
   casinoForce = false;
   Object.entries(keep).forEach(([id, v]) => { const e = document.getElementById(id); if (e) e.value = v; });
   if (focused && (focused === 'placeName' || focused === 'outTime')) document.getElementById(focused)?.focus({preventScroll:true});
+  ecoPinta();
 }
 setInterval(() => {
   document.querySelectorAll('[data-since]').forEach(e => { e.textContent = clock(Date.now() - Number(e.dataset.since)); });
@@ -2584,7 +2585,7 @@ function realm(t, c){ // c: solo los de esa ciudad
 let ciudad = null, ciudadReq = null;
 function cargaCiudad(){
   return ciudadReq = ciudadReq || new Promise((ok, no) => { const e = document.createElement('script'), v = (document.querySelector('script[src*="js/app.js"]')?.src.split('?v=')[1]) || ''; e.src = 'js/ciudad.js' + (v ? '?v=' + v : ''); e.onload = ok; e.onerror = () => { ciudadReq = null; no(new Error('sin red')); }; document.head.appendChild(e); }).then(() => {
-    ciudad = window.LRCiudad({RM, vib, esc, plural, fmtPts, hashStr, store, sheet, toast, av, ART, loadSrc, emoTxt, yoPal, person, realm, restos, placeKey, rankFor, notaColor, TMAP, allFich, openSession, askRating, checkIn, openDiscoFoto, setView, fmtNight, nightKey, holdAnim, render, ciudades, ciuK, ciudadHoy:(id, h) => placeKey(ciudadHoy(id, h)), mueveSitio, me:() => me, people:() => people, grupo:() => curG || MIB, frases:() => frases().filter(f => abiertas(f.night)).map(f => f.txt)});
+    ciudad = window.LRCiudad({RM, vib, esc, plural, fmtPts, hashStr, store, sheet, toast, av, ART, loadSrc, emoTxt, yoPal, person, realm, restos, placeKey, rankFor, notaColor, TMAP, allFich, openSession, askRating, checkIn, openDiscoFoto, setView, fmtNight, nightKey, holdAnim, render, ciudades, ciuK, ciudadHoy:(id, h) => placeKey(ciudadHoy(id, h)), mueveSitio, mon:{COSAS, saldo, cuesta, tengo, compra, ponte, miCasa, casasDe, misCiudades, puesto:id => ecoDoc(id).puesto || {}, cosas:id => ecoDoc(id).cosas || [], pinta:ecoPinta, abre:abreMonedas, I:MON_I}, me:() => me, people:() => people, grupo:() => curG || MIB, frases:() => frases().filter(f => abiertas(f.night)).map(f => f.txt)});
   });
 }
 async function renderTabernia(){
@@ -3708,6 +3709,109 @@ function takeCard(cards, idx, gira){
 }
 
 let casinoForce = true;
+/* ================= MONEDAS =================
+   Una sola moneda para todo. Lo ganado NO se guarda: se calcula siempre con lo que hay apuntado (bebidas y fichajes),
+   así que borrar una copa quita sus monedas y nada se puede cobrar dos veces. Solo se guarda, en poker/eco_<persona>,
+   lo comprado y lo ganado o perdido en el casino. Saldo = ganado + casino - compras. */
+const ECO_T0 = '2026-12-25', ECO = {hola:100, antes:500, tope:100, pt:10, agua:5, aguas:4, ficha:15, fichas:3, nuevo:25, casa:20, fia:50};
+const MON_I = '<svg class="mo-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11.500" fill="#C97A0A"/><circle cx="12" cy="11.300" r="11" fill="#FFC93C"/><circle cx="12" cy="11.300" r="8.400" fill="#FFE07A"/><path d="M7.600 8.600h6.800v6.700a1.300 1.300 0 0 1-1.300 1.300H8.900a1.300 1.300 0 0 1-1.300-1.300zM14.400 10h1.300a1.700 1.700 0 0 1 1.700 1.700v1a1.700 1.700 0 0 1-1.700 1.700h-1.300v-1.300h1.100a.6.6 0 0 0 .6-.6v-.6a.6.6 0 0 0-.6-.6h-1.100zM7.300 9a2 2 0 0 1 1.500-3.200 2.300 2.300 0 0 1 4.200-.2A2 2 0 0 1 14.700 9z" fill="#B06205"/></svg>';
+const eco = {w:null, tapa:0, ap:10, memo:{v:-1}, vis:null};
+const ecoRef = pid => db.collection('poker').doc('eco_' + pid);
+// lo que da cada noche
+function ecoNoches(pid){
+  if (eco.memo.v !== dataV) eco.memo = {v:dataV, m:{}}; const M = eco.memo.m; if (M[pid]) return M[pid];
+  const N = {}, n = k => N[k] = N[k] || {beber:0, aguas:0, sitios:new Set(), nuevos:0, casa:0};
+  docsOf('nights').forEach(d => { if (d.pid === pid) (d.items || []).forEach(it => { const D = DMAP[it.t]; if (!D) return; const q = n(nightKey(it.ts)); if (it.t === 'agua' || it.t === 'refresco') q.aguas++; else q.beber += D.pts * ECO.pt; }); });
+  const F = []; docsOf('fichajes').forEach(d => { if (d.pid === pid) (d.items || []).forEach(it => F.push({...it, pid})); });
+  const ya = new Set(); F.sort((a, b) => a.ts - b.ts).forEach(it => { if (it.t === 'casa'){ n(nightKey(it.ts)).casa = 1; return; } if (!PLACES[it.t] || !it.place) return; const k = it.t + placeKey(it.place) + ciuK(it); if (it.manual){ ya.add(k); return; } const q = n(nightKey(it.ts)); q.sitios.add(k); if (!ya.has(k)){ ya.add(k); q.nuevos++; } });
+  Object.values(N).forEach(q => { q.b = Math.min(ECO.tope, Math.round(q.beber)); q.a = Math.min(ECO.aguas, q.aguas) * ECO.agua; q.f = Math.min(ECO.fichas, q.sitios.size) * ECO.ficha + Math.min(ECO.fichas, q.nuevos) * ECO.nuevo; q.c = q.casa * ECO.casa; q.t = q.b + q.a + q.f + q.c; });
+  return M[pid] = N;
+}
+const ecoGana = pid => { let a = 0, d = 0; Object.entries(ecoNoches(pid)).forEach(([k, q]) => { k < ECO_T0 ? a += q.t : d += q.t; }); return ECO.hola + Math.min(ECO.antes, a) + d; };
+const ecoDoc = pid => pk.eco[pid] || {net:0, cosas:[], puesto:{}};
+// las mesas de póker: lo que has metido, lo que te has llevado y, si no estás sentado, las fichas que sigan allí
+function ecoMesa(pid){
+  let t = 0; (pk.raw || []).forEach(({id, v}) => { if (!v || !/(^|~)mesa$/.test(id)) return; const s = pk.raw.find(d => d.id === id.replace(/mesa$/, 's_' + pid))?.v, en = s && !s.leave && Date.now() - (s.beat || s.ts || 0) < 600e3, c = v.caja?.[pid]; t += (v.sal?.[pid] || 0) - (c || 0) + (en || c == null ? 0 : v.chips?.[pid] || 0); if (en && (s.rebuySeq || 0) > (v.rebuySeen?.[pid] || 0)) t -= s.q || 0; }); return t;
+}
+const ecoGasto = pid => (ecoDoc(pid).cosas || []).reduce((a, c) => a + (c.p || 0), 0);
+const saldo = (pid = me) => Math.max(0, Math.floor(ecoGana(pid) + (ecoDoc(pid).net || 0) - ecoGasto(pid) + ecoMesa(pid)) - (pid === me ? eco.tapa : 0)); // tapa: premio ya guardado que aún no se ha enseñado
+function ecoMueve(d, mas = {}){
+  if (!me || !db) return; d = Math.round(d); const v = ecoDoc(me), w = {...v, net:(v.net || 0) + d, ...mas, who:me, ts:Date.now()}; pk.eco[me] = eco.w = w;
+  const p = isFB() ? ecoRef(me).set({who:me, ts:w.ts, ...mas, ...(d ? {net:firebase.firestore.FieldValue.increment(d)} : {})}, {merge:true}) : ecoRef(me).set(JSON.parse(JSON.stringify(w)));
+  p.catch(e => toast(pkErrMsg(e))); ecoPinta();
+}
+const ecoTapa = (coste, premio) => { eco.tapa += premio; ecoMueve(premio - coste); }, ecoDestapa = (n, de) => { eco.tapa = Math.max(0, eco.tapa - n); ecoPinta(); if (n && de) moVuela(Math.min(9, 2 + Math.round(n / 25)), de); };
+// si te quedas a cero, la casa te fía una vez por semana
+const ecoSemana = () => { const d = new Date(Date.now() - NIGHT_CUTOFF_H * 3600e3); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return nightKey(d.getTime() + NIGHT_CUTOFF_H * 3600e3); };
+const ecoFia = () => saldo() < 10 && !eco.tapa && ecoDoc(me).fia !== ecoSemana();
+function ecoPide(){ if (!canWrite() || !ecoFia()) return; ecoMueve(ECO.fia, {fia:ecoSemana()}); vib([10, 40, 10]); toast(`Toma ${ECO.fia}, y no se lo digas a nadie.`); }
+const ecoFirma = E => Object.entries(E).map(([k, v]) => k + (v.cosas || []).length + JSON.stringify(v.puesto || {})).sort().join();
+/* ---- la tienda ---- */
+const COSAS = {
+  choza:{n:'Choza', p:250, t:'casa', lv:1}, casa:{n:'Casa', p:900, t:'casa', lv:2}, mansion:{n:'Mansión', p:3500, t:'casa', lv:3},
+  normal:{n:'Utilitario', p:500, t:'coche'}, clasico:{n:'Clásico', p:1100, t:'coche'}, deportivo:{n:'Deportivo', p:2600, t:'coche'},
+  gallo:{n:'Gallo', p:150, t:'mascota'}, gato:{n:'Gato', p:220, t:'mascota'}, oveja:{n:'Oveja', p:300, t:'mascota'}, burro:{n:'Burro', p:450, t:'mascota'}, lobo:{n:'Lobo', p:650, t:'mascota'}, unicornio:{n:'Unicornio', p:1400, t:'mascota'}, dragon:{n:'Dragón', p:3000, t:'mascota'},
+  gorra:{n:'Gorra', p:40, t:'sombrero'}, fiesta:{n:'Cucurucho', p:60, t:'sombrero'}, paja:{n:'De paja', p:80, t:'sombrero'}, txapela:{n:'Txapela', p:100, t:'sombrero'}, chistera:{n:'Chistera', p:220, t:'sombrero'}, vikingo:{n:'Vikingo', p:350, t:'sombrero'}, mago:{n:'De mago', p:500, t:'sombrero'}, corona:{n:'Corona', p:1800, t:'sombrero'},
+  fuegos:{n:'Fuegos artificiales', p:60, t:'capricho', gasta:1}, globo:{n:'Globo con tu cara', p:800, t:'capricho', pon:'globo'}
+};
+const miCasa = (pid, c) => { let m = null; (ecoDoc(pid).cosas || []).forEach(x => { if (x.c === c && COSAS[x.k]?.t === 'casa' && (!m || COSAS[x.k].lv > COSAS[m.k].lv)) m = x; }); return m; };
+const tengo = (k, c) => { const C = COSAS[k]; if (C.t === 'casa'){ const m = miCasa(me, c); return !!m && COSAS[m.k].lv >= C.lv; } return !C.gasta && (ecoDoc(me).cosas || []).some(x => x.k === k); };
+const cuesta = (k, c, L = ecoDoc(me).cosas || []) => { const C = COSAS[k]; if (C.t !== 'casa') return C.p; return C.p - L.filter(x => x.c === c && COSAS[x.k]?.t === 'casa').reduce((a, x) => a + x.p, 0); }; // la casa anterior se descuenta de la siguiente
+const misCiudades = () => { const m = new Map(); docsOf('fichajes').forEach(d => { if (d.pid === me) (d.items || []).forEach(it => { if (PLACES[it.t] && it.place){ const s = {...it, pid:me}; m.set(ciuK(s), ciuDe(s)); } }); }); return [...m].map(([k, n]) => ({k, n})); };
+const casasDe = c => people.flatMap(p => { const m = miCasa(p.id, c); return m ? [{pid:p.id, k:m.k, ts:Math.min(...ecoDoc(p.id).cosas.filter(x => x.c === c).map(x => x.ts))}] : []; }).sort((a, b) => a.ts - b.ts).slice(0, 24);
+async function compra(k, c){ // con el servidor delante: ni se paga dos veces ni se gasta lo que no hay
+  const C = COSAS[k]; if (!C || !canWrite(true)) return false; const casa = C.t === 'casa';
+  if (tengo(k, c)) return false; if (casa && !misCiudades().some(q => q.k === c)){ toast('Primero tienes que fichar en esa ciudad.'); return false; } if (saldo() < cuesta(k, c)){ toast(`Te faltan ${cuesta(k, c) - saldo()} monedas.`); return false; }
+  const it = {k, p:cuesta(k, c), ts:Date.now(), ...(casa ? {c} : {})}, q = C.pon || (C.gasta || casa ? '' : C.t), puesto = {...(ecoDoc(me).puesto || {}), ...(q ? {[q]:k} : {})};
+  try {
+    if (isFB()) await db.runTransaction(async tx => { const s = await tx.get(ecoRef(me)), v = (s.exists === true || typeof s.exists === 'function' && s.exists()) && s.data() || {}, L = v.cosas || [], g = L.reduce((a, x) => a + (x.p || 0), 0); it.p = cuesta(k, c, L); if (it.p <= 0 || !C.gasta && !casa && L.some(x => x.k === k)) throw {ya:1}; if (ecoGana(me) + (v.net || 0) - g + ecoMesa(me) < it.p) throw {falta:1}; tx.set(ecoRef(me), {who:me, ts:it.ts, puesto, cosas:firebase.firestore.FieldValue.arrayUnion(it)}, {merge:true}); });
+    else await ecoRef(me).set(JSON.parse(JSON.stringify({...ecoDoc(me), who:me, ts:it.ts, puesto, cosas:[...(ecoDoc(me).cosas || []), it]})));
+  } catch(e){ toast(e && e.ya ? 'Eso ya es tuyo.' : e && e.falta ? 'No te llegan las monedas.' : writeErrMsg(e)); return false; }
+  const v = ecoDoc(me); if (!(v.cosas || []).some(x => x.ts === it.ts)) pk.eco[me] = eco.w = {...v, puesto, ts:it.ts, cosas:[...(v.cosas || []), it]}; ecoPinta(); return true;
+}
+const ponte = (que, k) => { if (canWrite()) ecoMueve(0, {puesto:{...(ecoDoc(me).puesto || {}), [que]:k || ''}}); };
+/* ---- el contador, siempre a la vista ---- */
+function ecoPinta(){
+  const t = $('.top-r'); if (t && !$('#moBtn')){ const b = document.createElement('button'); b.className = 'mo'; b.id = 'moBtn'; b.innerHTML = `${MON_I}<b data-mo></b>`; b.onclick = () => abreMonedas(); t.prepend(b); }
+  if (!me || !pk.raw || first.nights || first.fichajes){ $('#moBtn')?.setAttribute('hidden', ''); return; } const n = saldo(); $('#moBtn')?.removeAttribute('hidden'); $('#moBtn')?.setAttribute('aria-label', `${plural(n, 'moneda', 'monedas')}. Abrir el monedero`);
+  document.querySelectorAll('[data-mo]').forEach(e => { const de = Number(e.dataset.mo || NaN), f = v => v >= 1e4 && e.closest('.mo') ? (Math.floor(v / 100) / 10).toLocaleString('es-ES') + 'k' : v.toLocaleString('es-ES', {useGrouping:'always'}); if (de === n && e.textContent) return; e.dataset.mo = n; cancelAnimationFrame(e._r || 0); if (RM || !(de >= 0) || !e.isConnected || !e.textContent){ e.textContent = f(n); return; }
+    const t0 = performance.now(), s = t => { const k = Math.min(1, (t - t0) / 620), q = 1 - Math.pow(1 - k, 3); e.textContent = f(Math.round(de + (n - de) * q)); if (k < 1) e._r = requestAnimationFrame(s); }; e._r = requestAnimationFrame(s); if (n > de) (e.closest('.mo,.ci-mo,.mo-ca') || e).animate?.([{transform:'none'}, {transform:'scale(1.16)'}, {transform:'none'}], {duration:360, easing:EASE}); });
+  clearTimeout(eco.nv); if (!store.get('ronda_mo_' + me)) eco.nv = setTimeout(moEstreno, 2600);
+}
+function moEstreno(){ // una sola vez: con cuánto empiezas y para qué sirve
+  if (store.get('ronda_mo_' + me) || !person(me)) return; if (view !== 'mine' || document.hidden || $('#app').hidden || document.querySelector('.gu,.sheet-w,.al-view') || readOnly){ eco.nv = setTimeout(moEstreno, 2500); return; }
+  store.set('ronda_mo_' + me, '1'); if (Object.keys(ecoNoches(me)).length) abreMonedas(true);
+}
+function moVuela(n, de){ // monedas que saltan de donde sea hasta el contador
+  const a = [...document.querySelectorAll('.mo-t')].pop() || [...document.querySelectorAll('.mo,.ci-mo,.mo-ca')].find(e => e.offsetParent && e.getBoundingClientRect().bottom > 0), r = de && (de.getBoundingClientRect ? de.getBoundingClientRect() : de); if (!a || !r || RM) return; const q = (a.querySelector('.mo-i') || a).getBoundingClientRect(), x0 = r.left + r.width / 2, y0 = Math.min(innerHeight - 90, r.top + r.height / 2);
+  for (let i = 0; i < n; i++){ const e = document.createElement('i'); e.className = 'mo-v'; e.innerHTML = MON_I; e.style.left = x0 - 13 + 'px'; e.style.top = y0 - 13 + 'px'; document.body.append(e); const w = Math.random() * 6.28, R = 34 + Math.random() * 46, x1 = Math.cos(w) * R, y1 = Math.sin(w) * R - 26, x2 = q.left + q.width / 2 - x0, y2 = q.top + q.height / 2 - y0; e.animate([{transform:'scale(.2)', opacity:0}, {transform:`translate(${x1}px,${y1}px) scale(1.15) rotateY(180deg)`, opacity:1, offset:.34, easing:'cubic-bezier(.5,0,.8,.4)'}, {transform:`translate(${x2}px,${y2}px) scale(.55) rotateY(720deg)`, opacity:1}], {duration:760 + i * 55, delay:i * 26, easing:'cubic-bezier(.2,.8,.4,1)', fill:'backwards'}).onfinish = () => e.remove(); }
+}
+function moGana(d, de){ // acabas de ganar
+  eco.ult = d; if (d <= 0) return; setTimeout(() => { const av = [...document.querySelectorAll('#toasts > *')].pop(), sp = av && !av.querySelector('.mo-t') && av.firstElementChild; if (sp && !av.classList.contains('pal')){ const x = document.createElement('b'); x.className = 'mo-t'; x.innerHTML = `+${d}${MON_I}`; sp.append(x); } // el aviso tapa el contador: las monedas van a él
+    moVuela(Math.min(7, 2 + Math.round(d / 12)), de || {left:innerWidth / 2 - 10, top:innerHeight * .62, width:20, height:20}); const b = $('#moBtn'); if (!b || RM || !b.offsetParent) return; const e = document.createElement('span'); e.className = 'mo-mas'; e.textContent = '+' + d; b.append(e); setTimeout(() => e.remove(), 1700); }, 60);
+}
+/* ---- el monedero ---- */
+function abreMonedas(nuevo){
+  const q = ecoNoches(me)[tonightKey()] || {b:0, a:0, f:0, c:0}, im = k => `<img src="bebidas/${k}.webp" alt="">`, L = [...people].map(p => [p, saldo(p.id)]).sort((a, b) => b[1] - a[1]), top = L.slice(0, 5), mx = Math.max(1, top[0]?.[1] || 1), yo = L.findIndex(x => x[0].id === me);
+  const g = [[im('cerveza'), 'Caña', 10], [im('chupito'), 'Chupito', 20], [im('copa'), 'Copa', 30], [im('agua'), 'Agua o refresco', ECO.agua], ['<img src="iconos/bar.webp" alt="">', 'Fichar', ECO.ficha], ['<img src="iconos/disco.webp" alt="">', 'Sitio nuevo', '+' + ECO.nuevo], [`<svg viewBox="0 0 24 24" fill="currentColor">${msI.casa}</svg>`, 'Llegar a casa', ECO.casa]];
+  const s = sheet(`<div class="mo-sh"><div class="mo-ca">${MON_I}<b data-mo></b><span>monedas</span></div>${nuevo === true ? '<p class="mo-nu">¡Estrenamos monedas! Estas son tuyas por lo que ya llevabas.</p>' : ''}
+    <div class="mo-hoy"><p><b>Hoy, bebiendo</b><span>${q.b} de ${ECO.tope}</span></p><i><u style="width:${q.b / ECO.tope * 100}%"></u></i>${q.b >= ECO.tope ? '<small>Beber ya no da más hasta mañana. El agua, sí.</small>' : ''}</div>
+    <div class="mo-ga">${g.map(([i, n, v]) => `<span><i>${i}</i><b>${v}</b><small>${n}</small></span>`).join('')}</div>
+    <div class="mo-ir"><button data-ir="tienda"><b>La tienda</b><small>Casas, coches, bichos</small></button><button data-ir="casino"><b>El casino</b><small>Dobla o pierde</small></button></div>
+    ${ecoFia() ? `<button class="btn mo-fia">Pedir ${ECO.fia} fiadas</button>` : ''}
+    <div class="mo-ri"><h3>Los más ricos</h3>${top.map(([p, n], i) => `<div class="${p.id === me ? 'mio' : ''}"><i>${av(p)}</i><span><b>${esc(p.name)}</b><u style="width:${Math.max(3, n / mx * 100)}%"></u></span><em>${n.toLocaleString('es-ES', {useGrouping:'always'})}</em></div>`).join('')}${yo > 4 ? `<p>Tú vas el ${yo + 1}.º</p>` : ''}</div></div>`, {label:'Tus monedas'});
+  s.el.classList.add('mo-hoja'); ecoPinta(); s.el.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => { s.close(); b.dataset.ir === 'tienda' ? abreTienda() : setView('casino', {arriba:true}); }); const f = s.el.querySelector('.mo-fia'); if (f) f.onclick = () => { ecoPide(); f.remove(); };
+}
+function abreTienda(k){ const va = () => { if (ciudad && ciudad.el && ciudad.el.isConnected && ciudad.lista){ ciudad.tienda(k); return true; } return false; }; if (va()) return; if (view !== 'tabernia') setView('tabernia', {arriba:true}); let n = 0; const t = setInterval(() => { if (va() || ++n > 90) clearInterval(t); }, 100); }
+/* ---- apostar: el mismo selector en todas las mesas. A cero se juega como siempre, a beber ---- */
+const AP = [0, 5, 10, 25, 50], apV = () => { const s = saldo(); return eco.ap <= s ? eco.ap : [...AP].reverse().find(a => a <= s) || 0; };
+const apHtml = id => `<div class="ap" id="${id}"></div>`;
+function apPinta(id, o = {}){
+  const e = document.getElementById(id); if (!e) return; const v = apV(), s = saldo(), t = typeof o.txt === 'function' ? o.txt(v) : '';
+  e.innerHTML = `<div class="ap-f" role="group" aria-label="Apuesta">${AP.map(a => `<button data-ap="${a}" aria-pressed="${a === v}" ${o.fijo || a > s ? 'disabled' : ''}>${a ? `${MON_I}${a}` : 'A beber'}</button>`).join('')}</div>${t ? `<p>${t}</p>` : ''}${ecoFia() ? `<button class="ap-fia">Estás a cero. Pedir ${ECO.fia} fiadas</button>` : ''}`;
+  e.querySelectorAll('[data-ap]').forEach(b => b.onclick = () => { eco.ap = Number(b.dataset.ap); vib(6); apPinta(id, o); o.al?.(); }); const f = e.querySelector('.ap-fia'); if (f) f.onclick = () => { ecoPide(); apPinta(id, o); };
+}
+
 /* ================= GRAN CASINO RESACA ================= */
 let casGame = 'ruleta', casMounted = false;
 const RL_ORDER = [0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
@@ -3758,7 +3862,7 @@ function renderCasino(force){
     </div>
     <div class="sec"><div class="game-pick" role="group" aria-label="Elige juego">${Object.entries(GAMES).map(([k, g]) => `<button class="gchip" data-g="${k}" aria-pressed="${casGame === k}"><span class="cp" style="--cc:${g.cc}">${g.ico}</span>${g.n}</button>`).join('')}</div></div>
     <div class="sec" id="casGame"></div>
-    <p class="cas-foot">Los retos los ponéis vosotros. Juega con cabeza: el agua también cuenta.</p>
+    <p class="cas-foot">Las monedas son de mentira y no se compran con dinero. Juega con cabeza.</p>
   </div>`;
   el.querySelectorAll('.gchip').forEach(b => b.onclick = () => { if (rl.spinning || dc.rolling || sl.spinning) return; casGame = b.dataset.g; el.querySelectorAll('.gchip').forEach(x => x.setAttribute('aria-pressed', x === b)); vib(6); mountGame(); enter($('#casGame').firstElementChild); });
   mountGame();
@@ -3772,18 +3876,18 @@ function mountRuleta(){
   for (let c = 0; c < 12; c++){ top.push(3*c + 3); mid.push(3*c + 2); bot.push(3*c + 1); }
   const cell = n => `<button data-bet="#${n}" class="${RL_RED.has(n) ? 'rd' : 'bk'}" aria-pressed="${rl.bets.includes('#' + n)}" aria-label="Número ${n}">${n}</button>`;
   box.innerHTML = `<div class="ctable">
-    <h3>Ruleta europea</h3><p class="crule">Elige uno o varios sitios donde crees que cae la bola. Si aciertas alguno, te libras; si no, ya sabéis lo que toca.</p>
+    <h3>Ruleta europea</h3><p class="crule">Elige dónde cae la bola. Un número paga 36 veces; lo demás, el doble. O apostad a beber.</p>
     <div class="wheel-wrap"><canvas id="rlCv" width="600" height="600" aria-label="Ruleta"></canvas><div class="wheel-res" id="rlRes"></div></div>
     ${verdictHtml(rl.verdict, 'rlV')}
     <div class="rl-board"><div class="rl-grid"><button data-bet="#0" class="z" aria-pressed="${rl.bets.includes('#0')}" aria-label="Cero">0</button>${top.map(cell).join('')}${mid.map(cell).join('')}${bot.map(cell).join('')}</div>
       <div class="rl-out">${Object.entries(RL_BETS).map(([k, [lbl]]) => `<button data-bet="${k}" class="${k === 'rojo' ? 'rd' : k === 'negro' ? 'bk' : ''}" aria-pressed="${rl.bets.includes(k)}">${lbl}</button>`).join('')}</div></div>
-    <div class="rl-bet" id="rlBet"></div>
+    <div class="rl-bet" id="rlBet"></div>${apHtml('rlAp')}
     <div class="cbtns"><button class="cbtn" id="rlSpin">¡Girar la ruleta!</button></div>
     <div><div class="hand-l" style="text-align:center;margin-bottom:6px">Últimos números</div><div class="rl-hist" id="rlHist"></div></div>
   </div>`;
   const grid = box.querySelector('.rl-grid');
   [...grid.children].slice(1).forEach((b, i) => { b.style.setProperty('--r', Math.floor(i / 12) + 1); b.style.setProperty('--c', i % 12 + 2); b.style.setProperty('--n', b.textContent); });
-  const syncBets = () => { box.querySelectorAll('[data-bet]').forEach(x => x.setAttribute('aria-pressed', rl.bets.includes(x.dataset.bet))); paintBet(); };
+  const syncBets = () => { box.querySelectorAll('[data-bet]').forEach(x => x.setAttribute('aria-pressed', rl.bets.includes(x.dataset.bet))); paintBet(); rlApPinta(); };
   box.querySelectorAll('[data-bet]').forEach(b => b.onclick = () => {
     if (rl.spinning) return; const k = b.dataset.bet;
     rl.bets = rl.bets.includes(k) ? rl.bets.filter(x => x !== k) : [...rl.bets, k];
@@ -3791,7 +3895,7 @@ function mountRuleta(){
   });
   box.querySelector('#rlBet').onclick = e => { if (e.target.closest('#rlClear') && !rl.spinning){ rl.bets = []; syncBets(); } };
   $('#rlSpin').onclick = spinRuleta;
-  paintBet(); paintHist(); drawWheel();
+  paintBet(); paintHist(); drawWheel(); rlApPinta();
   if (rl.result != null && !rl.spinning) showRes(rl.result);
 }
 // apuestas: '#17' es un número; 'rojo', 'negro', 'par'… son apuestas de fuera
@@ -3799,6 +3903,7 @@ const betLabel = b => b[0] === '#' ? 'al ' + b.slice(1) : 'a ' + RL_BETS[b][0].t
 const betWins = (b, n) => b[0] === '#' ? Number(b.slice(1)) === n : RL_BETS[b][1](n);
 const betList = bs => { const l = bs.map(betLabel); return l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l[0] || ''; };
 function paintBet(){ const e = $('#rlBet'); if (e) e.innerHTML = rl.bets.length ? `Apuestas <b>${esc(betList(rl.bets))}</b> <button class="rl-clear" id="rlClear">Quitar todo</button>` : 'Toca uno o varios números o casillas. Sin apuesta, gira y que decida la suerte.'; }
+const rlApPinta = () => apPinta('rlAp', {fijo:rl.spinning, txt:v => v && rl.bets.length > 1 ? `${rl.bets.length} apuestas: pones ${v * rl.bets.length}${v * rl.bets.length > saldo() ? '. No te llega' : ''}` : ''});
 function paintHist(){ const e = $('#rlHist'); if (e) e.innerHTML = rl.hist.length ? rl.hist.map(n => `<i style="background:${rlHex(n)}">${n}</i>`).join('') : '<span class="hint" style="color:#E3F0E7">Todavía no ha girado.</span>'; }
 function showRes(n){ const e = $('#rlRes'); if (e) e.innerHTML = `<span style="background:${rlHex(n)}">${n}</span>`; }
 // el aro y el plato con sus 37 números se dibujan una sola vez; al girar solo se rota la imagen
@@ -3843,11 +3948,13 @@ function drawWheel(){
   x.fillStyle = g; x.beginPath(); x.arc(bx, by, 6, 0, Math.PI * 2); x.fill();
 }
 function spinRuleta(){
-  if (rl.spinning) return;
+  if (rl.spinning) return; const ap = rl.bets.length ? apV() : 0, coste = ap * rl.bets.length;
+  if (coste){ if (!canWrite()) return; if (coste > saldo()){ toast('No te llegan las monedas para tantas apuestas.'); return; } }
   rl.spinning = true; rl.verdict = null; const v = $('#rlV'); if (v){ v.className = 'verdict'; v.innerHTML = '<span>La bola está rodando…</span>'; }
   const res = $('#rlRes'); if (res) res.innerHTML = '';
   const btn = $('#rlSpin'); if (btn) btn.disabled = true;
   const idx = Math.floor(Math.random() * 37), n = RL_ORDER[idx], seg = Math.PI * 2 / 37;
+  rl.ap = ap; rl.coste = coste; rl.premio = rl.bets.filter(b => betWins(b, n)).reduce((a, b) => a + ap * (b[0] === '#' ? 36 : 2), 0); if (coste) ecoTapa(coste, rl.premio); rlApPinta();
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const dur = reduce ? 1200 : 7000;
   const W0 = rl.W % (Math.PI * 2), Wt = Math.PI * 2 * (3 + Math.random()), Wend = W0 + Wt;
@@ -3872,11 +3979,12 @@ function finishRuleta(n){
   const col = rlColor(n);
   if (rl.bets.length){
     const hits = rl.bets.filter(b => betWins(b, n));
-    rl.verdict = hits.length ? VERDICT('win', '¡Acertaste!', `Ha caído el ${n} ${col}. Aciertas ${betList(hits)}: te libras, reparte tú.`)
+    const c = rl.coste, pr = rl.premio; rl.verdict = c ? VERDICT(pr > c ? 'win' : pr ? '' : 'lose', pr > c ? `+${pr - c}` : pr === c ? 'Ni ganas ni pierdes' : `${pr - c}`, `Ha caído el ${n} ${col}. ${pr ? `La banca te paga ${pr}.` : 'La casa se lo queda.'}`) : hits.length ? VERDICT('win', '¡Acertaste!', `Ha caído el ${n} ${col}. Aciertas ${betList(hits)}: te libras, reparte tú.`)
       : VERDICT('lose', 'La casa gana', `Ha caído el ${n} ${col}. Apostaste ${betList(rl.bets)}: bebes.`);
   }
   else rl.verdict = VERDICT('', `${n} ${col}`, n === 0 ? 'El cero. Chupito para todos.' : 'Que la suerte decida quién bebe.');
   try { navigator.vibrate && navigator.vibrate([30, 40, 30]); } catch(e){}
+  if (rl.premio) ecoDestapa(rl.premio, document.getElementById('rlRes')); rl.premio = 0; rlApPinta();
   if (!document.getElementById('rlCv')) return;
   showRes(n); paintHist();
   const v = $('#rlV'); if (v) v.outerHTML = verdictHtml(rl.verdict, 'rlV');
@@ -3888,11 +3996,11 @@ function bjVal(cards){ let t = 0, aces = 0; cards.forEach(c => { const v = c.v =
 function mountBJ(){
   const box = $('#casGame');
   box.innerHTML = `<div class="ctable">
-    <h3>Blackjack</h3><p class="crule">Una mano contra la banca. Acércate a 21 sin pasarte. La banca se planta en 17.</p>
+    <h3>Blackjack</h3><p class="crule">Una mano contra la banca. Acércate a 21 sin pasarte. La banca se planta en 17 y el blackjack paga más.</p>
     <div class="hand"><span class="hand-l" id="bjDL">Banca</span><div class="cards" id="bjD"></div></div>
     ${verdictHtml(bj.verdict, 'bjV')}
     <div class="hand"><div class="cards" id="bjP"></div><span class="hand-l" id="bjPL">Tú</span></div>
-    <div class="cbtns" id="bjBtns"></div>
+    ${apHtml('bjAp')}<div class="cbtns" id="bjBtns"></div>
   </div>`;
   bj.shownP = 0; bj.shownD = 0; paintBJ(true);
 }
@@ -3905,7 +4013,7 @@ function paintBJ(all){
   const pv = bjVal(bj.p), dv = hideHole ? bjVal(bj.d.slice(0, 1)) : bjVal(bj.d);
   $('#bjPL').innerHTML = `Tú${bj.p.length ? `<b>${pv.t}${pv.soft && pv.t < 21 ? ' (blanda)' : ''}</b>` : ''}`;
   $('#bjDL').innerHTML = `Banca${bj.d.length ? `<b>${dv.t}${hideHole ? ' + ?' : ''}</b>` : ''}`;
-  const btns = $('#bjBtns');
+  const btns = $('#bjBtns'); apPinta('bjAp', {fijo:bj.phase === 'player' || bj.phase === 'dealer'});
   btns.innerHTML = bj.phase === 'player' ? `<button class="cbtn" id="bjHit">Pedir carta</button><button class="cbtn alt" id="bjStand">Plantarse</button>`
     : bj.phase === 'dealer' ? `<span class="hint" style="color:#E3F0E7">La banca juega…</span>` : `<button class="cbtn" id="bjDeal">${bj.phase === 'idle' ? 'Repartir' : 'Otra mano'}</button>`;
   const h = $('#bjHit'), s = $('#bjStand'), d = $('#bjDeal');
@@ -3913,6 +4021,7 @@ function paintBJ(all){
 }
 function bjVerdict(v){ bj.verdict = v; const e = $('#bjV'); if (e) e.outerHTML = verdictHtml(v, 'bjV'); }
 function bjDeal(){
+  bj.ap = apV(); if (bj.ap){ if (!canWrite()) return; ecoMueve(-bj.ap); }
   bj.deck = newDeck(); bj.p = [bj.deck.pop(), bj.deck.pop()]; bj.d = [bj.deck.pop(), bj.deck.pop()]; bj.phase = 'player';
   bj.shownP = 0; bj.shownD = 0; bjVerdict(null); paintBJ(true);
   const pv = bjVal(bj.p).t, dv = bjVal(bj.d).t;
@@ -3929,7 +4038,7 @@ function bjStand(){
   if (bj.phase !== 'player') return;
   bj.phase = 'dealer'; paintBJ(false);
   const loop = () => {
-    if (!document.getElementById('bjD')){ bj.phase = 'done'; return; }
+    if (!document.getElementById('bjD')){ while (bjVal(bj.d).t < 17) bj.d.push(bj.deck.pop()); bj.phase = 'done'; bjResolve(); return; } // te has ido a otra pantalla: se acaba igual
     if (bjVal(bj.d).t < 17){ bj.d.push(bj.deck.pop()); paintBJ(false); setTimeout(loop, 700); }
     else { bj.phase = 'done'; paintBJ(false); bjResolve(); }
   };
@@ -3946,6 +4055,7 @@ function bjResolve(){
   else if (p > d) v = VERDICT('win', `Ganas ${p} a ${d}`, 'Te libras: reparte tú.');
   else if (p < d) v = VERDICT('lose', `Pierdes ${p} a ${d}`, 'La casa gana: bebes.');
   else v = VERDICT('', `Empate a ${p}`, 'Brindis para los dos.');
+  if (bj.ap){ const a = bj.ap, pr = pBJ && !dBJ ? a + Math.floor(a * 1.5) : v.cls === 'win' ? a * 2 : v.cls === 'lose' ? 0 : a; bj.ap = 0; if (pr) ecoMueve(pr); v.small = pr > a ? `Te llevas ${pr - a}.` : pr ? 'Recuperas lo tuyo.' : `La casa se queda tus ${a}.`; if (pr > a) moVuela(6, $('#bjV')); apPinta('bjAp'); }
   bjVerdict(v);
   try { navigator.vibrate && navigator.vibrate(v.cls === 'win' ? [20, 40, 20] : 60); } catch(e){}
 }
@@ -3955,42 +4065,44 @@ const hlVal = c => c.v === 1 ? 14 : c.v;
 function mountHL(){
   const box = $('#casGame');
   box.innerHTML = `<div class="ctable">
-    <h3>¿Más alta o más baja?</h3><p class="crule">Adivina si la siguiente carta es más alta o más baja. El As es la más alta. Si es igual, gana la casa.</p>
+    <h3>¿Más alta o más baja?</h3><p class="crule">¿La siguiente carta es más alta o más baja? El As es la más alta y el empate es de la casa. Plántate cuando quieras.</p>
     <div class="streak"><span>Racha<b id="hlS">${hl.streak}</b></span><span>Récord<b id="hlB">${hl.best}</b></span></div>
     <div class="hl-row" id="hlRow"></div>
     ${verdictHtml(hl.verdict, 'hlV')}
-    <div class="cbtns" id="hlBtns"></div>
+    ${apHtml('hlAp')}<div class="cbtns" id="hlBtns"></div>
   </div>`;
   paintHL(true);
 }
+// lo que paga cada lado sale de las cartas que quedan en el mazo: contar cartas no sirve de nada
+const HL_MAX = 2000, hlPaga = d => { const a = hlVal(hl.cur), n = hl.deck.filter(c => d === 'up' ? hlVal(c) > a : hlVal(c) < a).length; return n ? Math.min(HL_MAX, Math.max(hl.bote, Math.floor(hl.bote * .95 * hl.deck.length / n))) : 0; };
 function paintHL(first){
   const row = $('#hlRow'); if (!row) return;
   row.innerHTML = hl.cur ? cardHtml(hl.cur, {big:true, deal:first}) + (hl.next ? cardHtml(hl.next, {big:true, deal:true}) : '<span class="hl-q" aria-hidden="true">?</span>') : cardHtml(null, {big:true, hid:true});
   $('#hlS').textContent = hl.streak; $('#hlB').textContent = hl.best;
-  const b = $('#hlBtns');
-  b.innerHTML = hl.phase === 'guess' ? `<button class="cbtn" data-hl="up">▲ Más alta</button><button class="cbtn alt" data-hl="down">▼ Más baja</button>`
+  const b = $('#hlBtns'), en = hl.phase === 'guess' || hl.phase === 'reveal', bo = hl.bote; apPinta('hlAp', {fijo:en, txt:() => en && bo ? `En juego: <b>${bo}</b>` : ''});
+  b.innerHTML = hl.phase === 'guess' ? `<button class="cbtn" data-hl="up">▲ Más alta${bo && hlPaga('up') ? `<small>→ ${hlPaga('up')}</small>` : ''}</button><button class="cbtn alt" data-hl="down">▼ Más baja${bo && hlPaga('down') ? `<small>→ ${hlPaga('down')}</small>` : ''}</button>${bo && hl.streak ? `<button class="cbtn hl-co" id="hlCobra">Me planto con ${bo}</button>` : ''}`
     : hl.phase === 'reveal' ? '' : `<button class="cbtn" id="hlStart">${hl.phase === 'idle' ? 'Sacar carta' : 'Empezar otra vez'}</button>`;
   b.querySelectorAll('[data-hl]').forEach(x => x.onclick = () => hlGuess(x.dataset.hl));
-  const st = $('#hlStart'); if (st) st.onclick = hlStart;
+  const st = $('#hlStart'); if (st) st.onclick = hlStart; const co = $('#hlCobra'); if (co) co.onclick = hlCobra;
 }
 function hlSetV(v){ hl.verdict = v; const e = $('#hlV'); if (e) e.outerHTML = verdictHtml(v, 'hlV'); }
-function hlStart(){ hl.deck = newDeck(); hl.cur = hl.deck.pop(); hl.next = null; hl.streak = 0; hl.phase = 'guess'; hlSetV(null); paintHL(true); }
+function hlCobra(){ if (hl.phase !== 'guess' || !hl.bote) return; const n = hl.bote; hl.bote = 0; hl.phase = 'lost'; ecoMueve(n); moVuela(7, $('#hlRow')); hlSetV(VERDICT('win', `Cobras ${n}`, `Racha de ${hl.streak}. A tiempo.`)); paintHL(false); }
+function hlStart(){ const ap = apV(); if (ap){ if (!canWrite()) return; ecoMueve(-ap); } hl.bote = ap; hl.deck = newDeck(); hl.cur = hl.deck.pop(); hl.next = null; hl.streak = 0; hl.phase = 'guess'; hlSetV(null); paintHL(true); }
 function hlGuess(dir){
   if (hl.phase !== 'guess') return;
-  if (hl.deck.length < 2) hl.deck = newDeck();
-  hl.next = hl.deck.pop(); hl.phase = 'reveal'; paintHL(false);
+  const paga = hl.bote ? hlPaga(dir) : 0; hl.next = hl.deck.pop(); hl.phase = 'reveal'; paintHL(false);
   const a = hlVal(hl.cur), b = hlVal(hl.next);
   const ok = dir === 'up' ? b > a : b < a;
   setTimeout(() => {
-    if (!document.getElementById('hlRow')) return;
     if (ok){
+      if (paga) hl.bote = paga; if (hl.deck.length < 8) hl.deck = newDeck();
       hl.streak++; hl.best = Math.max(hl.best, hl.streak);
       hlSetV(VERDICT('win', `¡Bien! Racha de ${hl.streak}`, hl.streak >= 5 ? 'Estás on fire. ¿Te atreves con otra?' : 'Sigue, a ver hasta dónde llegas.'));
       try { navigator.vibrate && navigator.vibrate(20); } catch(e){}
-      setTimeout(() => { if (!document.getElementById('hlRow')) return; hl.cur = hl.next; hl.next = null; hl.phase = 'guess'; paintHL(true); }, 1000);
+      setTimeout(() => { hl.cur = hl.next; hl.next = null; hl.phase = 'guess'; paintHL(true); }, 1000);
     } else {
       hl.phase = 'lost';
-      hlSetV(VERDICT('lose', b === a ? 'Iguales: gana la casa' : 'Has fallado', `Racha final: ${hl.streak}. Bebes.`));
+      hlSetV(VERDICT('lose', b === a ? 'Iguales: gana la casa' : 'Has fallado', hl.bote ? `La casa se queda ${hl.bote}.` : `Racha final: ${hl.streak}. Bebes.`)); hl.bote = 0;
       try { navigator.vibrate && navigator.vibrate(80); } catch(e){}
       paintHL(false);
     }
@@ -4057,13 +4169,13 @@ function vdDraw(){
 }
 
 /* ---- Póker (Texas Hold'em de mesa compartida) ---- */
-const PK_SB = 1, PK_BB = 2, PK_START = 100, PK_STALE = 90e3;
+const PK_SB = 1, PK_BB = 2, PK_MIN = 20, PK_MESA = [50, 100, 200], PK_STALE = 90e3;
 const PK_RN = {11:'J', 12:'Q', 13:'K', 14:'A'};
 const pkR = c => Math.floor(c / 4), pkS = c => c % 4;
 const pkRank = r => PK_RN[r] || String(r);
 const PK_SUIT = ['♠','♥','♦','♣'];
 const PK_PLURAL = {2:'doses',3:'treses',4:'cuatros',5:'cincos',6:'seises',7:'sietes',8:'ochos',9:'nueves',10:'dieces',11:'jotas',12:'reinas',13:'reyes',14:'ases'};
-let pk = {st:null, seats:{}, eng:null, mySeat:null, lastTurn:null, timer:null, beat:null, subscribed:false, err:null};
+let pk = {eco:{}, st:null, seats:{}, eng:null, mySeat:null, lastTurn:null, timer:null, beat:null, subscribed:false, err:null};
 
 /* evaluación de manos */
 function pkEval5(cs){
@@ -4130,11 +4242,14 @@ function pkPresentSeats(){
 }
 // mesa vacía: partida nueva desde cero. Solo se guardan las fichas de cada uno.
 // (internamente el contador de manos sigue subiendo para no reaplicar jugadas viejas; se muestra desde handBase)
+// caja: lo que cada uno ha metido en la mesa; sal: lo que se ha llevado. Una ficha es una moneda
+function pkCobra(st, p){ st.caja = st.caja || {}; st.sal = st.sal || {}; if (st.caja[p] != null && st.chips[p] > 0) st.sal[p] = (st.sal[p] || 0) + st.chips[p]; st.chips[p] = 0; }
 function pkFreshState(old, msg){
   const chips = {...(old?.chips || {})};
   // si quedó una mano a medias, cada uno recupera lo que había puesto
   if (old && old.phase && old.phase !== 'lobby' && old.phase !== 'showdown') (old.order || []).forEach(p => { chips[p] = (chips[p] || 0) + (old.contrib?.[p] || 0); });
-  return {phase:'lobby', leader:null, chips, rebuys:{}, hand:old?.hand || 0, handBase:old?.hand || 0, seen:old?.seen || {}, rebuySeen:old?.rebuySeen || {}, log:[msg], msg};
+  const caja = {...(old?.caja || {})}, sal = {...(old?.sal || {})}; Object.keys(chips).forEach(p => pkCobra({chips, caja, sal}, p)); // mesa vacía: cada uno se lleva lo suyo
+  return {phase:'lobby', leader:null, chips, caja, sal, rebuys:{}, hand:old?.hand || 0, handBase:old?.hand || 0, seen:old?.seen || {}, rebuySeen:old?.rebuySeen || {}, log:[msg], msg};
 }
 // quien se levanta en mitad de una mano la pierde
 function pkFoldLeaver(st, p){
@@ -4155,7 +4270,7 @@ function pkSubscribe(){
     if (live) pk.live = true;
     pk.raw = snap.docs.map(d => ({id:d.id, v:d.data()}));
     // con la memoria del móvil solo se leen los grupos: una partida vieja no debe revivir ni pisar la mesa
-    if (!pk.live) pk.raw = pk.raw.filter(d => d.id.startsWith('grp_') || /(^|~)restos$/.test(d.id) || d.id === sbCloudId());
+    if (!pk.live) pk.raw = pk.raw.filter(d => d.id.startsWith('grp_') || /(^|~)restos$/.test(d.id) || d.id === sbCloudId() || d.id.startsWith('eco_'));
     pkIngest();
   }, e => { pk.err = e; pkPaint(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && pk.mySeat && !pk.mySeat.leave && !readOnly && db && dbState === 'ok'){ pkWriteSeat({beat:Date.now()}); pkEngineTick(); pkPaint(true); } });
@@ -4164,9 +4279,10 @@ function pkSubscribe(){
 }
 // reparte los docs del casino: grupos (globales), monederos de la tragaperras (globales) y mesas del grupo actual
 function pkIngest(){
-    const seats = {}, slots = {}, chGames = [], grs = {}; let st = null, chs = null, restoListIn = null;
+    const seats = {}, slots = {}, ecos = {}, chGames = [], grs = {}; let st = null, chs = null, restoListIn = null;
     (pk.raw || []).forEach(({id, v}) => { if (!v) return;
       if (id.startsWith('grp_')){ grs[id.slice(4)] = {id:id.slice(4), ...v}; return; }
+      if (id.startsWith('eco_')){ if (v.who) ecos[v.who] = v; return; }
       if (id.startsWith('slot_')){ if (v.who) slots[v.who] = v; return; }
       const cut = id.indexOf('~'), g = cut >= 0 ? id.slice(0, cut) : MIB, k = cut >= 0 ? id.slice(cut + 1) : id;
       if (g !== curG) return;
@@ -4181,7 +4297,7 @@ function pkIngest(){
     ch.st = chs; ch.games = chGames;
     restoList = restoListIn; crPaintPend(); sbSync();
     if (document.getElementById('chRoot')) chPaint();
-    pk.slots = slots;
+    pk.slots = slots; if (!isFB() && eco.w && ecos[me] && eco.w.ts > (ecos[me].ts || 0)) ecos[me] = eco.w; const tie0 = ecoFirma(pk.eco); pk.eco = ecos; if (ciudad && ciudad.el && ciudad.el.isConnected && tie0 !== ecoFirma(ecos)) ciudad.datos(); ecoPinta();
     if (document.getElementById('slRoot') && !sl.spinning) slPaintSide();
     // mi asiento solo cuenta si no me levanté y he dado señales en los últimos 10 min (si no, estoy fuera)
     const mine = seats[me], fresh = mine && !mine.leave && Date.now() - (mine.beat || mine.ts || 0) < 600e3;
@@ -4222,44 +4338,45 @@ function pkErrMsg(e){
   return writeErrMsg(e);
 }
 
+const pkPone = () => Math.min(saldo(), pk.pone || 100); // con cuánto te sientas
 /* acciones del jugador */
 function pkSit(){
-  if (!canWrite(true)) return;
-  pkWriteSeat({ts:Date.now(), leave:false, seq:pkSeqFloor(), rebuySeq:pkRebuyFloor(), act:null});
+  if (!canWrite(true)) return; const q = pkPone(); if (q < PK_MIN){ toast(`Para sentarte hacen falta ${PK_MIN} monedas.`); return; }
+  pkWriteSeat({ts:Date.now(), leave:false, seq:pkSeqFloor(), rebuySeq:pkRebuyFloor() + 1, q, entra:true, act:null});
   const st = pk.st, act = pkActiveSeats().filter(s => s.pid !== me);
   const present = pkPresentSeats().filter(s => s.pid !== me);
   const leaderAlive = st && st.leader && act.some(s => s.pid === st.leader);
   if (!st || !leaderAlive){
     let base;
     if (!st) base = {chips:{}, rebuys:{}, hand:0, log:[]};
-    else if (!present.length) base = pkFreshState(st, 'Mesa vacía. Partida nueva: cada uno conserva sus fichas.');
+    else if (!present.length) base = pkFreshState(st, 'Mesa vacía. Partida nueva.');
     else {
       base = JSON.parse(JSON.stringify(st));
       // si había una mano a medias sin líder, se devuelve lo apostado
       if (base.phase && base.phase !== 'lobby' && base.phase !== 'showdown') (base.order || []).forEach(p => { base.chips[p] = (base.chips[p] || 0) + (base.contrib?.[p] || 0); });
     }
     Object.assign(base, {leader:me, phase:'lobby', seen:base.seen || {}, rebuySeen:base.rebuySeen || {}});
-    if (base.chips[me] == null) base.chips[me] = PK_START;
+    base.chips[me] = base.chips[me] || 0;
     pkLog(base, `${person(me)?.name || 'Alguien'} se sienta y lleva la batuta.`);
     pkWriteState(base);
   }
-  toast('Te has sentado a la mesa. Empiezas con tus fichas.');
+  toast(`Te has sentado con ${q} monedas.`);
 }
 function pkStand(){
   if (!canWrite()) return;
   const wasLeader = pkIsLeader(), eng = pk.eng;
   const others = pkPresentSeats().filter(s => s.pid !== me);
   pkWriteSeat({leave:true, act:null});
-  if (!others.length && pk.st) pkWriteState(pkFreshState(pk.st, 'Se han levantado todos. Partida nueva: cada uno conserva sus fichas y el primero que se siente manda.'));
+  if (!others.length && pk.st) pkWriteState(pkFreshState(pk.st, 'Se han levantado todos. Partida nueva: el primero que se siente manda.'));
   else if (wasLeader && eng){
     const st = JSON.parse(JSON.stringify(eng));
-    pkFoldLeaver(st, me);
+    pkFoldLeaver(st, me); pkCobra(st, me);
     const nx = (pkActiveSeats().find(x => x.pid !== me) || others[0]).pid;
     st.leader = nx; pkLog(st, `${pkNm(me)} se levanta. Ahora manda ${pkNm(nx)}.`);
     pkWriteState(st);
   }
   pk.eng = null; clearTimeout(pk.timer);
-  toast(rand(['Te levantas de la mesa. ¡Hasta la próxima!','Te vas con tus fichas. El croupier te echará de menos.','Fuera de la mesa. Retirada a tiempo, victoria.']));
+  toast(rand(['Te levantas de la mesa. ¡Hasta la próxima!','Tus fichas vuelven a ser monedas. El croupier te echará de menos.','Fuera de la mesa. Retirada a tiempo, victoria.']));
   // sales del póker y vuelves al casino
   casGame = 'ruleta';
   document.querySelectorAll('.gchip').forEach(x => x.setAttribute('aria-pressed', x.dataset.g === casGame));
@@ -4295,7 +4412,7 @@ function pkNext(st, from, ok){
 function pkShuffle(){ const d = []; for (let r = 2; r <= 14; r++) for (let s = 0; s < 4; s++) d.push(r * 4 + s); for (let i = d.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; } return d; }
 function pkNewHand(st){
   const seats = pkActiveSeats();
-  seats.forEach(s => { if (st.chips[s.pid] == null) st.chips[s.pid] = PK_START; });
+  seats.forEach(s => { st.chips[s.pid] = st.chips[s.pid] || 0; });
   const players = seats.map(s => s.pid).filter(pid => st.chips[pid] > 0);
   if (players.length < 2){ st.phase = 'lobby'; pkLog(st, 'Hacen falta al menos dos jugadores con fichas.'); return; }
   const prevD = st.dealer;
@@ -4393,13 +4510,13 @@ function pkEngineTick(){
   // recompras
   Object.values(pk.seats).forEach(s => {
     if ((s.rebuySeq || 0) > (st.rebuySeen?.[s.pid] || 0)){
-      st.rebuySeen = st.rebuySeen || {}; st.rebuySeen[s.pid] = s.rebuySeq;
-      const inHand = st.phase !== 'lobby' && st.phase !== 'showdown' && st.order?.includes(s.pid) && !st.folded?.[s.pid];
-      if (!inHand && (st.chips[s.pid] || 0) <= 0){ st.chips[s.pid] = PK_START; st.rebuys = st.rebuys || {}; st.rebuys[s.pid] = (st.rebuys[s.pid] || 0) + 1; pkLog(st, `${pkNm(s.pid)} recompra ${PK_START} fichas. Ánimo, campeón.`); changed = true; }
+      const inHand = st.phase !== 'lobby' && st.phase !== 'showdown' && st.order?.includes(s.pid) && !st.folded?.[s.pid]; if (inHand || s.leave) return; // se atiende al acabar la mano
+      st.rebuySeen = st.rebuySeen || {}; st.rebuySeen[s.pid] = s.rebuySeq; changed = true;
+      if (s.entra || (st.chips[s.pid] || 0) <= 0){ pkCobra(st, s.pid); const q = Math.max(0, Math.min(PK_MESA[2], Math.floor(s.q || 0))); if (q){ st.chips[s.pid] = q; st.caja[s.pid] = (st.caja[s.pid] || 0) + q; if (!s.entra){ st.rebuys = st.rebuys || {}; st.rebuys[s.pid] = (st.rebuys[s.pid] || 0) + 1; pkLog(st, `${pkNm(s.pid)} mete ${q} monedas más. Ánimo, campeón.`); } } }
     }
   });
   if (st.phase === 'lobby' || st.phase === 'showdown'){
-    pkActiveSeats().forEach(s => { if (st.chips[s.pid] == null){ st.chips[s.pid] = PK_START; changed = true; } });
+    Object.values(pk.seats).forEach(s => { if (s.leave && st.chips[s.pid] > 0){ pkCobra(st, s.pid); changed = true; } });
   }
   // quien se ha levantado deja la mano al momento
   (st.order || []).forEach(p => { if (p !== me && pk.seats[p]?.leave && pkFoldLeaver(st, p)) changed = true; });
@@ -4454,7 +4571,7 @@ function pkPaint(soft){
     const ang = Math.PI / 2 + (i / slots) * Math.PI * 2;  // yo abajo
     const x = 50 + Math.cos(ang) * 45, y = 50 + Math.sin(ang) * 40;
     const bx = 50 + Math.cos(ang) * 24, by = 50 + Math.sin(ang) * 22;
-    const p = person(pid); const chips = st?.chips?.[pid] ?? PK_START;
+    const p = person(pid); const chips = st?.chips?.[pid] ?? 0;
     const folded = playing && st.folded?.[pid], allin = playing && st.allin?.[pid], turn = playing && st.toAct === pid;
     const win = st?.phase === 'showdown' && st.winners?.find(w => w.pid === pid);
     const showCards = playing && st.order?.includes(pid) && !folded;
@@ -4465,7 +4582,7 @@ function pkPaint(soft){
       <span class="pk-chair"></span>
       <span class="pk-av">${av(p)}${st?.dealer === pid && playing ? '<em class="pk-d">D</em>' : ''}${st?.leader === pid ? '<em class="pk-crown" title="Líder">♛</em>' : ''}</span>
       <span class="pk-cards ${animate ? 'deal' : ''}">${cards}</span>
-      <span class="pk-tag"><b>${esc(p?.name || '¿?')}</b><small>${folded ? 'Retirado' : allin ? 'All-in' : win ? `+${win.amt}` : chips + ' fichas'}</small></span></div>`;
+      <span class="pk-tag"><b>${esc(p?.name || '¿?')}</b><small>${folded ? 'Retirado' : allin ? 'All-in' : win ? `+${win.amt}` : chips}</small></span></div>`;
   }).join('');
   const empty = Array.from({length:slots - n}, (_, k) => { const ang = Math.PI / 2 + ((n + k) / slots) * Math.PI * 2; return `<div class="pk-seat ghost" style="left:${50 + Math.cos(ang) * 45}%;top:${50 + Math.sin(ang) * 40}%"><span class="pk-chair"></span><span class="pk-av"></span></div>`; }).join('');
   const pot = playing ? st.order.reduce((a, p) => a + (st.contrib?.[p] || 0), 0) : 0;
@@ -4479,9 +4596,9 @@ function pkPaint(soft){
   // controles
   let ctrl = '';
   if (pk.err && pkErrMsg(pk.err).includes('reglas')) ctrl += `<div class="warn">${esc(pkErrMsg(pk.err))}</div>`;
-  if (!seated){ ctrl += `<div class="cbtns"><button class="cbtn" id="pkSit">Sentarme a la mesa</button></div>`; }
+  if (!seated){ ctrl += saldo() < PK_MIN ? `<p class="pk-wait">Para sentarte hacen falta ${PK_MIN} monedas.</p>${ecoFia() ? `<div class="cbtns"><button class="cbtn" id="pkFia">Pedir ${ECO.fia} fiadas</button></div>` : ''}` : `<div class="ap"><div class="ap-f" role="group" aria-label="Con cuánto te sientas">${PK_MESA.map(a => `<button data-pone="${a}" aria-pressed="${a === (pk.pone || 100)}" ${a > saldo() && a > 50 ? 'disabled' : ''}>${MON_I}${a}</button>`).join('')}</div></div><div class="cbtns"><button class="cbtn" id="pkSit">Sentarme con ${pkPone()}</button></div>`; }
   else {
-    const myChips = st?.chips?.[me] ?? PK_START;
+    const myChips = st?.chips?.[me] ?? 0;
     if (inHand && st.phase !== 'showdown'){
       const mine = st.hole[me] || [], toCall = Math.max(0, st.currentBet - st.bets[me]);
       const myTurn = st.toAct === me && !st.folded[me] && !st.allin[me];
@@ -4503,7 +4620,7 @@ function pkPaint(soft){
     if (pkIsLeader() && st.phase === 'lobby') ctrl += `<div class="cbtns"><button class="cbtn" id="pkStart" ${seats.length < 2 ? 'disabled' : ''}>Iniciar partida</button></div>`;
     else if (st?.phase === 'lobby') ctrl += `<p class="pk-wait">Esperando a que ${esc(pkNm(st.leader))} inicie la partida.</p>`;
     if (!leaderAlive || !st) ctrl += `<div class="cbtns"><button class="cbtn" id="pkTake">Tomar el mando de la mesa</button></div>`;
-    if (myChips <= 0 && !(inHand && st.phase !== 'showdown')) ctrl += `<div class="cbtns"><button class="cbtn" id="pkRebuy">Recomprar ${PK_START} fichas</button></div>`;
+    if (myChips <= 0 && !(inHand && st.phase !== 'showdown')) { const pide = (pk.mySeat?.rebuySeq || 0) > (st?.rebuySeen?.[me] || 0), q = pkPone(); ctrl += pide ? '<p class="pk-wait">El croupier te está dando las fichas…</p>' : q >= PK_MIN ? `<div class="cbtns"><button class="cbtn" id="pkRebuy">Meter ${q} monedas más</button></div>` : '<p class="pk-wait">Te has quedado sin monedas. Levántate y vuelve con más.</p>'; }
     ctrl += `<div class="cbtns"><button class="seg" id="pkStand">Levantarme de la mesa</button></div>`;
   }
   const chips = st?.chips ? Object.entries(st.chips).filter(([pid]) => person(pid) && ids.includes(pid)).sort((a, b) => b[1] - a[1]) : [];
@@ -4515,7 +4632,7 @@ function pkPaint(soft){
   if (st && st.toAct === me && pk.lastTurn !== `${st.hand}-${st.phase}-${st.currentBet}`){ pk.lastTurn = `${st.hand}-${st.phase}-${st.currentBet}`; try { navigator.vibrate && navigator.vibrate([30, 40, 30]); } catch(e){} }
   const on = (id, fn) => { const e = document.getElementById(id); if (e) e.onclick = fn; };
   on('pkSit', pkSit); on('pkStand', pkStand); on('pkStart', pkStart); on('pkTake', pkTakeOver);
-  on('pkRebuy', () => { if (!canWrite()) return; pkWriteSeat({rebuySeq:pkRebuyFloor() + 1}); toast('Pides fichas al croupier.'); });
+  on('pkRebuy', () => { if (!canWrite(true)) return; pkWriteSeat({rebuySeq:pkRebuyFloor() + 1, q:pkPone(), entra:false}); pkEngineTick(); pkPaint(); }); on('pkFia', () => { ecoPide(); pkPaint(); }); body.querySelectorAll('[data-pone]').forEach(b => b.onclick = () => { pk.pone = Number(b.dataset.pone); pkPaint(); });
   body.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => pkAct(b.dataset.pk, Number(b.dataset.to || 0)));
 }
 
@@ -4538,7 +4655,7 @@ const SL_COMP = {loro:9, ancla:8, ron:7, brujula:5, mapa:4, calavera:3, wild:2, 
 const SL_ODDS5 = {loro:144, ancla:232, ron:393, brujula:1388, mapa:3017, calavera:7492, wild:724101, cofre:105410};
 const SL_LINES = [[1,1,1,1,1], [0,0,0,0,0], [2,2,2,2,2], [0,1,2,1,0], [2,1,0,1,2]];
 const SL_LCOL = ['#FFD54A', '#FF6B6B', '#5BC0EB', '#9BE564', '#C77DFF'];
-const SL_GOLD = 0.095355, SL_BETS = [1, 2, 5, 10], SL_START = 100;
+const SL_GOLD = 0.095355, SL_BETS = [2, 5, 10, 20];
 const SL_STRIPS = (() => {
   let a = 20261004;
   const rnd = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -4547,7 +4664,7 @@ const SL_STRIPS = (() => {
 })();
 const SL_L = SL_STRIPS[0].length;
 const slRand = n => { try { const u = new Uint32Array(1); crypto.getRandomValues(u); return u[0] % n; } catch(e){ return Math.floor(Math.random() * n); } };
-let sl = {w:null, bet:1, spinning:false, grid:null, shown:null, tip:0};
+let sl = {w:null, bet:5, spinning:false, grid:null, shown:null, tip:0};
 pk.slots = {};
 
 // slots/<símbolo>.webp y su versión movida (-m), que es la que se ve mientras gira el rodillo
@@ -4587,7 +4704,7 @@ function slSpinResult(){
 }
 
 /* monedero (va en la colección del casino, doc slot_<id>) */
-const slDefault = () => ({who:me, chips:SL_START, rebuys:0, spins:0, best:0, jackpots:0, golds:0, ts:0});
+const slDefault = () => ({who:me, spins:0, best:0, jackpots:0, golds:0, ts:0});
 function slWallet(){
   const remote = pk.slots[me];
   if (sl.w && sl.w.who === me && (!remote || (remote.ts || 0) <= (sl.w.ts || 0))) return sl.w;
@@ -4603,7 +4720,7 @@ const SL_IDLE = [
   '¡A bordo, grumete! Soy Perla. Elige apuesta y tira.',
   'La bandera pirata vale por cualquier símbolo menos por el cofre.',
   '5 cofres es el gran botín: 1000 veces lo que apuestes. Y si salen de oro, el triple. Pasa 1 vez entre un millón.',
-  'Esta máquina devuelve 96 de cada 100 fichas… a la larga. A la corta, que te lo cuente la suerte.'
+  'Esta máquina devuelve 96 de cada 100 monedas… a la larga. A la corta, que te lo cuente la suerte.'
 ];
 const SL_LOSE = ['Nada. El mar da y el mar quita.', 'Ni una gaviota. Otra vez.', 'Agua salada y poco más.', 'Los piratas no se rinden. Bueno, a veces sí.', 'Casi… casi… no.', 'La bandera pirata sustituye a todo menos al cofre. Recuérdalo.', 'Ni el loro se ha inmutado.'];
 const slFmt = n => Number(n).toLocaleString('es-ES');
@@ -4613,9 +4730,8 @@ function mountSlots(){
   pkSubscribe();
   const box = $('#casGame');
   if (!sl.grid) sl.grid = [0, 1, 2, 3, 4].map(r => { const st = slRand(SL_L); return [0, 1, 2].map(row => SL_STRIPS[r][(st + row) % SL_L]); });
-  const w = slWallet();
   box.innerHTML = `<div class="ctable sl-wrap" id="slRoot">
-    <h3>Tragaperras</h3><p class="crule">Empiezas con ${SL_START} fichas. Tres o más iguales seguidos desde la izquierda en una línea, y cobras.</p>
+    <h3>Tragaperras</h3><p class="crule">Tira con tus monedas. Tres o más iguales seguidos desde la izquierda en una línea, y cobras.</p>
     <div class="pk-croupier sl-capbox">${SL_CAPTAIN}<span class="pk-bubble" id="slMsg">${esc(SL_IDLE[0])}</span></div>
     <div class="sl-machine">
       <div class="sl-cab">
@@ -4628,7 +4744,7 @@ function mountSlots(){
           <div class="sl-pay" aria-hidden="true"><i style="top:50%"></i></div>
         </div>
         <div class="sl-panel">
-          <div class="sl-stat"><small>Fichas</small><b id="slChips">${slFmt(w.chips)}</b></div>
+          <div class="sl-stat"><small>Monedas</small><b id="slChips">${slFmt(saldo())}</b></div>
           <div class="sl-bets" role="group" aria-label="Apuesta">${SL_BETS.map(b => `<button class="sl-bet" data-bet="${b}" aria-pressed="${sl.bet === b}">${b}</button>`).join('')}</div>
           <div class="sl-stat"><small>Apuesta</small><b id="slBetV">${sl.bet}</b></div>
         </div>
@@ -4651,29 +4767,30 @@ function mountSlots(){
 }
 function slPaintSide(){
   if (!document.getElementById('slRoot')) return;
-  const w = slWallet(); const chips = sl.spinning && sl.shown != null ? sl.shown : w.chips;
+  const chips = saldo();
   $('#slChips').textContent = slFmt(chips);
   $('#slBetV').textContent = sl.bet;
   document.querySelectorAll('.sl-bet').forEach(b => { const v = Number(b.dataset.bet); b.setAttribute('aria-pressed', v === sl.bet); b.disabled = sl.spinning || v > chips; });
   $('#slSpin').disabled = sl.spinning || chips < sl.bet;
-  const broke = !sl.spinning && w.chips < SL_BETS[0];
-  const rich = Object.values(pk.slots).filter(x => person(x.who)).map(x => x.who === me ? (sl.spinning && sl.antes ? {...sl.antes, who:me, chips:sl.shown} : {...x, ...w}) : x).sort((a, b) => b.chips - a.chips).slice(0, 5);
+  const broke = !sl.spinning && ecoFia();
+  const rich = people.filter(p => pk.slots[p.id]).map(p => ({...pk.slots[p.id], who:p.id, chips:saldo(p.id)})).sort((a, b) => b.chips - a.chips).slice(0, 5);
   const ex = document.getElementById('slExtra'); if (!ex) return;
-  ex.innerHTML = `${broke ? `<div class="cbtns"><button class="cbtn" id="slLoan">Pedir un préstamo a la reina (+${SL_START})</button></div>` : ''}
-    ${!broke && w.chips < sl.bet ? `<p class="pk-wait">No te llega para ${sl.bet}. Baja la apuesta.</p>` : ''}
+  ex.innerHTML = `${broke ? `<div class="cbtns"><button class="cbtn" id="slLoan">Que me fíe la reina (+${ECO.fia})</button></div>` : ''}
+    ${!sl.spinning && !broke && chips < sl.bet ? `<p class="pk-wait">No te llega para ${sl.bet}. Baja la apuesta.</p>` : ''}
     ${rich.length ? `<div class="pk-rank"><span class="hand-l">Los más ricos del barco</span>${rich.map((x, i) => `<div><span>${i + 1}. ${av(person(x.who))} ${esc(person(x.who)?.name || '¿?')}${x.golds ? ' <small>🏆 oro</small>' : x.jackpots ? ' <small>🏆 botín</small>' : ''}</span><b>${slFmt(x.chips)}</b></div>`).join('')}</div>` : ''}`;
   const loan = document.getElementById('slLoan');
-  if (loan) loan.onclick = () => { if (!canWrite()) return; const nw = {...slWallet()}; nw.chips += SL_START; nw.rebuys = (nw.rebuys || 0) + 1; slSave(nw); slSay(nw.rebuys > 2 ? `Otro préstamo… van ${nw.rebuys}. Lo apunto en la cuenta del barco.` : 'Toma, grumete. Una reina siempre es generosa… una vez.'); slPaintSide(); };
+  if (loan) loan.onclick = () => { ecoPide(); slSay('Toma, grumete. Una reina siempre es generosa… una vez por semana.'); slPaintSide(); };
 }
 function slSpin(){
   if (sl.spinning || !document.getElementById('slRoot')) return;
   if (!canWrite()) return;
   const w = slWallet(), bet = sl.bet;
-  if (w.chips < bet){ toast('No te llegan las fichas para esa apuesta.'); return; }
+  if (saldo() < bet){ toast('No te llegan las monedas para esa apuesta.'); return; }
   const res = slSpinResult(), win = res.mult * bet;
-  const nw = {...w, chips:w.chips - bet + win, spins:(w.spins || 0) + 1, best:Math.max(w.best || 0, win), jackpots:(w.jackpots || 0) + (res.jack ? 1 : 0), golds:(w.golds || 0) + (res.gold ? 1 : 0)};
-  sl.spinning = true; sl.antes = w; sl.shown = w.chips - bet;
-  slSave(nw);   // se guarda ya, por si cierras la app a mitad de tirada
+  const nw = {...w, spins:(w.spins || 0) + 1, best:Math.max(w.best || 0, win), jackpots:(w.jackpots || 0) + (res.jack ? 1 : 0), golds:(w.golds || 0) + (res.gold ? 1 : 0)};
+  sl.spinning = true;
+  ecoTapa(bet, win);   // se guarda ya, por si cierras la app a mitad de tirada
+  if (win > (w.best || 0) || res.jack || nw.spins % 10 === 1) slSave(nw); else { nw.ts = Date.now(); sl.w = pk.slots[me] = nw; } // las marcas, de vez en cuando
   slPaintSide();
   $('#slLines').innerHTML = ''; $('#slWin').innerHTML = '<span>¡Rodando…!</span>'; $('#slReels').classList.remove('gana'); document.querySelector('.sl-big')?.remove();
   const lev = $('#slLever'); lev.classList.remove('pull'); void lev.offsetWidth; lev.classList.add('pull');
@@ -4715,7 +4832,7 @@ function slAnimate(res, done){
   });
 }
 function slShow(res, win, nw){
-  sl.grid = res.grid; sl.spinning = false; sl.shown = null;
+  sl.grid = res.grid; sl.spinning = false; if (win) ecoDestapa(win, document.querySelector('.sl-window'));
   if (!document.getElementById('slRoot')) return;
   const reels = [...document.querySelectorAll('#slReels .sl-reel')];
   if (res.gold){
@@ -4734,9 +4851,9 @@ function slShow(res, win, nw){
     requestAnimationFrame(step);
   } else winEl.innerHTML = '<span>Sin premio</span>';
   const best = res.wins.slice().sort((a, b) => b.m - a.m)[0];
-  if (res.gold){ slSay(`¡¡EL TESORO MALDITO!! Cinco cofres de oro. Esto pasa una vez entre un millón y te ha pasado a ti. +${slFmt(win)} fichas.`); slParty(win, true); }
-  else if (res.jack){ slSay(`¡EL GRAN BOTÍN! Cinco cofres, ${slFmt(win)} fichas. Que nadie toque a este pirata.`); slParty(win, false); }
-  else if (res.mult >= 20){ slSay(`¡Por mis tacones! ${slFmt(win)} fichas con ${best.n} × ${SL_SYM[best.s].n}. Eso sí es navegar.`); slCoins(18); slBig(best); }
+  if (res.gold){ slSay(`¡¡EL TESORO MALDITO!! Cinco cofres de oro. Esto pasa una vez entre un millón y te ha pasado a ti. +${slFmt(win)} monedas.`); slParty(win, true); }
+  else if (res.jack){ slSay(`¡EL GRAN BOTÍN! Cinco cofres, ${slFmt(win)} monedas. Que nadie toque a este pirata.`); slParty(win, false); }
+  else if (res.mult >= 20){ slSay(`¡Por mis tacones! ${slFmt(win)} monedas con ${best.n} × ${SL_SYM[best.s].n}. Eso sí es navegar.`); slCoins(18); slBig(best); }
   else if (res.mult >= 5){ slSay(rand([`¡Buena pesca! +${slFmt(win)}.`, `Eso ya es un botín decente: +${slFmt(win)}.`, `El loro aplaude: +${slFmt(win)}.`])); slCoins(8); }
   else if (win){ slSay(rand([`Algo es algo: +${slFmt(win)}.`, `Unas monedas para el ron: +${slFmt(win)}.`, win === sl.bet ? 'Recuperas lo apostado. Ni pierdes ni ganas.' : `+${slFmt(win)}. Poco a poco se llena el cofre.`])); }
   else { sl.tip = (sl.tip + 1) % 7; slSay(sl.tip % 3 === 2 ? SL_IDLE[1 + (sl.tip % SL_IDLE.length) % 3] : rand(SL_LOSE)); }
@@ -4761,7 +4878,7 @@ function slCoins(n){
 }
 function slParty(win, gold){
   const o = document.createElement('div'); o.className = 'sl-jack' + (gold ? ' gold' : ''); o.setAttribute('role', 'alert');
-  o.innerHTML = `<div class="sl-jbox"><img src="slots/botin.webp" alt=""><b>${gold ? 'TESORO DE ORO' : '¡EL GRAN BOTÍN!'}</b><span>+${slFmt(win)} fichas</span><small>${gold ? '1 entre 1.000.000' : 'Cinco cofres'}</small></div>${Array.from({length:40}, () => `<i style="left:${Math.random() * 100}%;animation-delay:${Math.random() * 1600}ms;animation-duration:${1600 + Math.random() * 1400}ms">${gold ? rand(['🪙', '✨', '💰']) : '🪙'}</i>`).join('')}`;
+  o.innerHTML = `<div class="sl-jbox"><img src="slots/botin.webp" alt=""><b>${gold ? 'TESORO DE ORO' : '¡EL GRAN BOTÍN!'}</b><span>+${slFmt(win)} monedas</span><small>${gold ? '1 entre 1.000.000' : 'Cinco cofres'}</small></div>${Array.from({length:40}, () => `<i style="left:${Math.random() * 100}%;animation-delay:${Math.random() * 1600}ms;animation-duration:${1600 + Math.random() * 1400}ms">${gold ? rand(['🪙', '✨', '💰']) : '🪙'}</i>`).join('')}`;
   document.body.appendChild(o);
   const close = () => o.remove(); o.onclick = close; setTimeout(close, gold ? 7000 : 5000);
 }
@@ -5185,25 +5302,27 @@ function sumProb(gt){ let c = 0; for (let a = 1; a <= 6; a++) for (let b = 1; b 
 function mountDados(){
   const box = $('#casGame');
   box.innerHTML = `<div class="ctable">
-    <h3>Los dados</h3><p class="crule">Elige un número. Si la suma de los dos dados es mayor, bebes.</p>
+    <h3>Los dados</h3><p class="crule">Elige un número. Si la suma de los dados no lo pasa, ganas. Cuanto más bajo, más paga.</p>
     <div class="dice-n"><button id="dcM" aria-label="Bajar número">−</button><output id="dcN" aria-live="polite">${dc.n}</output><button id="dcP" aria-label="Subir número">+</button></div>
     <div class="dice-p" id="dcProb"></div>
     <div class="dice-row">${[0, 1].map(i => `<div class="die" id="die${i}" style="transform:rotateX(${dc.rot[i][0]}deg) rotateY(${dc.rot[i][1]}deg)">${[1,2,3,4,5,6].map(faceHtml).join('')}</div>`).join('')}</div>
     <div class="dice-shadow" aria-hidden="true"><i></i><i></i></div>
     ${verdictHtml(dc.verdict, 'dcV')}
-    <div class="cbtns"><button class="cbtn" id="dcRoll">Tirar los dados</button></div>
+    <div class="cbtns"><button class="cbtn" id="dcRoll">Tirar los dados</button></div>${apHtml('dcAp')}
   </div>`;
-  const prob = () => { $('#dcN').textContent = dc.n; $('#dcProb').innerHTML = `Probabilidad de beber: <b>${Math.round(sumProb(dc.n) * 100)} %</b>`; };
+  const prob = () => { $('#dcN').textContent = dc.n; $('#dcProb').innerHTML = `${apV() ? 'De perder' : 'De beber'}: <b>${Math.round(sumProb(dc.n) * 100)} %</b>`; dcAp(); };
   $('#dcM').onclick = () => { if (!dc.rolling && dc.n > 2){ dc.n--; prob(); } };
-  $('#dcP').onclick = () => { if (!dc.rolling && dc.n < 12){ dc.n++; prob(); } };
+  $('#dcP').onclick = () => { if (!dc.rolling && dc.n < 10){ dc.n++; prob(); } };
   $('#dcRoll').onclick = rollDados;
   prob();
 }
+const dcPaga = v => Math.floor(v * .95 / (1 - sumProb(dc.n)) + 1e-9), dcAp = () => apPinta('dcAp', {fijo:dc.rolling, al:() => { $('#dcProb').innerHTML = `${apV() ? 'De perder' : 'De beber'}: <b>${Math.round(sumProb(dc.n) * 100)} %</b>`; }, txt:v => v ? `Si sale, cobras <b>${dcPaga(v)}</b>` : ''});
 function rollDados(){
-  if (dc.rolling) return;
+  if (dc.rolling) return; const ap = apV(); if (ap && !canWrite()) return;
   dc.rolling = true; const btn = $('#dcRoll'); btn.disabled = true;
   const v = $('#dcV'); v.className = 'verdict'; v.innerHTML = '<span>Rodando…</span>';
   const vals = [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)];
+  const gan = vals[0] + vals[1] <= dc.n, pr = gan ? dcPaga(ap) : 0; if (ap) ecoTapa(ap, pr); dcAp();
   vals.forEach((val, i) => {
     const [tx, ty] = DIE_ROT[val]; const [cx, cy] = dc.rot[i];
     const spinX = 360 * (2 + Math.floor(Math.random() * 2)), spinY = 360 * (2 + Math.floor(Math.random() * 2));
@@ -5214,7 +5333,7 @@ function rollDados(){
   try { navigator.vibrate && navigator.vibrate([10, 30, 10, 30, 10]); } catch(e){}
   setTimeout(() => {
     dc.rolling = false; dc.vals = vals; const s = vals[0] + vals[1];
-    dc.verdict = s > dc.n ? VERDICT('lose', `${vals[0]} + ${vals[1]} = ${s}`, `Más de ${dc.n}: bebes.`) : VERDICT('win', `${vals[0]} + ${vals[1]} = ${s}`, `No pasa de ${dc.n}: te libras.`);
+    if (pr) ecoDestapa(pr, $('.dice-row')); dcAp(); dc.verdict = ap ? VERDICT(gan ? pr > ap ? 'win' : '' : 'lose', `${vals[0]} + ${vals[1]} = ${s}`, gan ? `No pasa de ${dc.n}: cobras ${pr}.` : `Más de ${dc.n}: la casa se queda ${ap}.`) : s > dc.n ? VERDICT('lose', `${vals[0]} + ${vals[1]} = ${s}`, `Más de ${dc.n}: bebes.`) : VERDICT('win', `${vals[0]} + ${vals[1]} = ${s}`, `No pasa de ${dc.n}: te libras.`);
     if (!document.getElementById('dcV')) return;
     $('#dcV').outerHTML = verdictHtml(dc.verdict, 'dcV');
     const b = $('#dcRoll'); b.disabled = false; b.textContent = 'Tirar otra vez';
@@ -6400,7 +6519,7 @@ const GU_P = {
     {t:n.length > 14 ? '¡Hola!' : `¡Hola, ${n}!`, s:'Te lo enseño en un momento', d:1.9},
     s ? {e:'.bh-fi', t:'Aquí estás', s:quedan() ? 'Al salir, desfichas tú o a todos' : 'Al salir, desfichas. A las 3 h te pregunto', g:'toca', en:'#fOut'} : {e:'.bh-fi', t:'Aquí fichas', s:'Toca el sitio donde estás', g:'toca', en:'.plz-s[data-t="bar"]'},
     {e:'#rw', t:'Gira la rueda', s:'Del chupito al refresco', g:'desliza', en:'.rw-st', de:[.74, .5], a:[.3, .5], vivo:true, fin:() => { const e = $('#rw'); let k = Math.round(rw.tgt) - b0; for (let i = 0; e && i < Math.min(6, Math.abs(k)); i++) e.dispatchEvent(new KeyboardEvent('keydown', {key:k > 0 ? 'ArrowLeft' : 'ArrowRight'})); }},
-    {e:'.rw-go', t:'Toca y apuntado', s:'Más fuerte, más puntos', g:'toca'},
+    {e:'.rw-go', t:'Toca y apuntado', s:'Cada una da puntos y monedas', g:'toca'},
     {r:() => { const h = $('.bh').getBoundingClientRect(), w = Math.min(132, h.width * .335) + 30; return {x:h.right - w - 8, y:h.top + 48, w, h:h.height - 74, r:22}; }, t:'Se llena tu vaso', s:'Y vas subiendo de nivel'},
     {e:'.hubs', t:'Y todo lo demás', s:'Cuadrilla, fotos, Tabernia y vicio', m:6}]; },
   stats:() => [
@@ -6422,8 +6541,8 @@ const GU_P = {
     {e:'#shelf', t:'Toca para abrirlo', s:'Cada sitio es un cromo', g:'toca'},
     {t:'¡Sobres!', s:'Los domingos, cromos nuevos', d:2}],
   tabernia:() => { const Z = ciudad.Z, b = (() => { const C = Z.el.getBoundingClientRect(), i = Z.S.map((s, i) => [i, ciudad.donde(s)]).filter(([, p]) => p[0] > C.width * .25 && p[0] < C.width * .75 && p[1] > C.height * .42 && p[1] < C.height * .72).sort((a, c) => Math.abs(a[1][0] - C.width / 2) - Math.abs(c[1][0] - C.width / 2))[0]; return i && i[0]; })(), casa = () => { if (Z.el && Z.el.isConnected){ $('.ci-x')?.click(); ciudad.vuelve(); } }; return [
-    {e:'.ci', todo:1, t:'Arrastra', s:'Siempre está pasando algo', g:'desliza', de:[.68, .62], a:[.36, .46], vivo:true, y:.17},
-    {e:'.ci', todo:1, t:'Pellizca', s:'Para acercarte o alejarte', g:'pellizca', de:[.5, .52], vivo:true, y:.17, fin:casa},
+    {e:'.ci', todo:1, t:'Arrastra', s:'Y con dos dedos te acercas', g:'desliza', de:[.68, .62], a:[.36, .46], vivo:true, y:.17},
+    {e:'.ci-ti', t:'Ve de tiendas', s:'Casas, coches y bichos con tus monedas', g:'toca'},
     b != null && {e:'.ci', todo:1, t:'Toca un local', s:'Notas, visitas y quién está dentro', g:'toca', p:() => { const C = Z.el.getBoundingClientRect(), q = ciudad.donde(Z.S[b]); return [C.left + q[0], C.top + q[1]]; }, hace:() => ciudad.elige(b), y:.17, d:3, fin:casa},
     $('.ci.varias') ? {e:'.ci-is', t:'Cambia de isla', s:'Cada ciudad, con su gente', g:'toca'} : {e:'.ci-ls', t:'O búscalo aquí', s:'Todos los sitios, en lista', g:'toca'}]; },
   comer:() => [
@@ -6431,10 +6550,10 @@ const GU_P = {
     {e:'details.cr-card', t:'Toca uno', s:'Notas, platos y lo que cuesta', g:'toca', en:'details.cr-card summary'},
     {e:'.cr-mode', t:'Mira la Guía', s:'Vuestros mejores sitios', g:'toca', en:'.cr-mode button:nth-of-type(2)'}],
   casino:() => [
-    {e:'.game-pick', t:'Elige juego', s:'Ocho para picaros', g:'toca', en:'.gchip:nth-of-type(3)'},
+    {e:'.game-pick', t:'Elige juego', s:'Se apuesta con tus monedas', g:'toca', en:'.gchip:nth-of-type(3)'},
     {e:'#casGame', t:'Y juegas aquí', s:'Las reglas, siempre arriba', m:0, y:.67}],
   poker:() => [
-    {e:$('#pkSit') ? '#pkSit' : '.pk-table', t:'Siéntate a la mesa', s:'Empiezas con 100 fichas', g:$('#pkSit') && 'toca'},
+    {e:$('#pkSit') ? '#pkSit' : '.pk-table', t:'Siéntate a la mesa', s:'Tus monedas son tus fichas', g:$('#pkSit') && 'toca'},
     {e:'.pk-table', t:'Manda la corona', s:'El primero que llega reparte', m:4},
     {e:'#pkHelp', t:'¿No sabes jugar?', s:'Aquí tienes las reglas', g:'toca'}],
   burdel:() => [
@@ -6511,8 +6630,8 @@ function guia(z){
 
 /* ================= REGLAS DEL PÓKER ================= */
 const PK_TUTO = [
-  {ill:'pk-sit',   t:'Siéntate a la mesa', p:'Pulsa «Sentarme a la mesa». La primera vez te damos 100 fichas y lo que ganes o pierdas se queda contigo. Si llegas a cero, recompras otras 100.', joke:'Las fichas no son euros. El Banco no se entera.'},
-  {ill:'pk-start', t:'El primero manda', p:'El primero que se sienta es el líder (lleva la corona ♛). Cuando haya al menos dos, pulsa «Iniciar partida» y el croupier reparte. Las siguientes manos salen solas. Si el líder se levanta, manda el siguiente; si os levantáis todos, partida nueva (las fichas se guardan).', joke:'Ser líder no te da mejores cartas. Lo hemos comprobado.'},
+  {ill:'pk-sit',   t:'Siéntate a la mesa', p:'Elige con cuántas monedas te sientas: cada una es una ficha. Al levantarte te llevas las que te queden. Si llegas a cero, puedes meter más.', joke:'Las monedas no son euros. El Banco no se entera.'},
+  {ill:'pk-start', t:'El primero manda', p:'El primero que se sienta es el líder (lleva la corona ♛). Cuando haya al menos dos, pulsa «Iniciar partida» y el croupier reparte. Las siguientes manos salen solas. Si el líder se levanta, manda el siguiente; si os levantáis todos, partida nueva (cada uno se lleva lo suyo).', joke:'Ser líder no te da mejores cartas. Lo hemos comprobado.'},
   {ill:'pk-turn',  t:'Cuando te toque', p:'Sale «Te toca» y eliges: Retirarte (tiras tus cartas), Pasar si nadie ha apostado, Igualar lo que hay, Apostar o Subir, o All-in con todo. El croupier te va contando qué hace cada uno.', joke:'Pensarlo mucho también es una estrategia. Mala, pero estrategia.'},
   {ill:'pk-rules', t:'Reglas en 20 segundos', p:'Tienes 2 cartas tuyas y salen 5 comunes en el centro (3, luego 1 y luego 1), con una ronda de apuestas entre cada tanda. Gana la mejor jugada de 5 cartas, o el último que no se haya retirado.', joke:'Debajo de tus cartas te decimos qué llevas. De nada.'}
 ];
