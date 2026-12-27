@@ -360,6 +360,320 @@
      "img": "cartas/img/bar-la-orotava.webp"
     }
    ]
+  },
+  {
+   "id": "mib-2026-12-27",
+   "g": "mib",
+   "ts": 1798350774920,
+   "label": "Sobre del 27 de diciembre",
+   "cards": [
+    {
+     "t": "bar",
+     "k": "el ofelia",
+     "name": "El Ofelia",
+     "img": "cartas/img/bar-el-ofelia.webp"
+    },
+    {
+     "t": "resto",
+     "k": "la mordida",
+     "name": "La Mordida",
+     "img": null
+    },
+    {
+     "t": "bar",
+     "k": "bienmesabe",
+     "name": "Bienmesabe",
+     "img": "cartas/img/bar-bienmesabe.webp"
+    },
+    {
+     "t": "bar",
+     "k": "indarra",
+     "name": "Indarra",
+     "img": "cartas/img/bar-indarra.webp"
+    },
+    {
+     "t": "bar",
+     "k": "moa lounge bar",
+     "name": "Moa Lounge Bar",
+     "img": "cartas/img/bar-moa-lounge-bar.webp"
+    },
+    {
+     "t": "bar",
+     "k": "ledesma n5",
+     "name": "Ledesma N5",
+     "img": "cartas/img/bar-ledesma-n5.webp"
+    },
+    {
+     "t": "bar",
+     "k": "bar xirgu",
+     "name": "Bar Xirgu",
+     "img": "cartas/img/bar-bar-xirgu.webp"
+    },
+    {
+     "t": "bar",
+     "k": "mio",
+     "name": "Mio",
+     "img": "cartas/img/bar-mio.webp"
+    }
+   ]
+  },
+  {
+   "id": "losvatos-lr83-2026-12-27",
+   "g": "losvatos-lr83",
+   "ts": 1798350774920,
+   "label": "Sobre del 27 de diciembre",
+   "cards": [
+    {
+     "t": "bar",
+     "k": "el ofelia",
+     "name": "El Ofelia",
+     "img": "cartas/img/bar-el-ofelia.webp"
+    },
+    {
+     "t": "resto",
+     "k": "la mordida",
+     "name": "La Mordida",
+     "img": null
+    },
+    {
+     "t": "bar",
+     "k": "bienmesabe",
+     "name": "Bienmesabe",
+     "img": "cartas/img/bar-bienmesabe.webp"
+    },
+    {
+     "t": "bar",
+     "k": "indarra",
+     "name": "Indarra",
+     "img": "cartas/img/bar-indarra.webp"
+    },
+    {
+     "t": "bar",
+     "k": "moa lounge bar",
+     "name": "Moa Lounge Bar",
+     "img": "cartas/img/bar-moa-lounge-bar.webp"
+    },
+    {
+     "t": "bar",
+     "k": "ledesma n5",
+     "name": "Ledesma N5",
+     "img": "cartas/img/bar-ledesma-n5.webp"
+    },
+    {
+     "t": "bar",
+     "k": "bar xirgu",
+     "name": "Bar Xirgu",
+     "img": "cartas/img/bar-bar-xirgu.webp"
+    },
+    {
+     "t": "bar",
+     "k": "mio",
+     "name": "Mio",
+     "img": "cartas/img/bar-mio.webp"
+    }
+   ]
+  },
+  {
+   "id": "odrifamily-vlt0-2026-12-27",
+   "g": "odrifamily-vlt0",
+   "ts": 1798350774920,
+   "label": "Sobre del 27 de diciembre",
+   "cards": [
+    {
+     "t": "bar",
+     "k": "sparrow/los cunados",
+     "name": "Sparrow/Los cuñados",
+     "img": "cartas/img/bar-sparrow-los-cunados.webp"
+    },
+    {
+     "t": "bar",
+     "k": "el almacen",
+     "name": "El Almacen",
+     "img": "cartas/img/bar-el-almacen.webp"
+    },
+    {
+     "t": "bar",
+     "k": "la cibeles bar",
+     "name": "La Cibeles Bar",
+     "img": "cartas/img/bar-la-cibeles-bar.webp"
+    },
+    {
+     "t": "bar",
+     "k": "la tosta",
+     "name": "La tosta",
+     "img": "cartas/img/bar-la-tosta.webp"
+    },
+    {
+     "t": "bar",
+     "k": "delicias y tortazos",
+     "name": "Delicias y tortazos",
+     "img": "cartas/img/bar-delicias-y-tortazos.webp"
+    },
+    {
+     "t": "bar",
+     "k": "tap&go",
+     "name": "Tap&Go",
+     "img": "cartas/img/bar-tap-go.webp"
+    },
+    {
+     "t": "bar",
+     "k": "la santina",
+     "name": "La Santiña",
+     "img": "cartas/img/bar-la-santina.webp"
+    },
+    {
+     "t": "bar",
+     "k": "o’caldino",
+     "name": "O’caldiño",
+     "img": "cartas/img/bar-o-caldino.webp"
+    },
+    {
+     "t": "resto",
+     "k": "florentine madrid",
+     "name": "Florentine Madrid",
+     "img": null
+    },
+    {
+     "t": "resto",
+     "k": "sushi mochi",
+     "name": "Sushi Mochi",
+     "img": null
+    },
+    {
+     "t": "bar",
+     "k": "el desvan",
+     "name": "El Desvan",
+     "img": "cartas/img/bar-el-desvan.webp"
+    },
+    {
+     "t": "bar",
+     "k": "la ruta de las canas",
+     "name": "La ruta de las cañas",
+     "img": "cartas/img/bar-la-ruta-de-las-canas.webp"
+    },
+    {
+     "t": "bar",
+     "k": "zarika",
+     "name": "Zarika",
+     "img": "cartas/img/bar-zarika.webp"
+    },
+    {
+     "t": "bar",
+     "k": "los metales",
+     "name": "Los Metales",
+     "img": "cartas/img/bar-los-metales.webp"
+    },
+    {
+     "t": "bar",
+     "k": "la orotava",
+     "name": "La orotava",
+     "img": "cartas/img/bar-la-orotava.webp"
+    },
+    {
+     "t": "bar",
+     "k": "el ofelia",
+     "name": "El Ofelia",
+     "img": "cartas/img/bar-el-ofelia.webp"
+    },
+    {
+     "t": "resto",
+     "k": "la mordida",
+     "name": "La Mordida",
+     "img": null
+    },
+    {
+     "t": "bar",
+     "k": "bienmesabe",
+     "name": "Bienmesabe",
+     "img": "cartas/img/bar-bienmesabe.webp"
+    },
+    {
+     "t": "bar",
+     "k": "indarra",
+     "name": "Indarra",
+     "img": "cartas/img/bar-indarra.webp"
+    },
+    {
+     "t": "bar",
+     "k": "moa lounge bar",
+     "name": "Moa Lounge Bar",
+     "img": "cartas/img/bar-moa-lounge-bar.webp"
+    },
+    {
+     "t": "bar",
+     "k": "ledesma n5",
+     "name": "Ledesma N5",
+     "img": "cartas/img/bar-ledesma-n5.webp"
+    },
+    {
+     "t": "bar",
+     "k": "bar xirgu",
+     "name": "Bar Xirgu",
+     "img": "cartas/img/bar-bar-xirgu.webp"
+    },
+    {
+     "t": "bar",
+     "k": "mio",
+     "name": "Mio",
+     "img": "cartas/img/bar-mio.webp"
+    }
+   ]
+  },
+  {
+   "id": "chill-u1zy-2026-12-27",
+   "g": "chill-u1zy",
+   "ts": 1798350774920,
+   "label": "Sobre del 27 de diciembre",
+   "cards": [
+    {
+     "t": "bar",
+     "k": "el ofelia",
+     "name": "El Ofelia",
+     "img": "cartas/img/bar-el-ofelia.webp"
+    },
+    {
+     "t": "resto",
+     "k": "la mordida",
+     "name": "La Mordida",
+     "img": null
+    },
+    {
+     "t": "bar",
+     "k": "bienmesabe",
+     "name": "Bienmesabe",
+     "img": "cartas/img/bar-bienmesabe.webp"
+    },
+    {
+     "t": "bar",
+     "k": "indarra",
+     "name": "Indarra",
+     "img": "cartas/img/bar-indarra.webp"
+    },
+    {
+     "t": "bar",
+     "k": "moa lounge bar",
+     "name": "Moa Lounge Bar",
+     "img": "cartas/img/bar-moa-lounge-bar.webp"
+    },
+    {
+     "t": "bar",
+     "k": "ledesma n5",
+     "name": "Ledesma N5",
+     "img": "cartas/img/bar-ledesma-n5.webp"
+    },
+    {
+     "t": "bar",
+     "k": "bar xirgu",
+     "name": "Bar Xirgu",
+     "img": "cartas/img/bar-bar-xirgu.webp"
+    },
+    {
+     "t": "bar",
+     "k": "mio",
+     "name": "Mio",
+     "img": "cartas/img/bar-mio.webp"
+    }
+   ]
   }
  ]
 }
