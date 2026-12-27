@@ -1,4 +1,735 @@
 {
- "generated": "2026-12-22T16:15:39.878Z",
- "groups": {}
+ "generated": "2026-12-27T05:49:09.505Z",
+ "groups": {
+  "mib": {
+   "name": "MIB",
+   "cards": [
+    {
+     "t": "bar",
+     "k": "el ofelia",
+     "name": "El Ofelia",
+     "slug": "bar-el-ofelia",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-el-ofelia.webp",
+     "hasImg": false
+    },
+    {
+     "t": "resto",
+     "k": "la mordida",
+     "name": "La Mordida",
+     "slug": "resto-la-mordida",
+     "tipo": "mexicano",
+     "visits": 1,
+     "img": null,
+     "hasImg": true
+    },
+    {
+     "t": "bar",
+     "k": "bienmesabe",
+     "name": "Bienmesabe",
+     "slug": "bar-bienmesabe",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-bienmesabe.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "la catedral",
+     "name": "La Catedral",
+     "slug": "bar-la-catedral",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-la-catedral.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "desberdin",
+     "name": "Desberdin",
+     "slug": "bar-desberdin",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-desberdin.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "indarra",
+     "name": "Indarra",
+     "slug": "bar-indarra",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-indarra.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "moa lounge bar",
+     "name": "Moa Lounge Bar",
+     "slug": "bar-moa-lounge-bar",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-moa-lounge-bar.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "ledesma n5",
+     "name": "Ledesma N5",
+     "slug": "bar-ledesma-n5",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-ledesma-n5.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "bar xirgu",
+     "name": "Bar Xirgu",
+     "slug": "bar-bar-xirgu",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-bar-xirgu.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "mio",
+     "name": "Mio",
+     "slug": "bar-mio",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-mio.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "marakay",
+     "name": "Marakay",
+     "slug": "bar-marakay",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-marakay.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "pintxito",
+     "name": "Pintxito",
+     "slug": "bar-pintxito",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-pintxito.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "txistua",
+     "name": "Txistua",
+     "slug": "bar-txistua",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-txistua.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "gilda toki",
+     "name": "Gilda Toki",
+     "slug": "bar-gilda-toki",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-gilda-toki.webp",
+     "hasImg": false
+    }
+   ]
+  },
+  "losvatos-lr83": {
+   "name": "LosVatos",
+   "cards": [
+    {
+     "t": "bar",
+     "k": "el ofelia",
+     "name": "El Ofelia",
+     "slug": "bar-el-ofelia",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-el-ofelia.webp",
+     "hasImg": false
+    },
+    {
+     "t": "resto",
+     "k": "la mordida",
+     "name": "La Mordida",
+     "slug": "resto-la-mordida",
+     "tipo": "mexicano",
+     "visits": 1,
+     "img": null,
+     "hasImg": true
+    },
+    {
+     "t": "bar",
+     "k": "bienmesabe",
+     "name": "Bienmesabe",
+     "slug": "bar-bienmesabe",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-bienmesabe.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "la catedral",
+     "name": "La Catedral",
+     "slug": "bar-la-catedral",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-la-catedral.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "desberdin",
+     "name": "Desberdin",
+     "slug": "bar-desberdin",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-desberdin.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "indarra",
+     "name": "Indarra",
+     "slug": "bar-indarra",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-indarra.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "moa lounge bar",
+     "name": "Moa Lounge Bar",
+     "slug": "bar-moa-lounge-bar",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-moa-lounge-bar.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "ledesma n5",
+     "name": "Ledesma N5",
+     "slug": "bar-ledesma-n5",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-ledesma-n5.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "bar xirgu",
+     "name": "Bar Xirgu",
+     "slug": "bar-bar-xirgu",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-bar-xirgu.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "mio",
+     "name": "Mio",
+     "slug": "bar-mio",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-mio.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "marakay",
+     "name": "Marakay",
+     "slug": "bar-marakay",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-marakay.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "pintxito",
+     "name": "Pintxito",
+     "slug": "bar-pintxito",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-pintxito.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "txistua",
+     "name": "Txistua",
+     "slug": "bar-txistua",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-txistua.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "gilda toki",
+     "name": "Gilda Toki",
+     "slug": "bar-gilda-toki",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-gilda-toki.webp",
+     "hasImg": false
+    }
+   ]
+  },
+  "odrifamily-vlt0": {
+   "name": "Odrifamily",
+   "cards": [
+    {
+     "t": "bar",
+     "k": "sparrow/los cunados",
+     "name": "Sparrow/Los cuñados",
+     "slug": "bar-sparrow-los-cunados",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-sparrow-los-cunados.webp",
+     "hasImg": true
+    },
+    {
+     "t": "bar",
+     "k": "el almacen",
+     "name": "El Almacen",
+     "slug": "bar-el-almacen",
+     "tipo": null,
+     "visits": 2,
+     "img": "cartas/img/bar-el-almacen.webp",
+     "hasImg": true
+    },
+    {
+     "t": "bar",
+     "k": "la cibeles bar",
+     "name": "La Cibeles Bar",
+     "slug": "bar-la-cibeles-bar",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-la-cibeles-bar.webp",
+     "hasImg": true
+    },
+    {
+     "t": "bar",
+     "k": "la tosta",
+     "name": "La tosta",
+     "slug": "bar-la-tosta",
+     "tipo": null,
+     "visits": 6,
+     "img": "cartas/img/bar-la-tosta.webp",
+     "hasImg": true
+    },
+    {
+     "t": "bar",
+     "k": "delicias y tortazos",
+     "name": "Delicias y tortazos",
+     "slug": "bar-delicias-y-tortazos",
+     "tipo": null,
+     "visits": 5,
+     "img": "cartas/img/bar-delicias-y-tortazos.webp",
+     "hasImg": true
+    },
+    {
+     "t": "bar",
+     "k": "tap&go",
+     "name": "Tap&Go",
+     "slug": "bar-tap-go",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-tap-go.webp",
+     "hasImg": true
+    },
+    {
+     "t": "bar",
+     "k": "la santina",
+     "name": "La Santiña",
+     "slug": "bar-la-santina",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-la-santina.webp",
+     "hasImg": true
+    },
+    {
+     "t": "bar",
+     "k": "o’caldino",
+     "name": "O’caldiño",
+     "slug": "bar-o-caldino",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-o-caldino.webp",
+     "hasImg": true
+    },
+    {
+     "t": "resto",
+     "k": "florentine madrid",
+     "name": "Florentine Madrid",
+     "slug": "resto-florentine-madrid",
+     "tipo": null,
+     "visits": 1,
+     "img": null,
+     "hasImg": true
+    },
+    {
+     "t": "resto",
+     "k": "sushi mochi",
+     "name": "Sushi Mochi",
+     "slug": "resto-sushi-mochi",
+     "tipo": null,
+     "visits": 1,
+     "img": null,
+     "hasImg": true
+    },
+    {
+     "t": "bar",
+     "k": "el desvan",
+     "name": "El Desvan",
+     "slug": "bar-el-desvan",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-el-desvan.webp",
+     "hasImg": true
+    },
+    {
+     "t": "bar",
+     "k": "la ruta de las canas",
+     "name": "La ruta de las cañas",
+     "slug": "bar-la-ruta-de-las-canas",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-la-ruta-de-las-canas.webp",
+     "hasImg": true
+    },
+    {
+     "t": "bar",
+     "k": "zarika",
+     "name": "Zarika",
+     "slug": "bar-zarika",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-zarika.webp",
+     "hasImg": true
+    },
+    {
+     "t": "bar",
+     "k": "los metales",
+     "name": "Los Metales",
+     "slug": "bar-los-metales",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-los-metales.webp",
+     "hasImg": true
+    },
+    {
+     "t": "bar",
+     "k": "la orotava",
+     "name": "La orotava",
+     "slug": "bar-la-orotava",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-la-orotava.webp",
+     "hasImg": true
+    },
+    {
+     "t": "bar",
+     "k": "el ofelia",
+     "name": "El Ofelia",
+     "slug": "bar-el-ofelia",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-el-ofelia.webp",
+     "hasImg": false
+    },
+    {
+     "t": "resto",
+     "k": "la mordida",
+     "name": "La Mordida",
+     "slug": "resto-la-mordida",
+     "tipo": "mexicano",
+     "visits": 1,
+     "img": null,
+     "hasImg": true
+    },
+    {
+     "t": "bar",
+     "k": "bienmesabe",
+     "name": "Bienmesabe",
+     "slug": "bar-bienmesabe",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-bienmesabe.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "la catedral",
+     "name": "La Catedral",
+     "slug": "bar-la-catedral",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-la-catedral.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "desberdin",
+     "name": "Desberdin",
+     "slug": "bar-desberdin",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-desberdin.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "indarra",
+     "name": "Indarra",
+     "slug": "bar-indarra",
+     "tipo": null,
+     "visits": 4,
+     "img": "cartas/img/bar-indarra.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "moa lounge bar",
+     "name": "Moa Lounge Bar",
+     "slug": "bar-moa-lounge-bar",
+     "tipo": null,
+     "visits": 3,
+     "img": "cartas/img/bar-moa-lounge-bar.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "ledesma n5",
+     "name": "Ledesma N5",
+     "slug": "bar-ledesma-n5",
+     "tipo": null,
+     "visits": 3,
+     "img": "cartas/img/bar-ledesma-n5.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "bar xirgu",
+     "name": "Bar Xirgu",
+     "slug": "bar-bar-xirgu",
+     "tipo": null,
+     "visits": 2,
+     "img": "cartas/img/bar-bar-xirgu.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "mio",
+     "name": "Mio",
+     "slug": "bar-mio",
+     "tipo": null,
+     "visits": 3,
+     "img": "cartas/img/bar-mio.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "marakay",
+     "name": "Marakay",
+     "slug": "bar-marakay",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-marakay.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "pintxito",
+     "name": "Pintxito",
+     "slug": "bar-pintxito",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-pintxito.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "txistua",
+     "name": "Txistua",
+     "slug": "bar-txistua",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-txistua.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "gilda toki",
+     "name": "Gilda Toki",
+     "slug": "bar-gilda-toki",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-gilda-toki.webp",
+     "hasImg": false
+    }
+   ]
+  },
+  "chill-u1zy": {
+   "name": "CHILL",
+   "cards": [
+    {
+     "t": "bar",
+     "k": "el ofelia",
+     "name": "El Ofelia",
+     "slug": "bar-el-ofelia",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-el-ofelia.webp",
+     "hasImg": false
+    },
+    {
+     "t": "resto",
+     "k": "la mordida",
+     "name": "La Mordida",
+     "slug": "resto-la-mordida",
+     "tipo": "mexicano",
+     "visits": 1,
+     "img": null,
+     "hasImg": true
+    },
+    {
+     "t": "bar",
+     "k": "bienmesabe",
+     "name": "Bienmesabe",
+     "slug": "bar-bienmesabe",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-bienmesabe.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "la catedral",
+     "name": "La Catedral",
+     "slug": "bar-la-catedral",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-la-catedral.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "desberdin",
+     "name": "Desberdin",
+     "slug": "bar-desberdin",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-desberdin.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "indarra",
+     "name": "Indarra",
+     "slug": "bar-indarra",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-indarra.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "moa lounge bar",
+     "name": "Moa Lounge Bar",
+     "slug": "bar-moa-lounge-bar",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-moa-lounge-bar.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "ledesma n5",
+     "name": "Ledesma N5",
+     "slug": "bar-ledesma-n5",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-ledesma-n5.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "bar xirgu",
+     "name": "Bar Xirgu",
+     "slug": "bar-bar-xirgu",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-bar-xirgu.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "mio",
+     "name": "Mio",
+     "slug": "bar-mio",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-mio.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "marakay",
+     "name": "Marakay",
+     "slug": "bar-marakay",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-marakay.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "pintxito",
+     "name": "Pintxito",
+     "slug": "bar-pintxito",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-pintxito.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "txistua",
+     "name": "Txistua",
+     "slug": "bar-txistua",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-txistua.webp",
+     "hasImg": false
+    },
+    {
+     "t": "bar",
+     "k": "gilda toki",
+     "name": "Gilda Toki",
+     "slug": "bar-gilda-toki",
+     "tipo": null,
+     "visits": 1,
+     "img": "cartas/img/bar-gilda-toki.webp",
+     "hasImg": false
+    }
+   ]
+  }
+ }
 }
