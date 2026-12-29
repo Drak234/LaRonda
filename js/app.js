@@ -3764,6 +3764,7 @@ const COSAS = {
   normal:{n:'Utilitario', p:500, t:'coche'}, clasico:{n:'Clásico', p:1100, t:'coche'}, deportivo:{n:'Deportivo', p:2600, t:'coche'},
   gallo:{n:'Gallo', p:150, t:'mascota'}, gato:{n:'Gato', p:220, t:'mascota'}, oveja:{n:'Oveja', p:300, t:'mascota'}, burro:{n:'Burro', p:450, t:'mascota'}, lobo:{n:'Lobo', p:650, t:'mascota'}, unicornio:{n:'Unicornio', p:1400, t:'mascota'}, dragon:{n:'Dragón', p:3000, t:'mascota'},
   gorra:{n:'Gorra', p:40, t:'sombrero'}, fiesta:{n:'Cucurucho', p:60, t:'sombrero'}, paja:{n:'De paja', p:80, t:'sombrero'}, txapela:{n:'Txapela', p:100, t:'sombrero'}, chistera:{n:'Chistera', p:220, t:'sombrero'}, vikingo:{n:'Vikingo', p:350, t:'sombrero'}, mago:{n:'De mago', p:500, t:'sombrero'}, corona:{n:'Corona', p:1800, t:'sombrero'},
+  pajaro:{n:'Pajarraco', p:700, t:'aire'}, avioneta:{n:'Avioneta', p:2400, t:'aire'}, caza:{n:'Caza', p:6500, t:'aire'},
   fuegos:{n:'Fuegos artificiales', p:60, t:'capricho', gasta:1}, globo:{n:'Globo con tu cara', p:800, t:'capricho', pon:'globo'}
 };
 const miCasa = (pid, c) => { let m = null; (ecoDoc(pid).cosas || []).forEach(x => { if (x.c === c && COSAS[x.k]?.t === 'casa' && (!m || COSAS[x.k].lv > COSAS[m.k].lv)) m = x; }); return m; };
@@ -3809,7 +3810,7 @@ function abreMonedas(nuevo){
   const s = sheet(`<div class="mo-sh"><div class="mo-ca">${MON_I}<b data-mo></b><span>monedas</span></div>${nuevo === true ? '<p class="mo-nu">¡Estrenamos monedas! Estas son tuyas por lo que ya llevabas.</p>' : ''}
     <div class="mo-hoy"><p><b>Hoy, bebiendo</b><span>${q.b} de ${ECO.tope}</span></p><i><u style="width:${q.b / ECO.tope * 100}%"></u></i>${q.b >= ECO.tope ? '<small>Beber ya no da más hasta mañana. El agua, sí.</small>' : ''}</div>
     <div class="mo-ga">${g.map(([i, n, v]) => `<span><i>${i}</i><b>${v}</b><small>${n}</small></span>`).join('')}</div>
-    <div class="mo-ir"><button data-ir="tienda"><b>La tienda</b><small>Casas, coches, bichos</small></button><button data-ir="casino"><b>El casino</b><small>Dobla o pierde</small></button></div>
+    <div class="mo-ir"><button data-ir="tienda"><b>La tienda</b><small>Casas, coches, aviones</small></button><button data-ir="casino"><b>El casino</b><small>Dobla o pierde</small></button></div>
     ${ecoFia() ? `<button class="btn mo-fia">Pedir ${ECO.fia} fiadas</button>` : ''}
     <div class="mo-ri"><h3>Los más ricos</h3>${top.map(([p, n], i) => `<div class="${p.id === me ? 'mio' : ''}"><i>${av(p)}</i><span><b>${esc(p.name)}</b><u style="width:${Math.max(3, n / mx * 100)}%"></u></span><em>${n.toLocaleString('es-ES', {useGrouping:'always'})}</em></div>`).join('')}${yo > 4 ? `<p>Tú vas el ${yo + 1}.º</p>` : ''}</div></div>`, {label:'Tus monedas'});
   s.el.classList.add('mo-hoja'); ecoPinta(); s.el.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => { s.close(); b.dataset.ir === 'tienda' ? abreTienda() : setView('casino', {arriba:true}); }); const f = s.el.querySelector('.mo-fia'); if (f) f.onclick = () => { ecoPide(); f.remove(); };
@@ -6554,7 +6555,7 @@ const GU_P = {
     {t:'¡Sobres!', s:'Los domingos, cromos nuevos', d:2}],
   tabernia:() => { const Z = ciudad.Z, b = (() => { const C = Z.el.getBoundingClientRect(), i = Z.S.map((s, i) => [i, ciudad.donde(s)]).filter(([, p]) => p[0] > C.width * .25 && p[0] < C.width * .75 && p[1] > C.height * .42 && p[1] < C.height * .72).sort((a, c) => Math.abs(a[1][0] - C.width / 2) - Math.abs(c[1][0] - C.width / 2))[0]; return i && i[0]; })(), casa = () => { if (Z.el && Z.el.isConnected){ $('.ci-x')?.click(); ciudad.vuelve(); } }; return [
     {e:'.ci', todo:1, t:'Arrastra', s:'Y con dos dedos te acercas', g:'desliza', de:[.68, .62], a:[.36, .46], vivo:true, y:.17},
-    {e:'.ci-ti', t:'Ve de tiendas', s:'Casas, coches y bichos con tus monedas', g:'toca'},
+    {e:'.ci-ti', t:'Ve de tiendas', s:'Casas, coches y aviones con tus monedas', g:'toca'},
     b != null && {e:'.ci', todo:1, t:'Toca un local', s:'Notas, visitas y quién está dentro', g:'toca', p:() => { const C = Z.el.getBoundingClientRect(), q = ciudad.donde(Z.S[b]); return [C.left + q[0], C.top + q[1]]; }, hace:() => ciudad.elige(b), y:.17, d:3, fin:casa},
     $('.ci.varias') ? {e:'.ci-is', t:'Cambia de isla', s:'Cada ciudad, con su gente', g:'toca'} : {e:'.ci-ls', t:'O búscalo aquí', s:'Todos los sitios, en lista', g:'toca'}]; },
   comer:() => [
