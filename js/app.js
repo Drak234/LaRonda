@@ -568,6 +568,16 @@ function grCard(g, mine){
     ${open ? `<form class="gr-pass" data-pass="${esc(g)}" autocomplete="off"><input class="txt" type="password" placeholder="Contraseña de ${esc(G.name)}" aria-label="Contraseña de ${esc(G.name)}" autocomplete="off"><button class="btn sm" type="submit">Entrar</button><div class="err" role="alert"></div></form>` : ''}
   </div>`;
 }
+/* David ve la lista de todos los grupos. Solo mira: para entrar en uno sigue haciendo falta la contraseña */
+const soyJefe = () => { const p = allPeople.find(x => x.id === me); return !!p && isMember(p, MIB) && /^david ?odri/.test(placeKey(p.name)); };
+function abreTodos(){
+  const ult = {}; ['nights', 'fichajes'].forEach(c => docsOf(c).forEach(d => (d.items || []).forEach(it => { if (it.ts > (ult[d.pid] || 0)) ult[d.pid] = it.ts; }))); // lo último que apuntó cada uno
+  const f = t => { const d = new Date(t); return d.toLocaleDateString('es-ES', {day:'numeric', month:'short', ...(d.getFullYear() !== new Date().getFullYear() ? {year:'numeric'} : {})}); };
+  const L = [...new Set([MIB, ...Object.keys(groups)])].filter(g => grp(g)).map(g => { const m = allPeople.filter(p => isMember(p, g)).sort((a, b) => (ult[b.id] || 0) - (ult[a.id] || 0)); return {g, G:grp(g), m, u:Math.max(0, ...m.map(p => ult[p.id] || 0))}; }).sort((a, b) => b.u - a.u || b.m.length - a.m.length);
+  const s = sheet(`<div class="tg"><h2>Todos los grupos</h2><p class="tg-n"><b>${L.length}</b> ${L.length === 1 ? 'grupo' : 'grupos'} y <b>${allPeople.length}</b> ${allPeople.length === 1 ? 'persona' : 'personas'}</p>
+    ${L.map(({g, G, m, u}) => { const c = allPeople.find(p => p.id === G.createdBy); return `<details style="--gc:${grColor(g)}"><summary><span class="gr-badge">${esc(G.emoji || '🍻')}</span><span class="tg-t"><b>${esc(G.name)}</b><small>${plural(m.length, 'persona', 'personas')} · ${u ? `último uso, ${f(u)}` : 'sin estrenar'}</small></span><i aria-hidden="true"></i></summary><div class="tg-m">${G.createdAt ? `<p>Lo creó ${c ? esc(c.name) : 'alguien'} el ${f(G.createdAt)}</p>` : ''}${m.length ? m.map(p => `<span><i>${av(p)}</i>${esc(p.name)}</span>`).join('') : '<p>No queda nadie dentro.</p>'}</div></details>`; }).join('')}</div>`, {label:'Todos los grupos'});
+  return s;
+}
 function renderGroups(){
   const box = $('#grBody'); if (!box) return;
   const meP = allPeople.find(p => p.id === me);
@@ -593,7 +603,9 @@ function renderGroups(){
         <div class="row"><button class="btn" type="submit">Crear y entrar</button><button class="btn ghost" type="button" id="grNCancel">Cancelar</button></div>
       </form>` : `<button class="gr-create" id="grCreate"><span>+</span>Crear un grupo nuevo</button>`}
     </div>
+    ${!loading && soyJefe() ? `<button class="gr-create tg-b" id="grTodos">Ver todos los grupos (${all.length})</button>` : ''}
     ${meP ? `<p class="gr-foot">¿No eres ${esc(meP.name)}? <button id="grNotMe">Cambiar de perfil</button></p>` : ''}`;
+  const td = $('#grTodos'); if (td) td.onclick = () => abreTodos();
   const qi = $('#grQ');
   qi.oninput = () => { grState.q = qi.value; grState.open = null; const pos = qi.selectionStart; renderGroups(); const n = $('#grQ'); n.focus(); try { n.setSelectionRange(pos, pos); } catch(e){} };
   box.querySelectorAll('[data-enter]').forEach(b => b.onclick = () => {
