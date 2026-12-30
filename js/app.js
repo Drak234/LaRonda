@@ -6522,7 +6522,8 @@ function openCuenta(q){
 /* ================= EL WRAP =================
    Tu año contado por la app: sale el 31 de diciembre a quien haya apuntado algo y se puede ver hasta fin de enero.
    Aquí se hacen las cuentas; lo que se ve vive en js/wrap.js y solo se descarga al abrirlo. */
-const wrapAno = () => { const d = new Date(), m = d.getMonth(), x = d.getDate(); return m === 11 && x === 31 ? {y:d.getFullYear(), k:String(d.getFullYear())} : m === 0 ? {y:d.getFullYear() - 1, k:String(d.getFullYear() - 1)} : m === 11 && x >= 26 && soyJefe() ? {y:d.getFullYear(), k:d.getFullYear() + '-previa', previa:true} : null; };
+const wrapAntes = () => { const p = allPeople.find(x => x.id === me), j = allPeople.find(x => isMember(x, MIB) && /^david ?odri/.test(placeKey(x.name))); return !!p && !!j && /^yol/.test(placeKey(p.name)) && [MIB, ...Object.keys(groups)].some(g => isMember(p, g) && isMember(j, g)); }; // Yolanda también lo ve antes de tiempo
+const wrapAno = () => { const d = new Date(), m = d.getMonth(), x = d.getDate(); return m === 11 && x === 31 ? {y:d.getFullYear(), k:String(d.getFullYear())} : m === 0 ? {y:d.getFullYear() - 1, k:String(d.getFullYear() - 1)} : m === 11 && x >= 26 && (soyJefe() || wrapAntes()) ? {y:d.getFullYear(), k:d.getFullYear() + '-previa', previa:true} : null; };
 const wrapMio = y => { const p = y + '-', D = allDrinks().filter(d => d.pid === me && d.night.startsWith(p)), F = allFich().filter(s => s.pid === me && s.night.startsWith(p)); return {D, F, ns:[...new Set([...D, ...F].map(x => x.night))].sort()}; };
 const wrapVale = y => { const w = wrapMio(y); return w.D.length > 0 || w.ns.length >= 5; }; // con todo a cero no hay nada que servir
 const WRAP_T = { // modos: [careto, frase]
