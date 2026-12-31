@@ -3864,6 +3864,7 @@ function renderCasino(force){
   const el = $('#view');
   if (!force && casMounted && document.getElementById('casRoot')) return;
   casMounted = true;
+  if (casGame === 'ruleta' && !rl.spinning && paAqui().some(x => Date.now() - x.t < 18e5)) casGame = 'paco'; // hay gente tirando: directo a su mesa
   el.innerHTML = `<div id="casRoot">
     <div class="sec" style="margin-top:8px">
       <div class="cas-hero">
@@ -3873,14 +3874,14 @@ function renderCasino(force){
         <div class="cas-tag">La banca siempre gana. Tú, a veces bebes.</div>
       </div>
     </div>
-    <div class="sec"><div class="game-pick" role="group" aria-label="Elige juego">${Object.entries(GAMES).map(([k, g]) => `<button class="gchip" data-g="${k}" aria-pressed="${casGame === k}"><span class="cp" style="--cc:${g.cc}">${g.ico}</span>${g.n}</button>`).join('')}</div></div>
+    <div class="sec"><button class="gchip paco-b" data-g="paco" aria-pressed="${casGame === 'paco'}">${TUCAN}<span class="paco-t"><b>El Paco</b><span class="paco-q"></span></span></button><div class="game-pick" role="group" aria-label="Elige juego">${Object.entries(GAMES).map(([k, g]) => `<button class="gchip" data-g="${k}" aria-pressed="${casGame === k}"><span class="cp" style="--cc:${g.cc}">${g.ico}</span>${g.n}</button>`).join('')}</div></div>
     <div class="sec" id="casGame"></div>
     <p class="cas-foot">Las monedas son de mentira y no se compran con dinero. Juega con cabeza.</p>
   </div>`;
-  el.querySelectorAll('.gchip').forEach(b => b.onclick = () => { if (rl.spinning || dc.rolling || sl.spinning) return; casGame = b.dataset.g; el.querySelectorAll('.gchip').forEach(x => x.setAttribute('aria-pressed', x === b)); vib(6); mountGame(); enter($('#casGame').firstElementChild); });
-  mountGame();
+  el.querySelectorAll('.gchip').forEach(b => b.onclick = () => { if (rl.spinning || dc.rolling || sl.spinning || pa.busy) return; casGame = b.dataset.g; el.querySelectorAll('.gchip').forEach(x => x.setAttribute('aria-pressed', x === b)); vib(6); mountGame(); enter($('#casGame').firstElementChild); if (casGame === 'paco') $('#paRoot').scrollIntoView({behavior:RM ? 'auto' : 'smooth', block:'start'}); });
+  mountGame(); pacoCartel();
 }
-function mountGame(){ ({ruleta:mountRuleta, poker:mountPoker, slots:mountSlots, ajedrez:mountChess, blackjack:mountBJ, hilo:mountHL, verdad:mountVerdad, dados:mountDados})[casGame](); }
+function mountGame(){ ({ruleta:mountRuleta, poker:mountPoker, slots:mountSlots, ajedrez:mountChess, blackjack:mountBJ, hilo:mountHL, verdad:mountVerdad, dados:mountDados, paco:mountPaco})[casGame](); }
 
 /* ---- Ruleta ---- */
 function mountRuleta(){
@@ -4292,7 +4293,7 @@ function pkSubscribe(){
 }
 // reparte los docs del casino: grupos (globales), monederos de la tragaperras (globales) y mesas del grupo actual
 function pkIngest(){
-    const seats = {}, slots = {}, ecos = {}, chGames = [], grs = {}; let st = null, chs = null, restoListIn = null;
+    const seats = {}, slots = {}, ecos = {}, chGames = [], grs = {}, paj = {}; let pas = null, st = null, chs = null, restoListIn = null;
     (pk.raw || []).forEach(({id, v}) => { if (!v) return;
       if (id.startsWith('grp_')){ grs[id.slice(4)] = {id:id.slice(4), ...v}; return; }
       if (id.startsWith('eco_')){ if (v.who) ecos[v.who] = v; return; }
@@ -4301,6 +4302,8 @@ function pkIngest(){
       if (g !== curG) return;
       if (k === 'mesa') st = v;
       else if (k === 'chess') chs = v;
+      else if (k === 'paco') pas = v;
+      else if (k.startsWith('pa_') && v.pid) paj[v.pid] = v;
       else if (k === 'restos') restoListIn = v;
       else if (k.startsWith('chessg_')) chGames.push(v);
       else if (k.startsWith('s_') && v.pid) seats[v.pid] = v; });
@@ -4310,6 +4313,7 @@ function pkIngest(){
     ch.st = chs; ch.games = chGames;
     restoList = restoListIn; crPaintPend(); sbSync();
     if (document.getElementById('chRoot')) chPaint();
+    pa.st = pas; pa.j = paj; pacoPinta();
     pk.slots = slots; if (!isFB() && eco.w && ecos[me] && eco.w.ts > (ecos[me].ts || 0)) ecos[me] = eco.w; const tie0 = ecoFirma(pk.eco); pk.eco = ecos; if (ciudad && ciudad.el && ciudad.el.isConnected && tie0 !== ecoFirma(ecos)) ciudad.datos(); ecoPinta();
     if (document.getElementById('slRoot') && !sl.spinning) slPaintSide();
     // mi asiento solo cuenta si no me levanté y he dado señales en los últimos 10 min (si no, estoy fuera)
@@ -4325,7 +4329,7 @@ function pkIngest(){
 function pkReset(){
   clearTimeout(pk.timer);
   Object.assign(pk, {st:null, seats:{}, eng:null, mySeat:null, lastTurn:null});
-  restoList = null; ch.st = null; ch.games = []; ch.sel = null; ch.promo = null; ch.seenLast = null;
+  restoList = null; pa.st = null; pa.j = {}; pa.busy = false; ch.st = null; ch.games = []; ch.sel = null; ch.promo = null; ch.seenLast = null;
   if (pk.raw) pkIngest();
 }
 // contadores de jugada y de recompra: nunca por debajo de lo que el croupier ya ha visto
@@ -5352,6 +5356,128 @@ function rollDados(){
     const b = $('#dcRoll'); b.disabled = false; b.textContent = 'Tirar otra vez';
   }, 1750);
 }
+
+/* ---- El Paco: cuatro dados por cabeza, el 1 es un tucán y se canta de viva voz ----
+   Doc "paco": {ronda, lev, por}. Docs "pa_<quien>": {pid, d, r, t, f}. Cada uno escribe solo el suyo, así nadie pisa a nadie.
+   Los dados de alguien valen si su r es la ronda de la mesa; la mesa está levantada si lev es la ronda. */
+const TUCAN = '<svg class="tuc" viewBox="0 0 100 100" aria-hidden="true"><path d="M3 104C-1 70 6 38 31 25c17-9 35 0 37 18 2 20-8 34-5 61z" fill="#16141C"/><path d="M27 104c-4-22 1-40 17-47 14-5 24 3 23 17-1 11-5 18-4 30z" fill="#FFF3CF"/><path d="M26 92c10 7 26 8 37 2l.5 10H27z" fill="#E5263A"/><path d="M57 27C76 13 97 24 99 47c1 11-3 21-9 24-2-9-9-16-19-17-6-1-10-1-14 0-6-7-6-19 0-27z" fill="#FF9F1C"/><path d="M57 27C76 13 97 24 99 47c-9-13-24-17-46-12 1-3 2-6 4-8z" fill="#FFD23F"/><path d="M99 47c1 11-3 21-9 24-1.500-6-4-10-8-13 3-8 9-12 17-11z" fill="#16141C"/><path d="M57 54c10-3 23-2 30 9" fill="none" stroke="#C4570A" stroke-width="2.600" stroke-linecap="round"/><circle cx="45" cy="38" r="11.500" fill="#28B8F0"/><g class="tuc-o"><circle cx="46" cy="38" r="6.800" fill="#16141C"/><circle cx="48.500" cy="35.300" r="2.300" fill="#fff"/></g></svg>';
+const paAv = p => `<span class="pav">${av(p)}</span>`;
+const paN = n => n === 1 ? TUCAN : Array.from({length:9}, (_, i) => DIE_FACES[n].includes(i + 1) ? '<i></i>' : '<span></span>').join('');
+const paCara = n => `<div class="f f${n}${n === 1 ? ' tu' : ''}">${paN(n)}</div>`;
+const paFicha = (n, o = '') => `<span class="pad${n === 1 ? ' tu' : ''}" data-n="${n}" ${o}>${paN(n)}</span>`;
+const PA_NOM = {1:['Paco', 'Pacos'], 2:['dos', 'doses'], 3:['tres', 'treses'], 4:['cuatro', 'cuatros'], 5:['cinco', 'cincos'], 6:['seis', 'seises']};
+const PA_FUERA = 3 * 36e5; // tres horas sin tirar: ya no está en la mesa
+const pa = {st:null, j:{}, clave:null, visto:null, sel:0, busy:false};
+const paRonda = () => Math.max(pa.st?.ronda || 0, ...Object.values(pa.j).map(x => x.r || 0));
+const paAqui = () => Object.values(pa.j).filter(x => !x.f && person(x.pid) && Date.now() - (x.t || 0) < PA_FUERA).sort((a, b) => (a.s || 0) - (b.s || 0) || (a.pid < b.pid ? -1 : 1));
+const paTiro = x => x && x.r === paRonda() && Array.isArray(x.d) && x.d.length === 4;
+const paLev = () => !!pa.st && pa.st.lev > 0 && pa.st.lev === paRonda();
+const paDoc = (id, v) => db.collection('poker').doc(gk(id)).set(v).catch(e => toast(pkErrMsg(e)));
+const paMio = v => { const n = {s:pa.j[me]?.s || Date.now(), ...v, pid:me, t:Date.now()}; pa.j[me] = n; return paDoc('pa_' + me, n); };
+const paMesa = v => { pa.st = v; return paDoc('paco', v); };
+const paDados = () => { const b = new Uint32Array(4); (window.crypto || {getRandomValues:a => a.forEach((_, i) => { a[i] = Math.random() * 4294967296; })}).getRandomValues(b); return [...b].map(x => 1 + x % 6); };
+function paSienta(){
+  if (!canWrite(true)) return;
+  const solo = !paAqui().length, r = paRonda(); if (solo || !pa.st) paMesa({ronda:r + 1, lev:0, por:null});
+  paMio({s:Date.now(), r:0, d:null, f:0}); vib(12); pacoPinta();
+}
+function paVete(){ if (!canWrite(true)) return; paMio({r:0, d:null, f:1}); toast('Te levantas de la mesa.'); pacoPinta(); }
+function paSaca(pid){ const x = pa.j[pid]; if (!x || !canWrite(true)) return; pa.j[pid] = {...x, f:1}; paDoc('pa_' + pid, pa.j[pid]); pacoPinta(); }
+function paTira(otra){
+  if (pa.busy || !canWrite(true)) return;
+  let r = paRonda(); if (otra || !r){ r++; paMesa({ronda:r, lev:0, por:null}); }
+  paMio({r, d:paDados(), f:0}); pacoPinta(true);
+}
+function paLevanta(){ if (paLev() || !canWrite(true)) return; paMesa({ronda:paRonda(), lev:paRonda(), por:me}); vib([20, 40, 60]); pacoPinta(); }
+function mountPaco(){
+  pkSubscribe(); pa.clave = pa.baja = null;
+  $('#casGame').innerHTML = `<div class="ctable paco" id="paRoot"><div class="pa-gente" id="paG"></div><div class="pa-esc" id="paE"></div><p class="pa-di" id="paD" role="status" aria-live="polite"></p><div class="cbtns" id="paB"></div></div>`;
+  pacoPinta();
+}
+function pacoCartel(){
+  const b = $('.paco-b'); if (!b) return; const q = paAqui(), h = q.length ? q.slice(0, 5).map(x => paAv(person(x.pid))).join('') + `<em>${q.length > 1 ? q.length + ' en la mesa' : q[0].pid === me ? 'Esperas en la mesa' : 'Te espera en la mesa'}</em>` : '<em>Cuatro dados y mucha cara</em>';
+  const s = b.querySelector('.paco-q'); if (s._h !== h){ s._h = h; s.innerHTML = h; }
+}
+function pacoPinta(tirando){
+  pacoCartel(); const R = $('#paRoot'); if (!R) return;
+  const q = paAqui(), yo = pa.j[me], dentro = q.some(x => x.pid === me), lev = paLev() && q.some(paTiro), tir = q.filter(paTiro), falta = q.filter(x => !paTiro(x));
+  const fase = !dentro ? 'fuera' : lev ? 'visto' : paTiro(yo) ? 'tapado' : 'tirar';
+  // la gente, siempre al día sin tocar lo demás
+  const g = q.map(x => `<button class="pa-p${paTiro(x) ? ' ya' : ''}" data-p="${esc(x.pid)}" aria-label="${esc(person(x.pid).name)}: ${paTiro(x) ? 'ya ha tirado' : 'le falta tirar'}">${paAv(person(x.pid))}<b>${esc(person(x.pid).name)}</b></button>`).join('');
+  const G = $('#paG'); if (G._h !== g){ G._h = g; G.innerHTML = g; G.querySelectorAll('.pa-p').forEach(b => b.onclick = () => { const p = b.dataset.p; if (!dentro) return; if (p === me) toast('¿Te levantas de la mesa?', {label:'Levantarme', fn:paVete}); else toast(`¿${person(p).name} ya no juega?`, {label:'Sacar de la mesa', fn:() => paSaca(p)}); }); }
+    const D = $('#paD'), B = $('#paB'), clave = [curG, me, fase, fase === 'fuera' ? '' : paRonda(), fase === 'visto' ? tir.map(x => x.pid + x.d.join('')).join() : ''].join('|');
+  const noms = l => { const n = l.slice(0, 2).map(x => person(x.pid).name); return l.length > 2 ? `${n.join(', ')} y ${l.length - 2} más` : n.join(' y '); };
+  const di = fase === 'fuera' ? 'El 1 no existe: es Paco, el tucán. Tira, mira los tuyos y adivina cuántos hay entre todos.'
+    : fase === 'tirar' ? tir.length ? `${noms(tir)} ya ${tir.length > 1 ? 'han' : 'ha'} tirado` : 'Ronda nueva'
+    : fase === 'tapado' ? q.length < 2 ? 'Que se siente alguien más' : falta.length ? `${falta.length > 1 ? 'Faltan' : 'Falta'} ${noms(falta)}` : 'Están todos. ¡A cantar!' : null;
+  if (di != null && D.textContent !== di) D.textContent = di;
+  if (clave !== pa.clave){
+    const E = $('#paE'), queda = fase === 'tirar' && R.dataset.f === 'visto'; pa.clave = clave;
+    // si otro ya ha empezado la siguiente, el recuento se queda a la vista hasta que tires tú
+    if (!queda){ R.dataset.f = fase; pa.sel = 0; clearTimeout(pa.t); pa.busy = false; E.className = 'pa-esc'; }
+    if (queda){ B.innerHTML = '<button class="cbtn" id="paT">Tirar</button>'; $('#paT').onclick = () => paTira(); }
+    else if (fase === 'fuera'){
+      E.innerHTML = `<div class="pa-hola">${TUCAN}<div class="pa-fila">${[2, 3, 4, 5, 6].map(n => paFicha(n)).join('')}</div></div>`;
+      B.innerHTML = '<button class="cbtn" id="paS">Sentarme a la mesa</button>'; $('#paS').onclick = paSienta;
+    } else if (fase === 'tirar' || fase === 'tapado'){
+      const v = fase === 'tapado' ? yo.d : [2, 3, 5, 6];
+      E.innerHTML = `<div class="pa-cu${fase === 'tapado' ? ' lleno' : ''}" id="paC" ${fase === 'tapado' ? 'role="button" tabindex="0" aria-label="Cubilete: mantén pulsado para ver tus dados"' : ''}><div class="pa-ds">${v.map((n, i) => `<div class="pa-dw" style="--g:${[-7, 5, -4, 8][i]}deg;--b:${[4, -3, 2, -2][i]}px"><div class="die" style="transform:rotateX(${DIE_ROT[n][0]}deg) rotateY(${DIE_ROT[n][1]}deg)" aria-hidden="true">${[1, 2, 3, 4, 5, 6].map(paCara).join('')}</div></div>`).join('')}</div>
+        <div class="pa-va">${PA_CUB}</div></div><p class="pa-pi">${fase === 'tapado' ? 'Mantén pulsado y mira' : ''}</p>`;
+      if (fase === 'tirar'){ B.innerHTML = '<button class="cbtn" id="paT">Tirar</button>'; $('#paT').onclick = () => paTira(); }
+      else {
+        const C = $('#paC'); let t0 = 0, tt;
+        const mira = on => { clearTimeout(tt); if (on){ if (pa.busy) return; t0 = Date.now(); C.classList.add('mira'); R.classList.add('ya-vi'); vib(8); } else if (C.classList.contains('mira')) tt = setTimeout(() => C.classList.remove('mira'), Math.max(0, 1100 - (Date.now() - t0))); };
+        C.onpointerdown = e => { e.preventDefault(); try { C.setPointerCapture(e.pointerId); } catch(_){} mira(true); }; C.onpointerup = C.onpointercancel = () => mira(false); C.oncontextmenu = e => e.preventDefault();
+        C.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); mira(true); mira(false); } };
+        R.classList.remove('ya-vi');
+        B.innerHTML = '<button class="cbtn pa-lv" id="paL"><span>Mantén para levantar</span></button>'; paAguanta($('#paL'));
+        if (tirando === true) paAgita(C);
+      }
+      if (tirando !== true) enter(E);
+    } else {
+      const nuevo = pa.visto !== curG + paRonda(); pa.visto = curG + paRonda();
+      paDestapa(E, tir, nuevo && !RM);
+      B.innerHTML = '<button class="cbtn" id="paO">Otra ronda</button>'; $('#paO').onclick = () => paTira(true);
+    }
+  }
+  G.hidden = R.dataset.f === 'visto' || !q.length;
+  if (dentro && pa.baja !== R.dataset.f){ pa.baja = R.dataset.f; const y = R.getBoundingClientRect().top; if (y > 130 || y < 60) requestAnimationFrame(() => R.scrollIntoView({behavior:RM ? 'auto' : 'smooth', block:'start'})); }
+  if (fase === 'tapado'){ const l = $('#paL'); l.disabled = tir.length < 2; l.classList.toggle('todos', !falta.length && tir.length > 1); }
+}
+// levantar enseña los dados de todos: se mantiene el dedo para que nadie lo haga sin querer
+function paAguanta(b){
+  let t; const suelta = () => { clearTimeout(t); b.classList.remove('va'); };
+  b.onpointerdown = e => { if (b.disabled) return; e.preventDefault(); b.classList.add('va'); vib(10); t = setTimeout(() => { suelta(); paLevanta(); }, 750); };
+  b.onpointerup = b.onpointerleave = b.onpointercancel = suelta; b.oncontextmenu = e => e.preventDefault();
+  b.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat){ e.preventDefault(); if (!b.disabled) paLevanta(); } };
+}
+function paAgita(C){
+  if (RM) return; const v = C.querySelector('.pa-va'); pa.busy = true;
+  vib([15, 50, 15, 50, 15, 50, 15, 50, 15, 160, 45]);
+  const K = [['0', '0', 0], ['-14px', '-46px', -13], ['16px', '-62px', 15], ['-18px', '-54px', -16], ['17px', '-66px', 14], ['-12px', '-58px', -11], ['6px', '-84px', 5], ['0', '0', 0], ['0', '-7px', 0], ['0', '0', 0]];
+  C.classList.add('gira'); v.animate(K.map(([x, y, r], i) => ({transform:`translate(${x},${y}) rotate(${r}deg)`, offset:[0, .1, .22, .34, .46, .58, .74, .88, .94, 1][i], easing:i === 6 ? 'cubic-bezier(.6,0,1,.6)' : 'ease-in-out'})), {duration:1150});
+  setTimeout(() => { pa.busy = false; C.classList.remove('gira'); }, 1150);
+}
+/* todos a la vista: primero los de cada uno, luego vuelan a su columna y se cuentan */
+function paDestapa(E, tir, anima){
+  const N = [1, 2, 3, 4, 5, 6], c = N.map(n => tir.reduce((a, x) => a + x.d.filter(v => v === n).length, 0)), mx = Math.max(...c), H = 128, S = 34, st = mx > 1 ? Math.min(S + 2, (H - S) / (mx - 1)) : 0, q = pa.st.por && person(pa.st.por);
+  const cu = N.map(() => 0), pila = N.map(() => []); tir.forEach((x, k) => x.d.forEach((v, i) => pila[v - 1].push(`${k}-${i}`)));
+  E.innerHTML = `<h3 class="pa-tt">${q ? `Levanta ${esc(q.name)}` : 'A la vista'}</h3><div class="pa-cs">${N.map((n, i) => `<button class="pa-c${c[i] === mx ? ' mas' : ''}" data-n="${n}" aria-label="${plural(c[i], PA_NOM[n][0], PA_NOM[n][1])}"><b>${anima ? 0 : c[i]}</b><span class="pa-pl" style="height:${H}px">${pila[i].map((k, j) => `<span class="pa-q" data-k="${k}" style="bottom:${(j * st).toFixed(1)}px;z-index:${j}">${paFicha(n)}</span>`).join('')}</span>${paFicha(n, 'data-pie')}</button>`).join('')}</div>
+    <div class="pa-to${tir.length > 3 ? ' dos' : ''}">${tir.map((x, k) => `<div class="pa-r" style="--k:${k}">${paAv(person(x.pid))}<b>${esc(person(x.pid).name)}</b><span>${x.d.map((v, i) => paFicha(v, `data-o="${k}-${i}"`)).join('')}</span></div>`).join('')}</div>`;
+  const D = $('#paD'); D.textContent = 'Toca un número y te lo sumo con los Pacos';
+  E.querySelectorAll('.pa-c').forEach(b => b.onclick = () => { const n = +b.dataset.n; pa.sel = pa.sel === n ? 0 : n; vib(6);
+    const k = pa.sel; E.classList.toggle('sel', !!k); E.querySelectorAll('.pad,.pa-c').forEach(z => z.classList.toggle('si', !!k && (+z.dataset.n === k || +z.dataset.n === 1)));
+    const p = c[0], m = c[k - 1]; D.innerHTML = !k ? 'Toca un número y te lo sumo con los Pacos' : k === 1 ? `<strong>${plural(p, 'Paco', 'Pacos')}</strong>` : `${plural(m, PA_NOM[k][0], PA_NOM[k][1])} y ${plural(p, 'Paco', 'Pacos')}: <strong>${m + p}</strong>`; });
+  if (!anima) return;
+  const t0 = 260 + tir.length * 130, al = E.querySelectorAll('.pa-q'), tot = al.length, paso = Math.min(70, 1500 / tot); pa.busy = true;
+  E.querySelectorAll('.pa-r').forEach((r, k) => { r.animate([{opacity:0, transform:'translateY(16px)'}, {opacity:1, transform:'none'}], {duration:300, delay:k * 130, easing:EASE, fill:'backwards'}); r.querySelectorAll('.pad').forEach((d, i) => d.animate([{transform:'rotate(-200deg) scale(0)'}, {transform:'rotate(12deg) scale(1.25)', offset:.7}, {transform:'none'}], {duration:380, delay:k * 130 + 90 + i * 45, easing:'ease-out', fill:'backwards'})); });
+  let z = 0; N.forEach((n, i) => pila[i].forEach((k, j) => { const e = E.querySelector(`.pa-q[data-k="${k}"]`), o = E.querySelector(`[data-o="${k}"]`); if (!e || !o) return; const A = o.getBoundingClientRect(), F = e.getBoundingClientRect(), dx = A.left + A.width / 2 - F.left - F.width / 2, dy = A.top + A.height / 2 - F.top - F.height / 2, s = A.width / F.width, d = t0 + z++ * paso, b = E.querySelector(`.pa-c[data-n="${n}"] b`);
+    e.animate([{opacity:0, transform:`translate(${dx}px,${dy}px) scale(${s})`}, {opacity:1, transform:`translate(${dx}px,${dy}px) scale(${s})`, offset:.02}, {opacity:1, transform:`translate(${dx * .4}px,${Math.min(dy * .4, 0) - 26}px) scale(1.2) rotate(${(j % 2 ? 1 : -1) * 16}deg)`, offset:.6}, {opacity:1, transform:'none'}], {duration:520, delay:d, easing:'cubic-bezier(.3,0,.2,1)', fill:'backwards'});
+    setTimeout(() => { if (!b.isConnected) return; b.textContent = ++cu[i]; b.animate([{transform:'scale(1.45)'}, {transform:'none'}], {duration:200, easing:'ease-out'}); if (j % 2 === 0) vib(5); }, d + 430); }));
+  pa.t = setTimeout(() => { pa.busy = false; E.querySelectorAll('.pa-c b').forEach((b, i) => { b.textContent = c[i]; }); E.classList.add('fin'); }, t0 + tot * paso + 560);
+}
+const PA_CUB = `<svg viewBox="0 0 280 196" aria-hidden="true"><defs><linearGradient id="paCu" x1="0" x2="1"><stop offset="0" stop-color="#1F0F08"/><stop offset=".16" stop-color="#5A2F18"/><stop offset=".38" stop-color="#96552C"/><stop offset=".68" stop-color="#5E3019"/><stop offset="1" stop-color="#1A0C06"/></linearGradient><linearGradient id="paOr" x1="0" x2="1"><stop offset="0" stop-color="#6B4A12"/><stop offset=".38" stop-color="#FBE6A0"/><stop offset=".62" stop-color="#D9AE45"/><stop offset="1" stop-color="#5E3F0E"/></linearGradient></defs>
+  <path d="M34 14Q36 8 44 7Q140-3 236 7Q244 8 246 14L270 172Q140 202 10 172Z" fill="url(#paCu)"/><path d="M36 11Q140-5 244 11Q140 26 36 11Z" fill="#B87445"/><path d="M31 36Q140 55 249 36L251.500 50Q140 70 28.500 50Z" fill="url(#paOr)"/><path d="M27 60Q140 80 253 60M16 144Q140 172 264 144" fill="none" stroke="#E8C08A" stroke-width="2" stroke-dasharray="7 6" opacity=".6"/><path d="M12.500 156Q140 185 267.500 156L270 172Q140 204 10 172Z" fill="url(#paOr)"/><circle cx="140" cy="112" r="42" fill="#F6E7C4" stroke="url(#paOr)" stroke-width="5"/></svg><span class="pa-em">${TUCAN}</span>`;
 
 /* ================= LA CUADRILLA ================= */
 const FRASES = [
@@ -6605,6 +6731,7 @@ const GU_P = {
     {e:'.cr-mode', t:'Mira la Guía', s:'Vuestros mejores sitios', g:'toca', en:'.cr-mode button:nth-of-type(2)'}],
   casino:() => [
     {e:'.game-pick', t:'Elige juego', s:'Se apuesta con tus monedas', g:'toca', en:'.gchip:nth-of-type(3)'},
+    {e:'.paco-b', t:'O todos al Paco', s:'Cada uno tira con su móvil', g:'toca'},
     {e:'#casGame', t:'Y juegas aquí', s:'Las reglas, siempre arriba', m:0, y:.67}],
   poker:() => [
     {e:$('#pkSit') ? '#pkSit' : '.pk-table', t:'Siéntate a la mesa', s:'Tus monedas son tus fichas', g:$('#pkSit') && 'toca'},
