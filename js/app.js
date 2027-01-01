@@ -5381,7 +5381,7 @@ function paSienta(){
   const solo = !paAqui().length, r = paRonda(); if (solo || !pa.st) paMesa({ronda:r + 1, lev:0, por:null});
   paMio({s:Date.now(), r:0, d:null, f:0}); vib(12); pacoPinta();
 }
-function paVete(){ if (!canWrite(true)) return; paMio({r:0, d:null, f:1}); toast('Te levantas de la mesa.'); pacoPinta(); }
+function paVete(){ if (!canWrite(true)) return; const a = pa.j[me]; paMio({...a, f:1}); toast('Te has levantado de la mesa', {label:'Volver', fn:() => { if (canWrite(true)){ paMio({...a, f:0}); pacoPinta(); } }}); pacoPinta(); }
 function paSaca(pid){ const x = pa.j[pid]; if (!x || !canWrite(true)) return; pa.j[pid] = {...x, f:1}; paDoc('pa_' + pid, pa.j[pid]); pacoPinta(); }
 function paTira(otra){
   if (pa.busy || !canWrite(true)) return;
@@ -5391,8 +5391,8 @@ function paTira(otra){
 function paLevanta(){ if (paLev() || !canWrite(true)) return; paMesa({ronda:paRonda(), lev:paRonda(), por:me}); vib([20, 40, 60]); pacoPinta(); }
 function mountPaco(){
   pkSubscribe(); pa.clave = pa.baja = null;
-  $('#casGame').innerHTML = `<div class="ctable paco" id="paRoot"><div class="pa-gente" id="paG"></div><div class="pa-esc" id="paE"></div><p class="pa-di" id="paD" role="status" aria-live="polite"></p><div class="cbtns" id="paB"></div></div>`;
-  pacoPinta();
+  $('#casGame').innerHTML = `<div class="ctable paco" id="paRoot"><div class="pa-gente" id="paG"></div><div class="pa-esc" id="paE"></div><p class="pa-di" id="paD" role="status" aria-live="polite"></p><div class="cbtns" id="paB"></div><button class="pa-x" id="paX" hidden>Salir de la mesa</button></div>`;
+  $('#paX').onclick = paVete; pacoPinta();
 }
 function pacoCartel(){
   const b = $('.paco-b'); if (!b) return; const q = paAqui(), h = q.length ? q.slice(0, 5).map(x => paAv(person(x.pid))).join('') + `<em>${q.length > 1 ? q.length + ' en la mesa' : q[0].pid === me ? 'Esperas en la mesa' : 'Te espera en la mesa'}</em>` : '<em>Cuatro dados y mucha cara</em>';
@@ -5409,7 +5409,7 @@ function pacoPinta(tirando){
   const noms = l => { const n = l.slice(0, 2).map(x => person(x.pid).name); return l.length > 2 ? `${n.join(', ')} y ${l.length - 2} más` : n.join(' y '); };
   const di = fase === 'fuera' ? 'El 1 no existe: es Paco, el tucán. Tira, mira los tuyos y adivina cuántos hay entre todos.'
     : fase === 'tirar' ? tir.length ? `${noms(tir)} ya ${tir.length > 1 ? 'han' : 'ha'} tirado` : 'Ronda nueva'
-    : fase === 'tapado' ? q.length < 2 ? 'Que se siente alguien más' : falta.length ? `${falta.length > 1 ? 'Faltan' : 'Falta'} ${noms(falta)}` : 'Están todos. ¡A cantar!' : null;
+    : fase === 'tapado' ? q.length < 2 ? 'Estás solo: levanta y mira cómo va' : falta.length ? `${falta.length > 1 ? 'Faltan' : 'Falta'} ${noms(falta)}` : 'Están todos. ¡A cantar!' : null;
   if (di != null && D.textContent !== di) D.textContent = di;
   if (clave !== pa.clave){
     const E = $('#paE'), queda = fase === 'tirar' && R.dataset.f === 'visto'; pa.clave = clave;
@@ -5440,9 +5440,9 @@ function pacoPinta(tirando){
       B.innerHTML = '<button class="cbtn" id="paO">Otra ronda</button>'; $('#paO').onclick = () => paTira(true);
     }
   }
-  G.hidden = R.dataset.f === 'visto' || !q.length;
+  $('#paX').hidden = !dentro; G.hidden = R.dataset.f === 'visto' || !q.length;
   if (dentro && pa.baja !== R.dataset.f){ pa.baja = R.dataset.f; const y = R.getBoundingClientRect().top; if (y > 130 || y < 60) requestAnimationFrame(() => R.scrollIntoView({behavior:RM ? 'auto' : 'smooth', block:'start'})); }
-  if (fase === 'tapado'){ const l = $('#paL'); l.disabled = tir.length < 2; l.classList.toggle('todos', !falta.length && tir.length > 1); }
+  if (fase === 'tapado'){ const l = $('#paL'); l.disabled = tir.length < 2 && q.length > 1; l.classList.toggle('todos', !falta.length); }
 }
 // levantar enseña los dados de todos: se mantiene el dedo para que nadie lo haga sin querer
 function paAguanta(b){
